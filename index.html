@@ -33,6 +33,15 @@
       flex: 1;
       min-width: 150px;
     }
+    button {
+      background-color: #38bdf8;
+      color: #0f172a;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -69,5 +78,21 @@
     <p>Depois de aprender, quero desenvolver habilidades para criar aplicativos.</p>
     <p>Estou muito satisfeito com a minha nova etapa da vida.</p>
   </section>
-</body>
+  <section>
+    <h2>Teste de interatividade</h2>
+    <p id="mensagem">Ainda ninguém tocou no botão.</p>
+    <button id="botao">Toca aqui</button>
+  </section>
+  <script>
+    let contador = 0;
+
+    function quandoTocar() {
+      contador = contador + 1;
+      document.getElementById("mensagem").textContent =
+        "O botão foi tocado " + contador + " vezes!";
+    }
+
+    document.getElementById("botao").addEventListener("click", quandoTocar);
+  </script>
+  </body>
 </html>
