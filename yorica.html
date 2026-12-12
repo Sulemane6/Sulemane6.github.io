@@ -3,11 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dra. YORICA – Saúde e bem-estar</title>
+  <title>Dra. YÓRICA – Saúde e bem-estar</title>
 
   <!--
     =====================================================================
-    PROTÓTIPO – VERSÃO 1
+    PROTÓTIPO – VERSÃO 3
+    v3: forma de pagamento (M-Pesa, banco, numerário), referência por plano,
+    instruções de pagamento por WhatsApp, código da transação,
+    relatório por forma de pagamento e extrato mensal para imprimir/PDF.
+    Novidades: pesquisa e filtros na agenda, mensagem do paciente,
+    aviso de plano duplicado, pagamentos pendentes, reagendamentos,
+    estado "Faltou" e data de nascimento limitada a hoje.
     - Os dados ficam guardados APENAS no navegador deste aparelho
       (localStorage). Não há servidor nem base de dados partilhada.
     - As mensagens de WhatsApp são "semiautomáticas": o site prepara
@@ -127,7 +133,8 @@
       margin: 12px 0 4px;
     }
 
-    input, select {
+    input, select, textarea {
+      font-family: inherit;
       width: 100%;
       padding: 12px;
       border: 1px solid #fdba74;
@@ -223,6 +230,26 @@
     }
 
     /* ---------- MENSAGEM DE SUCESSO ---------- */
+    .aviso {
+      background-color: #fef3c7;
+      border-left: 6px solid var(--dourado);
+      padding: 12px;
+      border-radius: var(--raio);
+      margin-top: 12px;
+    }
+
+    .etiqueta.pendente { background-color: var(--dourado); }
+    .etiqueta.anulado { background-color: var(--cinza); }
+
+    .mensagem-paciente {
+      background-color: var(--creme);
+      border-left: 4px solid var(--laranja);
+      padding: 6px 10px;
+      margin: 6px 0;
+      font-size: 0.9rem;
+      white-space: pre-wrap;
+    }
+
     .sucesso {
       background-color: #dcfce7;
       border-left: 6px solid var(--verde);
@@ -288,7 +315,7 @@
       border-bottom: 1px solid var(--areia);
     }
 
-    td.valor, th.valor { text-align: right; }
+    td.valor, th.valor { text-align: right; white-space: nowrap; }
 
     /* ---------- BOTÃO FLUTUANTE DO ASSISTENTE / WHATSAPP ---------- */
     #botaoAssistente {
@@ -351,6 +378,18 @@
     #formAssistente { display: flex; gap: 6px; padding: 8px; }
     #formAssistente input { flex: 1; }
     #formAssistente button { margin: 0; }
+
+    /* ---------- v3: IMPRESSÃO DO EXTRATO ---------- */
+    /* Ao imprimir, mostra só o extrato (o resto da página fica escondido) */
+    @media print {
+      body.a-imprimir * { visibility: hidden; }
+      body.a-imprimir #areaExtrato, body.a-imprimir #areaExtrato * { visibility: visible; }
+      body.a-imprimir #areaExtrato { position: absolute; top: 0; left: 0; width: 100%; box-shadow: none; }
+      body.a-imprimir #areaExtrato button, body.a-imprimir #areaExtrato input,
+      body.a-imprimir #areaExtrato label { display: none; }
+    }
+
+    .total-extrato td { font-weight: bold; border-top: 2px solid var(--terracota); }
 
     /* ---------- ECRÃS MAIORES (computador) ---------- */
     @media (min-width: 600px) {
@@ -424,6 +463,14 @@
           <p class="erro" id="erroNascimento"></p>
         </div>
 
+        <!-- Passo 4: mensagem opcional do paciente (v2) -->
+        <div class="cartao">
+          <h3>4. Mensagem para a médica (opcional)</h3>
+          <label for="campoMensagem">Quer deixar alguma informação?</label>
+          <textarea id="campoMensagem" rows="3" maxlength="500"
+            placeholder="Ex.: tenho diabetes; prefiro ser contactado depois das 17h..."></textarea>
+        </div>
+
         <button class="botao largo" id="botaoMarcar">Confirmar marcação</button>
         <button class="botao secundario largo" id="botaoCancelarEdicao" style="display:none">Cancelar edição</button>
       </div>
@@ -480,13 +527,32 @@
         <!-- Sub-vista: agenda -->
         <div id="subAgenda" class="sub">
           <h2>Consultas</h2>
+          <!-- Filtros e pesquisa (v2) -->
           <div class="cartao">
-            <label for="filtroData">Mostrar consultas de</label>
+            <label for="filtroData">Período</label>
             <select id="filtroData">
               <option value="proximas">Próximas (agendadas)</option>
               <option value="hoje">Hoje</option>
+              <option value="semana">Esta semana</option>
+              <option value="mes">Este mês</option>
+              <option value="ano">Este ano</option>
+              <option value="data">Escolher uma data</option>
               <option value="todas">Todas</option>
             </select>
+            <input id="filtroDataEspecifica" type="date" style="display:none; margin-top:8px">
+
+            <label for="filtroEstado">Estado</label>
+            <select id="filtroEstado">
+              <option value="">Todos os estados</option>
+              <option value="agendada">Agendada</option>
+              <option value="realizada">Realizada</option>
+              <option value="cancelada">Cancelada</option>
+              <option value="ausente">Faltou</option>
+            </select>
+
+            <label for="filtroTexto">Pesquisar paciente</label>
+            <input id="filtroTexto" type="search" placeholder="Nome, apelido ou telemóvel">
+            <p class="detalhe" id="contagemAgenda"></p>
           </div>
           <div class="cartao" id="listaAgenda"></div>
         </div>
@@ -511,10 +577,33 @@
             <label for="campoInicioPlano">Data de início</label>
             <input id="campoInicioPlano" type="date">
 
+            <label for="campoPagamento">Pagamento</label>
+            <select id="campoPagamento">
+              <option value="pago">Pago agora</option>
+              <option value="pendente">Pendente (paga depois)</option>
+            </select>
+
+            <!-- v3: forma de pagamento e código da transação -->
+            <label for="campoMetodo">Forma de pagamento</label>
+            <select id="campoMetodo"></select>
+
+            <div id="blocoCodigoTransacao">
+              <label for="campoCodigoTransacao">Código da transação (do SMS de confirmação)</label>
+              <input id="campoCodigoTransacao" type="text" placeholder="Ex.: 9AB12CD3EF">
+            </div>
+
             <p><strong>Valor: <span id="valorPlano"></span></strong></p>
             <p class="detalhe" id="fimPlano"></p>
             <p class="erro" id="erroPlano"></p>
-            <button class="botao" id="botaoRegistarPlano">Registar plano e pagamento</button>
+            <button class="botao" id="botaoRegistarPlano">Registar plano</button>
+
+            <!-- Aparece quando o paciente já tem um plano ativo (v2) -->
+            <div id="avisoPlanoExistente" style="display:none" class="aviso">
+              <p id="textoPlanoExistente"></p>
+              <button class="botao pequeno" id="botaoAdicionarPlano">Adicionar mais este plano</button>
+              <button class="botao pequeno vermelho" id="botaoSubstituirPlano">Anular o anterior e registar este</button>
+              <button class="botao pequeno secundario" id="botaoDesistirPlano">Não registar</button>
+            </div>
           </div>
 
           <h3>Planos registados</h3>
@@ -536,9 +625,23 @@
             <table id="tabelaPacientes"></table>
           </div>
 
+          <h3>Pago por forma de pagamento</h3>
+          <div class="cartao">
+            <table id="tabelaMetodos"></table>
+          </div>
+
           <h3>Pago por mês</h3>
           <div class="cartao">
             <table id="tabelaMeses"></table>
+          </div>
+
+          <!-- v3: extrato de pagamentos de um mês -->
+          <h3>Extrato de pagamentos do mês</h3>
+          <div class="cartao" id="areaExtrato">
+            <label for="campoMesExtrato">Mês</label>
+            <input id="campoMesExtrato" type="month">
+            <div id="extrato"></div>
+            <button class="botao secundario" id="botaoImprimirExtrato">Imprimir / guardar em PDF</button>
           </div>
 
           <button class="botao secundario" id="botaoDadosExemplo">Carregar dados de exemplo</button>
@@ -570,6 +673,14 @@
 
     // PIN da área do consultório (protótipo – não é segurança real)
     const PIN_CONSULTORIO = "1234";
+
+    // v3: dados para pagamentos (aparecem nas instruções enviadas ao paciente)
+    const MPESA_CONSULTORIO = "84 308 6105";              // número M-Pesa da Dra. Yorica
+    const NOME_TITULAR = "Dra. Yorica";                   // nome que o paciente vê ao pagar
+    const NIB_CONSULTORIO = "009900000000123456789";      // NIB INVENTADO (protótipo)
+
+    // v3: formas de pagamento aceites
+    const METODOS_PAGAMENTO = ["M-Pesa", "Transferência bancária", "Numerário"];
 
     // Tipos de consulta (nome + ícone)
     const TIPOS_CONSULTA = [
@@ -870,6 +981,10 @@
       ["Nome", "Apelido", "Telefone", "Nascimento"].forEach(c => {
         document.getElementById("campo" + c).value = "";
       });
+      // v2: a mensagem aparece preenchida ao editar
+      document.getElementById("campoMensagem").value = consulta && consulta.mensagem ? consulta.mensagem : "";
+      // v2: o calendário da data de nascimento não deixa escolher datas futuras
+      document.getElementById("campoNascimento").max = hojeTexto();
       limparErros();
       desenharTipos();
       desenharDatas();
@@ -900,6 +1015,11 @@
           return;
         }
         const c = dados.consultas.find(x => x.id === marcacao.idEmEdicao);
+        // v2: conta como reagendamento quando muda a data ou a hora
+        if (c.data !== marcacao.data || c.hora !== marcacao.hora) {
+          c.reagendamentos = (c.reagendamentos || 0) + 1;
+        }
+        c.mensagem = document.getElementById("campoMensagem").value.trim();
         c.tipo = marcacao.tipo;
         c.data = marcacao.data;
         c.hora = marcacao.hora;
@@ -950,6 +1070,8 @@
         confirmada: false,
         lembretes: { vespera: false, manha: false, umaHora: false },
         origem: marcacao.origem,
+        mensagem: document.getElementById("campoMensagem").value.trim(),   // v2
+        reagendamentos: 0,                                                 // v2
         criadaEm: hojeTexto()
       };
       dados.consultas.push(consulta);
@@ -971,7 +1093,8 @@
         "Telemóvel: " + telefoneBonito(paciente.telefone) + "\n" +
         "Data de nascimento: " + paciente.nascimento.split("-").reverse().join("/") + "\n" +
         "Consulta: " + consulta.tipo + "\n" +
-        "Data: " + dataBonita(consulta.data) + " às " + horaBonita(consulta.hora);
+        "Data: " + dataBonita(consulta.data) + " às " + horaBonita(consulta.hora) +
+        (consulta.mensagem ? "\nMensagem do paciente: " + consulta.mensagem : "");
 
       const link = document.getElementById("linkAvisarConsultorio");
       link.href = linkWhatsApp(NUMERO_CONSULTORIO, mensagem);
@@ -1116,7 +1239,7 @@
       agendada: "Agendada",
       realizada: "Realizada",
       cancelada: "Cancelada",
-      ausente: "Ausência"
+      ausente: "Faltou"      // o paciente tinha consulta e não apareceu
     };
 
     function idade(nascimento) {
@@ -1132,11 +1255,39 @@
       const hoje = hojeTexto();
       let lista = dados.consultas.slice();
 
+      // v2: filtros por período
+      const campoDataEsp = document.getElementById("filtroDataEspecifica");
+      campoDataEsp.style.display = filtro === "data" ? "block" : "none";
+      if (filtro === "data" && !campoDataEsp.value) campoDataEsp.value = hoje;
+
       if (filtro === "proximas") lista = lista.filter(c => c.estado === "agendada" && c.data >= hoje);
       if (filtro === "hoje") lista = lista.filter(c => c.data === hoje);
-      lista.sort((a, b) => (a.data + String(a.hora).padStart(2, "0")).localeCompare(b.data + String(b.hora).padStart(2, "0")));
-      if (filtro === "todas") lista.reverse();
+      if (filtro === "semana") {
+        const ini = inicioSemana(hoje), fim = somarDias(ini, 6);
+        lista = lista.filter(c => c.data >= ini && c.data <= fim);
+      }
+      if (filtro === "mes") lista = lista.filter(c => c.data.slice(0, 7) === hoje.slice(0, 7));
+      if (filtro === "ano") lista = lista.filter(c => c.data.slice(0, 4) === hoje.slice(0, 4));
+      if (filtro === "data") lista = lista.filter(c => c.data === campoDataEsp.value);
 
+      // v2: filtro por estado
+      const estado = document.getElementById("filtroEstado").value;
+      if (estado) lista = lista.filter(c => c.estado === estado);
+
+      // v2: pesquisa por nome, apelido ou telemóvel (ignora acentos e maiúsculas)
+      const texto = simplificar(document.getElementById("filtroTexto").value.trim());
+      if (texto) {
+        lista = lista.filter(c => {
+          const p = dados.pacientes.find(x => x.id === c.pacienteId);
+          return simplificar(p.nome + " " + p.apelido + " " + p.telefone).includes(texto.replace(/\s/g, "")) ||
+                 simplificar(p.nome + " " + p.apelido).includes(texto);
+        });
+      }
+
+      lista.sort((a, b) => (a.data + String(a.hora).padStart(2, "0")).localeCompare(b.data + String(b.hora).padStart(2, "0")));
+      if (filtro === "todas" || filtro === "ano") lista.reverse();
+
+      document.getElementById("contagemAgenda").textContent = lista.length + " consulta(s) encontrada(s).";
       const caixa = document.getElementById("listaAgenda");
       caixa.innerHTML = lista.length ? "" : "Sem consultas para mostrar.";
 
@@ -1148,15 +1299,24 @@
           "<strong>" + dataBonita(c.data) + " – " + horaBonita(c.hora) + "</strong> " +
           '<span class="etiqueta ' + c.estado + '">' + NOMES_ESTADO[c.estado] + "</span> " +
           (c.estado === "agendada" && c.confirmada ? '<span class="etiqueta confirmada">Confirmou</span>' : "") +
-          "<br>" + p.nome + " " + p.apelido + " (" + idade(p.nascimento) + " anos)" +
+          (c.reagendamentos ? ' <span class="etiqueta cancelada">Reagendada ' + c.reagendamentos + "x</span>" : "") +
+          "<br>" + escapar(p.nome + " " + p.apelido) + " (" + idade(p.nascimento) + " anos)" +
           '<br><span class="detalhe">' + c.tipo + " · " + telefoneBonito(p.telefone) +
           " · Nasc. " + p.nascimento.split("-").reverse().join("/") + "</span><br>";
+
+        // v2: mensagem deixada pelo paciente (textContent = texto seguro)
+        if (c.mensagem) {
+          const m = document.createElement("div");
+          m.className = "mensagem-paciente";
+          m.textContent = "💬 " + c.mensagem;
+          div.appendChild(m);
+        }
 
         // Ações só para consultas ainda agendadas
         if (c.estado === "agendada") {
           div.appendChild(criarBotao("Realizada", "botao pequeno verde", () => mudarEstado(c, "realizada")));
           div.appendChild(document.createTextNode(" "));
-          div.appendChild(criarBotao("Ausência", "botao pequeno vermelho", () => mudarEstado(c, "ausente")));
+          div.appendChild(criarBotao("Faltou", "botao pequeno vermelho", () => mudarEstado(c, "ausente")));
           div.appendChild(document.createTextNode(" "));
           div.appendChild(criarBotao("Cancelar", "botao pequeno secundario", () => mudarEstado(c, "cancelada")));
           if (!c.confirmada) {
@@ -1187,6 +1347,17 @@
     }
 
     document.getElementById("filtroData").addEventListener("change", desenharAgenda);
+    // v2: os outros filtros também atualizam a lista
+    document.getElementById("filtroDataEspecifica").addEventListener("change", desenharAgenda);
+    document.getElementById("filtroEstado").addEventListener("change", desenharAgenda);
+    document.getElementById("filtroTexto").addEventListener("input", desenharAgenda);
+
+    // v2: transforma texto escrito pelas pessoas em texto seguro para mostrar na página
+    function escapar(texto) {
+      const div = document.createElement("div");
+      div.textContent = texto;
+      return div.innerHTML;
+    }
 
     // ---------- 8.2 Mensagens a enviar hoje ----------
     // Junta todas as mensagens que devem sair hoje
@@ -1232,7 +1403,7 @@
 
       // c) Fim do plano alimentar: alerta para marcar nova consulta
       dados.planos.forEach(pl => {
-        if (pl.fim <= hoje && !pl.alertaEnviado) {
+        if (pl.fim <= hoje && !pl.alertaEnviado && !pl.anulado) {
           const p = dados.pacientes.find(x => x.id === pl.pacienteId);
           lista.push({
             plano: pl, paciente: p, hora: "Hoje",
@@ -1255,8 +1426,8 @@
         div.className = "linha";
         div.innerHTML =
           "<strong>" + m.titulo + "</strong> <span class='detalhe'>(enviar: " + m.hora + ")</span><br>" +
-          m.paciente.nome + " " + m.paciente.apelido + " · " + telefoneBonito(m.paciente.telefone) +
-          '<br><span class="detalhe">' + m.texto + "</span><br>";
+          escapar(m.paciente.nome + " " + m.paciente.apelido) + " · " + telefoneBonito(m.paciente.telefone) +
+          '<br><span class="detalhe">' + escapar(m.texto) + "</span><br>";
 
         const link = document.createElement("a");
         link.className = "botao pequeno verde";
@@ -1303,6 +1474,18 @@
         });
       }
 
+      // v3: formas de pagamento
+      const campoMet = document.getElementById("campoMetodo");
+      if (!campoMet.options.length) {
+        METODOS_PAGAMENTO.forEach(m => {
+          const o = document.createElement("option");
+          o.value = m;
+          o.textContent = m;
+          campoMet.appendChild(o);
+        });
+      }
+      atualizarCampoCodigo();
+
       const campoIni = document.getElementById("campoInicioPlano");
       if (!campoIni.value) campoIni.value = hojeTexto();
       atualizarResumoPlano();
@@ -1323,30 +1506,135 @@
     document.getElementById("campoPeriodo").addEventListener("change", atualizarResumoPlano);
     document.getElementById("campoInicioPlano").addEventListener("change", atualizarResumoPlano);
 
-    document.getElementById("botaoRegistarPlano").addEventListener("click", () => {
+    // v2: um plano conta como dinheiro recebido se estiver pago e não anulado
+    // (planos da versão 1 não têm o campo "pago" e eram sempre pagos)
+    function planoPago(pl) {
+      return !pl.anulado && pl.pago !== false && Boolean(pl.dataPagamento);
+    }
+
+    function planoPendente(pl) {
+      return !pl.anulado && pl.pago === false;
+    }
+
+    // Plano ativo = não anulado e ainda não terminou
+    function planosAtivosDe(pacienteId) {
+      return dados.planos.filter(pl => pl.pacienteId === pacienteId && !pl.anulado && pl.fim > hojeTexto());
+    }
+
+    // v3: o código da transação só faz sentido se já pagou e não foi em numerário
+    function atualizarCampoCodigo() {
+      const pago = document.getElementById("campoPagamento").value === "pago";
+      const metodo = document.getElementById("campoMetodo").value;
+      document.getElementById("blocoCodigoTransacao").style.display =
+        pago && metodo !== "Numerário" ? "block" : "none";
+    }
+    document.getElementById("campoPagamento").addEventListener("change", atualizarCampoCodigo);
+    document.getElementById("campoMetodo").addEventListener("change", atualizarCampoCodigo);
+
+    // v3: cria uma referência curta e única para cada plano (ex.: YOR-4821)
+    function gerarReferencia() {
+      let ref;
+      do {
+        ref = "YOR-" + String(Math.floor(1000 + Math.random() * 9000));
+      } while (dados.planos.some(pl => pl.referencia === ref));
+      return ref;
+    }
+
+    // Lê o formulário e devolve o plano novo (ainda sem gravar)
+    function lerFormularioPlano() {
       const pacienteId = document.getElementById("campoPacientePlano").value;
       const plano = PLANOS.find(p => p.nome === document.getElementById("campoPeriodo").value);
       const inicio = document.getElementById("campoInicioPlano").value;
-      document.getElementById("erroPlano").textContent = "";
-
-      if (!pacienteId || !inicio) {
-        document.getElementById("erroPlano").textContent = "Escolha o paciente e a data de início.";
-        return;
-      }
-
-      dados.planos.push({
+      const pago = document.getElementById("campoPagamento").value === "pago";
+      const metodo = document.getElementById("campoMetodo").value;
+      if (!pacienteId || !inicio) return null;
+      return {
         id: novoId(),
         pacienteId: pacienteId,
         periodo: plano.nome,
         valor: plano.valor,
         inicio: inicio,
-        fim: somarDias(inicio, plano.dias),     // data em que dispara o alerta
-        dataPagamento: hojeTexto(),
+        fim: somarDias(inicio, plano.dias),           // data em que dispara o alerta
+        pago: pago,
+        dataPagamento: pago ? hojeTexto() : null,     // pendente: ainda sem data de pagamento
+        metodo: metodo,                               // v3
+        referencia: gerarReferencia(),                // v3
+        codigoTransacao: pago ? document.getElementById("campoCodigoTransacao").value.trim() : "",  // v3
+        anulado: false,
         alertaEnviado: false
-      });
+      };
+    }
+
+    // v3: texto com as instruções de pagamento para enviar ao paciente
+    function instrucoesPagamento(pl) {
+      const p = dados.pacientes.find(x => x.id === pl.pacienteId);
+      let como;
+      if (pl.metodo === "Transferência bancária") {
+        como = "Transferência bancária para o NIB " + NIB_CONSULTORIO + " (titular: " + NOME_TITULAR + ").";
+      } else if (pl.metodo === "Numerário") {
+        como = "Pagamento em numerário no consultório.";
+      } else {
+        como = "M-Pesa para o número " + MPESA_CONSULTORIO + " (" + NOME_TITULAR + ").";
+      }
+      return "Olá " + p.nome + ", seguem os dados para pagar o seu plano alimentar " + pl.periodo.toLowerCase() +
+        " com a Dra. Yorica:\n" +
+        "Valor: " + formatarMT(pl.valor) + "\n" +
+        "Forma: " + como + "\n" +
+        "Referência: " + pl.referencia + " (escreva-a na descrição do pagamento)\n" +
+        "Depois de pagar, envie-nos por aqui a mensagem de confirmação. Obrigado!";
+    }
+
+    function gravarPlano(novo) {
+      dados.planos.push(novo);
       guardarDados();
+      document.getElementById("avisoPlanoExistente").style.display = "none";
       desenharListaPlanos();
-      alertaSimples("Plano registado com sucesso.");
+      alertaSimples(novo.pago ? "Plano registado e pago." : "Plano registado com pagamento pendente.");
+    }
+
+    document.getElementById("botaoRegistarPlano").addEventListener("click", () => {
+      document.getElementById("erroPlano").textContent = "";
+      const novo = lerFormularioPlano();
+      if (!novo) {
+        document.getElementById("erroPlano").textContent = "Escolha o paciente e a data de início.";
+        return;
+      }
+
+      // v2: se o paciente já tem plano ativo, pergunta antes de gravar
+      const ativos = planosAtivosDe(novo.pacienteId);
+      if (ativos.length) {
+        const a = ativos[ativos.length - 1];
+        document.getElementById("textoPlanoExistente").textContent =
+          "⚠️ " + nomePaciente(novo.pacienteId) + " já tem um plano " + a.periodo.toLowerCase() +
+          " ativo (" + dataBonita(a.inicio) + " até " + dataBonita(a.fim) + "). O que pretende fazer?";
+        document.getElementById("avisoPlanoExistente").style.display = "block";
+        return;
+      }
+      gravarPlano(novo);
+    });
+
+    // Opção 1: manter o plano anterior e acrescentar este
+    document.getElementById("botaoAdicionarPlano").addEventListener("click", () => {
+      const novo = lerFormularioPlano();
+      if (novo) gravarPlano(novo);
+    });
+
+    // Opção 2: anular o(s) plano(s) ativo(s) e registar este
+    document.getElementById("botaoSubstituirPlano").addEventListener("click", () => {
+      const novo = lerFormularioPlano();
+      if (!novo) return;
+      planosAtivosDe(novo.pacienteId).forEach(pl => (pl.anulado = true));
+      gravarPlano(novo);
+    });
+
+    // Opção 3: não fazer nada
+    document.getElementById("botaoDesistirPlano").addEventListener("click", () => {
+      document.getElementById("avisoPlanoExistente").style.display = "none";
+    });
+
+    // Esconde o aviso se mudar de paciente
+    document.getElementById("campoPacientePlano").addEventListener("change", () => {
+      document.getElementById("avisoPlanoExistente").style.display = "none";
     });
 
     function desenharListaPlanos() {
@@ -1354,14 +1642,69 @@
       const lista = dados.planos.slice().sort((a, b) => b.inicio.localeCompare(a.inicio));
       caixa.innerHTML = lista.length ? "" : "Ainda não há planos registados.";
       lista.forEach(pl => {
-        const ativo = pl.fim > hojeTexto();
+        let estado = pl.fim > hojeTexto() ? ["realizada", "Ativo"] : ["cancelada", "Terminado"];
+        if (pl.anulado) estado = ["anulado", "Anulado"];
         const div = document.createElement("div");
         div.className = "linha";
         div.innerHTML =
-          "<strong>" + nomePaciente(pl.pacienteId) + "</strong> " +
-          '<span class="etiqueta ' + (ativo ? "realizada" : "cancelada") + '">' + (ativo ? "Ativo" : "Terminado") + "</span><br>" +
+          "<strong>" + escapar(nomePaciente(pl.pacienteId)) + "</strong> " +
+          '<span class="etiqueta ' + estado[0] + '">' + estado[1] + "</span> " +
+          (planoPendente(pl) ? '<span class="etiqueta pendente">Pagamento pendente</span>' : "") +
+          "<br>" +
           '<span class="detalhe">' + pl.periodo + " · " + formatarMT(pl.valor) +
-          " · " + dataBonita(pl.inicio) + " até " + dataBonita(pl.fim) + "</span>";
+          " · " + dataBonita(pl.inicio) + " até " + dataBonita(pl.fim) +
+          (planoPago(pl) ? " · pago em " + dataBonita(pl.dataPagamento) : "") +
+          // v3: forma de pagamento, referência e código da transação
+          "<br>" + (pl.metodo || "Forma não indicada") +
+          (pl.referencia ? " · Ref. " + pl.referencia : "") +
+          (pl.codigoTransacao ? " · Transação " + escapar(pl.codigoTransacao) : "") +
+          "</span><br>";
+
+        // v3: plano pendente – enviar instruções e registar o pagamento
+        if (planoPendente(pl)) {
+          if (!pl.referencia) pl.referencia = gerarReferencia();   // planos antigos
+          const p = dados.pacientes.find(x => x.id === pl.pacienteId);
+          const link = document.createElement("a");
+          link.className = "botao pequeno verde";
+          link.target = "_blank";
+          link.rel = "noopener";
+          link.href = linkWhatsApp(p.telefone, instrucoesPagamento(pl));
+          link.textContent = "Enviar instruções de pagamento";
+          div.appendChild(link);
+          div.appendChild(document.createTextNode(" "));
+
+          div.appendChild(criarBotao("Registar pagamento", "botao pequeno", () => {
+            formulario.style.display = formulario.style.display === "none" ? "block" : "none";
+          }));
+
+          // Pequeno formulário escondido: forma de pagamento + código da transação
+          const formulario = document.createElement("div");
+          formulario.className = "aviso";
+          formulario.style.display = "none";
+          const sel = document.createElement("select");
+          METODOS_PAGAMENTO.forEach(m => {
+            const o = document.createElement("option");
+            o.value = m;
+            o.textContent = m;
+            sel.appendChild(o);
+          });
+          sel.value = pl.metodo || METODOS_PAGAMENTO[0];
+          const cod = document.createElement("input");
+          cod.placeholder = "Código da transação (se houver)";
+          cod.style.marginTop = "8px";
+          formulario.appendChild(sel);
+          formulario.appendChild(cod);
+          formulario.appendChild(criarBotao("Confirmar pagamento", "botao pequeno verde", () => {
+            pl.pago = true;
+            pl.dataPagamento = hojeTexto();
+            pl.metodo = sel.value;
+            pl.codigoTransacao = cod.value.trim();
+            guardarDados();
+            desenharListaPlanos();
+            alertaSimples("Pagamento registado.");
+          }));
+          div.appendChild(formulario);
+        }
         caixa.appendChild(div);
       });
     }
@@ -1384,34 +1727,63 @@
         indicador(conta("agendada"), "Agendadas") +
         indicador(conta("realizada"), "Realizadas") +
         indicador(conta("cancelada"), "Canceladas") +
-        indicador(conta("ausente"), "Ausência do paciente");
+        indicador(conta("ausente"), "Faltou (não compareceu)") +
+        // v2: consultas que mudaram de data ou hora pelo menos uma vez
+        indicador(dados.consultas.filter(c => c.reagendamentos > 0).length, "Reagendadas") +
+        indicador(dados.consultas.length, "Total de marcações");
 
-      // Montantes pagos: dia, semana, mês e geral
+      // Montantes pagos: dia, semana, mês e geral (só planos pagos e não anulados)
       const hoje = hojeTexto();
       const semana = inicioSemana(hoje);
       const mes = hoje.slice(0, 7);
-      const soma = filtro => dados.planos.filter(filtro).reduce((t, p) => t + p.valor, 0);
+      const pagos = dados.planos.filter(planoPago);
+      const soma = filtro => pagos.filter(filtro).reduce((t, p) => t + p.valor, 0);
+      const pendentes = dados.planos.filter(planoPendente);
 
       document.getElementById("indicadoresValores").innerHTML =
         indicador(formatarMT(soma(p => p.dataPagamento === hoje)), "Hoje") +
         indicador(formatarMT(soma(p => p.dataPagamento >= semana && p.dataPagamento <= hoje)), "Esta semana") +
         indicador(formatarMT(soma(p => p.dataPagamento.slice(0, 7) === mes)), "Este mês") +
-        indicador(formatarMT(soma(() => true)), "Total geral");
+        indicador(formatarMT(soma(() => true)), "Total geral") +
+        // v2: dinheiro que ainda falta receber
+        indicador(formatarMT(pendentes.reduce((t, p) => t + p.valor, 0)), "Por receber (" + pendentes.length + (pendentes.length === 1 ? " plano)" : " planos)"));
 
-      // Total pago por paciente
+      // Total pago e pendente por paciente
       const porPaciente = {};
-      dados.planos.forEach(p => (porPaciente[p.pacienteId] = (porPaciente[p.pacienteId] || 0) + p.valor));
-      let html = '<tr><th>Paciente</th><th class="valor">Total pago</th></tr>';
+      dados.planos.filter(pl => !pl.anulado).forEach(p => {
+        if (!porPaciente[p.pacienteId]) porPaciente[p.pacienteId] = { pago: 0, pendente: 0 };
+        if (planoPago(p)) porPaciente[p.pacienteId].pago += p.valor;
+        if (planoPendente(p)) porPaciente[p.pacienteId].pendente += p.valor;
+      });
+      let html = '<tr><th>Paciente</th><th class="valor">Pago</th><th class="valor">Por pagar</th></tr>';
       Object.keys(porPaciente)
-        .sort((a, b) => porPaciente[b] - porPaciente[a])
+        .sort((a, b) => porPaciente[b].pago - porPaciente[a].pago)
         .forEach(id => {
-          html += "<tr><td>" + nomePaciente(id) + '</td><td class="valor">' + formatarMT(porPaciente[id]) + "</td></tr>";
+          html += "<tr><td>" + escapar(nomePaciente(id)) + '</td><td class="valor">' + formatarMT(porPaciente[id].pago) +
+                  '</td><td class="valor">' + formatarMT(porPaciente[id].pendente) + "</td></tr>";
         });
       document.getElementById("tabelaPacientes").innerHTML = html;
 
+      // v3: total pago por forma de pagamento
+      const porMetodo = {};
+      pagos.forEach(p => {
+        const m = p.metodo || "Não indicado";
+        porMetodo[m] = (porMetodo[m] || 0) + p.valor;
+      });
+      html = '<tr><th>Forma</th><th class="valor">Total</th></tr>';
+      Object.keys(porMetodo).sort((a, b) => porMetodo[b] - porMetodo[a]).forEach(m => {
+        html += "<tr><td>" + m + '</td><td class="valor">' + formatarMT(porMetodo[m]) + "</td></tr>";
+      });
+      document.getElementById("tabelaMetodos").innerHTML = html;
+
+      // v3: extrato do mês escolhido (por omissão, o mês atual)
+      const campoMes = document.getElementById("campoMesExtrato");
+      if (!campoMes.value) campoMes.value = mes;
+      desenharExtrato();
+
       // Total pago por mês
       const porMes = {};
-      dados.planos.forEach(p => {
+      pagos.forEach(p => {
         const m = p.dataPagamento.slice(0, 7);
         porMes[m] = (porMes[m] || 0) + p.valor;
       });
@@ -1421,6 +1793,58 @@
       });
       document.getElementById("tabelaMeses").innerHTML = html;
     }
+
+    // ---------- v3: extrato de pagamentos do mês ----------
+    function desenharExtrato() {
+      const mes = document.getElementById("campoMesExtrato").value;   // "AAAA-MM"
+      const caixa = document.getElementById("extrato");
+      if (!mes) { caixa.innerHTML = ""; return; }
+
+      const lista = dados.planos
+        .filter(pl => planoPago(pl) && pl.dataPagamento.slice(0, 7) === mes)
+        .sort((a, b) => a.dataPagamento.localeCompare(b.dataPagamento));
+
+      const nomesMeses = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho",
+                          "agosto", "setembro", "outubro", "novembro", "dezembro"];
+      const titulo = "Extrato de pagamentos – " + nomesMeses[Number(mes.slice(5, 7)) - 1] + " de " + mes.slice(0, 4);
+
+      let html = "<h3>" + titulo + "</h3>";
+      if (!lista.length) {
+        caixa.innerHTML = html + "<p>Sem pagamentos registados neste mês.</p>";
+        return;
+      }
+
+      html += '<table><tr><th>Data</th><th>Paciente</th><th>Plano / Forma</th><th class="valor">Valor</th></tr>';
+      const porMetodo = {};
+      let total = 0;
+      lista.forEach(pl => {
+        const forma = pl.metodo || "Não indicado";
+        porMetodo[forma] = (porMetodo[forma] || 0) + pl.valor;
+        total += pl.valor;
+        html += "<tr><td>" + pl.dataPagamento.slice(8, 10) + "/" + pl.dataPagamento.slice(5, 7) + "</td>" +
+          "<td>" + escapar(nomePaciente(pl.pacienteId)) + "</td>" +
+          "<td>" + pl.periodo + "<br><span class='detalhe'>" + forma +
+          (pl.referencia ? " · " + pl.referencia : "") +
+          (pl.codigoTransacao ? " · " + escapar(pl.codigoTransacao) : "") + "</span></td>" +
+          '<td class="valor">' + formatarMT(pl.valor) + "</td></tr>";
+      });
+      Object.keys(porMetodo).forEach(m => {
+        html += '<tr><td colspan="3">Subtotal ' + m + '</td><td class="valor">' + formatarMT(porMetodo[m]) + "</td></tr>";
+      });
+      html += '<tr class="total-extrato"><td colspan="3">Total do mês (' + lista.length +
+              (lista.length === 1 ? " pagamento)" : " pagamentos)") + "</td>" +
+              '<td class="valor">' + formatarMT(total) + "</td></tr></table>";
+      caixa.innerHTML = html;
+    }
+
+    document.getElementById("campoMesExtrato").addEventListener("change", desenharExtrato);
+
+    // Imprime só o extrato (no telemóvel/computador pode escolher "Guardar como PDF")
+    document.getElementById("botaoImprimirExtrato").addEventListener("click", () => {
+      document.body.classList.add("a-imprimir");
+      window.print();
+      document.body.classList.remove("a-imprimir");
+    });
 
     // Os textos são números e nomes criados pelo próprio site
     function indicador(valor, legenda) {
@@ -1444,25 +1868,32 @@
       });
       // Usa só os 4 pacientes de exemplo (procura-os pelo número)
       const ps = nomes.map(n => dados.pacientes.find(p => p.telefone === normalizarTelefone(n[2])));
-      const criar = (p, tipo, data, hora, estado) => {
+      const criar = (p, tipo, data, hora, estado, extra) => {
         if (horaOcupada(data, hora, null)) return;
-        dados.consultas.push({
+        dados.consultas.push(Object.assign({
           id: novoId(), pacienteId: p.id, tipo, data, hora, estado, confirmada: false,
-          lembretes: { vespera: false, manha: false, umaHora: false }, origem: "consultorio", criadaEm: hoje
-        });
+          lembretes: { vespera: false, manha: false, umaHora: false }, origem: "consultorio",
+          mensagem: "", reagendamentos: 0, criadaEm: hoje
+        }, extra || {}));
       };
       const dias = proximosDiasUteis(3);
       criar(ps[0], "Perda de Peso", somarDias(hoje, -10), 9, "realizada");
       criar(ps[1], "Rotina", somarDias(hoje, -8), 10, "ausente");
       criar(ps[2], "Consulta Geral", somarDias(hoje, -5), 11, "cancelada");
-      criar(ps[3], "Melhorar a alimentação", dias[1], 14, "agendada");
+      criar(ps[3], "Melhorar a alimentação", dias[1], 14, "agendada",
+        { mensagem: "Sou vegetariano.", reagendamentos: 1 });
       criar(ps[0], "Rotina", dias[2], 15, "agendada");
 
+      const plano = (p, periodo, valor, inicio, dias, pago, metodo, codigo) => ({
+        id: novoId(), pacienteId: p.id, periodo, valor, inicio, fim: somarDias(inicio, dias),
+        pago, dataPagamento: pago ? inicio : null, metodo, referencia: gerarReferencia(),
+        codigoTransacao: codigo || "", anulado: false, alertaEnviado: false
+      });
       dados.planos.push(
-        { id: novoId(), pacienteId: ps[0].id, periodo: "Mensal", valor: 7000, inicio: somarDias(hoje, -10),
-          fim: somarDias(hoje, 20), dataPagamento: somarDias(hoje, -10), alertaEnviado: false },
-        { id: novoId(), pacienteId: ps[2].id, periodo: "Semanal", valor: 3500, inicio: somarDias(hoje, -7),
-          fim: hoje, dataPagamento: somarDias(hoje, -7), alertaEnviado: false }
+        plano(ps[0], "Mensal", 7000, somarDias(hoje, -10), 30, true, "M-Pesa", "9XK3TE7Q1A"),
+        plano(ps[2], "Semanal", 3500, somarDias(hoje, -7), 7, true, "Numerário"),
+        plano(ps[1], "Semestral", 25000, somarDias(hoje, -40), 180, true, "Transferência bancária", "TRF884512"),
+        plano(ps[3], "Trimestral", 14000, somarDias(hoje, -2), 90, false, "M-Pesa")   // pagamento pendente
       );
       guardarDados();
       desenharDashboard();
