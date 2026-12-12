@@ -7,7 +7,9 @@
 
   <!--
     =====================================================================
-    PROTÓTIPO – VERSÃO 3
+    PROTÓTIPO – VERSÃO 5
+    v5: as linhas das tabelas do relatório (paciente, forma, mês) também abrem os registos.
+    v4: no relatório, tocar num indicador abre a lista dos registos.
     v3: forma de pagamento (M-Pesa, banco, numerário), referência por plano,
     instruções de pagamento por WhatsApp, código da transação,
     relatório por forma de pagamento e extrato mensal para imprimir/PDF.
@@ -295,6 +297,23 @@
       padding: 14px;
       text-align: center;
       box-shadow: 0 2px 8px rgba(67, 20, 7, 0.08);
+      /* v4: o indicador é um botão clicável */
+      border: 2px solid transparent;
+      font-family: inherit;
+      font-size: 1rem;
+      color: var(--castanho);
+      cursor: pointer;
+      width: 100%;
+    }
+
+    /* v5: linhas de tabela que abrem registos */
+    tr.linha-clicavel { cursor: pointer; }
+    tr.linha-clicavel td:first-child { color: var(--terracota); font-weight: bold; }
+    tr.linha-clicavel.escolhida { background-color: var(--areia); }
+
+    .indicador.escolhido {
+      border-color: var(--terracota);
+      background-color: var(--areia);
     }
 
     .indicador strong {
@@ -615,24 +634,33 @@
           <h2>Relatório de gestão</h2>
 
           <h3>Consultas</h3>
+          <p class="detalhe">Toque num indicador para ver os registos.</p>
           <div class="indicadores" id="indicadoresConsultas"></div>
+          <!-- v4: lista que abre ao tocar num indicador de consultas -->
+          <div class="cartao" id="detalheConsultas" style="display:none; margin-top:10px"></div>
 
           <h3>Montantes pagos</h3>
           <div class="indicadores" id="indicadoresValores"></div>
+          <!-- v4: lista que abre ao tocar num indicador de pagamentos -->
+          <div class="cartao" id="detalhePagamentos" style="display:none; margin-top:10px"></div>
 
+          <!-- v5: as linhas destas tabelas também abrem os registos -->
           <h3>Pago por paciente</h3>
           <div class="cartao">
             <table id="tabelaPacientes"></table>
+            <div id="detalhePaciente" style="display:none; margin-top:12px"></div>
           </div>
 
           <h3>Pago por forma de pagamento</h3>
           <div class="cartao">
             <table id="tabelaMetodos"></table>
+            <div id="detalheMetodo" style="display:none; margin-top:12px"></div>
           </div>
 
           <h3>Pago por mês</h3>
           <div class="cartao">
             <table id="tabelaMeses"></table>
+            <div id="detalheMes" style="display:none; margin-top:12px"></div>
           </div>
 
           <!-- v3: extrato de pagamentos de um mês -->
@@ -1723,14 +1751,15 @@
     function desenharDashboard() {
       // Contagem de consultas por estado
       const conta = estado => dados.consultas.filter(c => c.estado === estado).length;
+      // v4: cada indicador leva o grupo e a chave do filtro, para abrir os registos ao tocar
       document.getElementById("indicadoresConsultas").innerHTML =
-        indicador(conta("agendada"), "Agendadas") +
-        indicador(conta("realizada"), "Realizadas") +
-        indicador(conta("cancelada"), "Canceladas") +
-        indicador(conta("ausente"), "Faltou (não compareceu)") +
+        indicador(conta("agendada"), "Agendadas", "consultas", "agendada") +
+        indicador(conta("realizada"), "Realizadas", "consultas", "realizada") +
+        indicador(conta("cancelada"), "Canceladas", "consultas", "cancelada") +
+        indicador(conta("ausente"), "Faltou (não compareceu)", "consultas", "ausente") +
         // v2: consultas que mudaram de data ou hora pelo menos uma vez
-        indicador(dados.consultas.filter(c => c.reagendamentos > 0).length, "Reagendadas") +
-        indicador(dados.consultas.length, "Total de marcações");
+        indicador(dados.consultas.filter(c => c.reagendamentos > 0).length, "Reagendadas", "consultas", "reagendadas") +
+        indicador(dados.consultas.length, "Total de marcações", "consultas", "todas");
 
       // Montantes pagos: dia, semana, mês e geral (só planos pagos e não anulados)
       const hoje = hojeTexto();
@@ -1741,12 +1770,17 @@
       const pendentes = dados.planos.filter(planoPendente);
 
       document.getElementById("indicadoresValores").innerHTML =
-        indicador(formatarMT(soma(p => p.dataPagamento === hoje)), "Hoje") +
-        indicador(formatarMT(soma(p => p.dataPagamento >= semana && p.dataPagamento <= hoje)), "Esta semana") +
-        indicador(formatarMT(soma(p => p.dataPagamento.slice(0, 7) === mes)), "Este mês") +
-        indicador(formatarMT(soma(() => true)), "Total geral") +
+        indicador(formatarMT(soma(FILTROS_PAGAMENTOS.hoje)), "Hoje", "pagamentos", "hoje") +
+        indicador(formatarMT(soma(FILTROS_PAGAMENTOS.semana)), "Esta semana", "pagamentos", "semana") +
+        indicador(formatarMT(soma(FILTROS_PAGAMENTOS.mes)), "Este mês", "pagamentos", "mes") +
+        indicador(formatarMT(soma(() => true)), "Total geral", "pagamentos", "total") +
         // v2: dinheiro que ainda falta receber
-        indicador(formatarMT(pendentes.reduce((t, p) => t + p.valor, 0)), "Por receber (" + pendentes.length + (pendentes.length === 1 ? " plano)" : " planos)"));
+        indicador(formatarMT(pendentes.reduce((t, p) => t + p.valor, 0)),
+          "Por receber (" + pendentes.length + (pendentes.length === 1 ? " plano)" : " planos)"), "pagamentos", "pendentes");
+
+      // v4: volta a mostrar a lista que estava aberta (os toques são ligados no fim desta função)
+      desenharDetalhe("consultas");
+      desenharDetalhe("pagamentos");
 
       // Total pago e pendente por paciente
       const porPaciente = {};
@@ -1759,7 +1793,8 @@
       Object.keys(porPaciente)
         .sort((a, b) => porPaciente[b].pago - porPaciente[a].pago)
         .forEach(id => {
-          html += "<tr><td>" + escapar(nomePaciente(id)) + '</td><td class="valor">' + formatarMT(porPaciente[id].pago) +
+          html += linhaClicavel("paciente", id) + "<td>" + escapar(nomePaciente(id)) + " ›</td>" +
+                  '<td class="valor">' + formatarMT(porPaciente[id].pago) +
                   '</td><td class="valor">' + formatarMT(porPaciente[id].pendente) + "</td></tr>";
         });
       document.getElementById("tabelaPacientes").innerHTML = html;
@@ -1772,7 +1807,7 @@
       });
       html = '<tr><th>Forma</th><th class="valor">Total</th></tr>';
       Object.keys(porMetodo).sort((a, b) => porMetodo[b] - porMetodo[a]).forEach(m => {
-        html += "<tr><td>" + m + '</td><td class="valor">' + formatarMT(porMetodo[m]) + "</td></tr>";
+        html += linhaClicavel("metodo", m) + "<td>" + m + ' ›</td><td class="valor">' + formatarMT(porMetodo[m]) + "</td></tr>";
       });
       document.getElementById("tabelaMetodos").innerHTML = html;
 
@@ -1789,9 +1824,20 @@
       });
       html = '<tr><th>Mês</th><th class="valor">Total</th></tr>';
       Object.keys(porMes).sort().reverse().forEach(m => {
-        html += "<tr><td>" + m.slice(5, 7) + "/" + m.slice(0, 4) + '</td><td class="valor">' + formatarMT(porMes[m]) + "</td></tr>";
+        html += linhaClicavel("mes", m) + "<td>" + m.slice(5, 7) + "/" + m.slice(0, 4) + ' ›</td><td class="valor">' +
+                formatarMT(porMes[m]) + "</td></tr>";
       });
       document.getElementById("tabelaMeses").innerHTML = html;
+
+      // v5: liga os toques nas linhas das tabelas e reabre a lista que estava aberta
+      ligarIndicadores();
+      ["paciente", "metodo", "mes"].forEach(desenharDetalhe);
+    }
+
+    // v5: início de uma linha de tabela que abre registos ao ser tocada
+    function linhaClicavel(grupo, chave) {
+      const escolhida = relatorioAberto[grupo] === chave ? " escolhida" : "";
+      return '<tr class="linha-clicavel' + escolhida + '" data-grupo="' + grupo + '" data-chave="' + escapar(chave) + '">';
     }
 
     // ---------- v3: extrato de pagamentos do mês ----------
@@ -1846,9 +1892,209 @@
       document.body.classList.remove("a-imprimir");
     });
 
-    // Os textos são números e nomes criados pelo próprio site
-    function indicador(valor, legenda) {
-      return '<div class="indicador"><strong>' + valor + "</strong>" + legenda + "</div>";
+    // Os textos são números e nomes criados pelo próprio site.
+    // v4: o indicador é um botão; grupo = "consultas" ou "pagamentos", chave = qual filtro usar
+    function indicador(valor, legenda, grupo, chave) {
+      const escolhido = relatorioAberto[grupo] === chave ? " escolhido" : "";
+      return '<button type="button" class="indicador' + escolhido + '" data-grupo="' + grupo +
+             '" data-chave="' + chave + '"><strong>' + valor + "</strong>" + legenda + "</button>";
+    }
+
+    /* ---------- v4: abrir os registos ao tocar num indicador ---------- */
+
+    // Que lista está aberta em cada grupo (null = nenhuma)
+    // v5: também para as tabelas (paciente, forma de pagamento e mês)
+    const relatorioAberto = { consultas: null, pagamentos: null, paciente: null, metodo: null, mes: null };
+
+    // Onde aparece a lista de cada grupo
+    const CAIXA_DETALHE = {
+      consultas: "detalheConsultas",
+      pagamentos: "detalhePagamentos",
+      paciente: "detalhePaciente",
+      metodo: "detalheMetodo",
+      mes: "detalheMes"
+    };
+
+    // Regras para escolher as consultas de cada indicador
+    const FILTROS_CONSULTAS = {
+      agendada: c => c.estado === "agendada",
+      realizada: c => c.estado === "realizada",
+      cancelada: c => c.estado === "cancelada",
+      ausente: c => c.estado === "ausente",
+      reagendadas: c => c.reagendamentos > 0,
+      todas: () => true
+    };
+
+    const TITULOS_CONSULTAS = {
+      agendada: "Consultas agendadas",
+      realizada: "Consultas realizadas",
+      cancelada: "Consultas canceladas",
+      ausente: "Pacientes que faltaram",
+      reagendadas: "Consultas reagendadas",
+      todas: "Todas as marcações"
+    };
+
+    // Regras para escolher os pagamentos de cada indicador (usam a data de hoje no momento do toque)
+    const FILTROS_PAGAMENTOS = {
+      hoje: p => p.dataPagamento === hojeTexto(),
+      semana: p => p.dataPagamento >= inicioSemana(hojeTexto()) && p.dataPagamento <= hojeTexto(),
+      mes: p => p.dataPagamento.slice(0, 7) === hojeTexto().slice(0, 7),
+      total: () => true
+    };
+
+    const TITULOS_PAGAMENTOS = {
+      hoje: "Pagamentos de hoje",
+      semana: "Pagamentos desta semana",
+      mes: "Pagamentos deste mês",
+      total: "Todos os pagamentos",
+      pendentes: "Planos por pagar"
+    };
+
+    // Liga os toques em tudo o que tem data-grupo no relatório (indicadores e linhas das tabelas)
+    function ligarIndicadores() {
+      document.querySelectorAll("#subDashboard [data-grupo]").forEach(elemento => {
+        elemento.addEventListener("click", () => {
+          const grupo = elemento.dataset.grupo;
+          // Tocar no mesmo elemento outra vez fecha a lista
+          relatorioAberto[grupo] = relatorioAberto[grupo] === elemento.dataset.chave ? null : elemento.dataset.chave;
+          document.querySelectorAll('#subDashboard [data-grupo="' + grupo + '"]').forEach(x => {
+            const ativo = x.dataset.chave === relatorioAberto[grupo];
+            x.classList.toggle(x.tagName === "TR" ? "escolhida" : "escolhido", ativo);
+          });
+          desenharDetalhe(grupo);
+          if (relatorioAberto[grupo]) {
+            document.getElementById(CAIXA_DETALHE[grupo]).scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }
+        });
+      });
+    }
+
+    function desenharDetalhe(grupo) {
+      const caixa = document.getElementById(CAIXA_DETALHE[grupo]);
+      const chave = relatorioAberto[grupo];
+      if (!chave) {
+        caixa.style.display = "none";
+        caixa.innerHTML = "";
+        return;
+      }
+      caixa.style.display = "block";
+      if (grupo === "consultas") desenharDetalheConsultas(caixa, chave);
+      if (grupo === "pagamentos") desenharDetalhePagamentos(caixa, chave);
+      if (grupo === "paciente") desenharDetalhePaciente(caixa, chave);
+      if (grupo === "metodo") desenharListaPagamentos(caixa, "Pagamentos por " + chave,
+        dados.planos.filter(pl => planoPago(pl) && (pl.metodo || "Não indicado") === chave));
+      if (grupo === "mes") desenharListaPagamentos(caixa, "Pagamentos de " + chave.slice(5, 7) + "/" + chave.slice(0, 4),
+        dados.planos.filter(pl => planoPago(pl) && pl.dataPagamento.slice(0, 7) === chave));
+    }
+
+    // v5: lista simples de pagamentos com total (usada pelas tabelas de forma e de mês)
+    function desenharListaPagamentos(caixa, titulo, lista) {
+      lista = lista.slice().sort((a, b) => b.dataPagamento.localeCompare(a.dataPagamento));
+      let html = "<h3>" + titulo + " (" + lista.length + ")</h3>";
+      if (!lista.length) {
+        caixa.innerHTML = html + "<p>Não há registos.</p>";
+        return;
+      }
+      html += '<table><tr><th>Data</th><th>Paciente</th><th class="valor">Valor</th></tr>';
+      lista.forEach(pl => {
+        const d = pl.dataPagamento;
+        html += "<tr><td>" + d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(2, 4) + "</td>" +
+          "<td>" + escapar(nomePaciente(pl.pacienteId)) + "<br><span class='detalhe'>" + pl.periodo +
+          " · " + (pl.metodo || "Forma não indicada") + (pl.referencia ? " · " + pl.referencia : "") +
+          (pl.codigoTransacao ? " · " + escapar(pl.codigoTransacao) : "") + "</span></td>" +
+          '<td class="valor">' + formatarMT(pl.valor) + "</td></tr>";
+      });
+      const total = lista.reduce((t, p) => t + p.valor, 0);
+      caixa.innerHTML = html + '<tr class="total-extrato"><td colspan="2">Total</td><td class="valor">' +
+        formatarMT(total) + "</td></tr></table>";
+    }
+
+    // v5: ficha do paciente: dados, planos (pagos, pendentes, anulados) e consultas
+    function desenharDetalhePaciente(caixa, id) {
+      const p = dados.pacientes.find(x => x.id === id);
+      if (!p) { caixa.innerHTML = ""; return; }
+      const planos = dados.planos.filter(pl => pl.pacienteId === id).sort((a, b) => b.inicio.localeCompare(a.inicio));
+      const consultas = dados.consultas.filter(c => c.pacienteId === id)
+        .sort((a, b) => (b.data + String(b.hora).padStart(2, "0")).localeCompare(a.data + String(a.hora).padStart(2, "0")));
+
+      let html = "<h3>" + escapar(p.nome + " " + p.apelido) + "</h3>" +
+        "<p class='detalhe'>" + telefoneBonito(p.telefone) + " · " + idade(p.nascimento) + " anos · Nasc. " +
+        p.nascimento.split("-").reverse().join("/") + "</p>";
+
+      html += "<strong>Planos alimentares (" + planos.length + ")</strong>";
+      html += '<table><tr><th>Plano</th><th>Situação</th><th class="valor">Valor</th></tr>';
+      planos.forEach(pl => {
+        let situacao = planoPago(pl) ? "Pago em " + dataBonita(pl.dataPagamento) + "<br>" + (pl.metodo || "") : "";
+        if (planoPendente(pl)) situacao = '<span class="etiqueta pendente">Por pagar</span>';
+        if (pl.anulado) situacao = '<span class="etiqueta anulado">Anulado</span>';
+        html += "<tr><td>" + pl.periodo + "<br><span class='detalhe'>" + dataBonita(pl.inicio) + " até " + dataBonita(pl.fim) +
+          (pl.referencia ? " · " + pl.referencia : "") + "</span></td>" +
+          "<td><span class='detalhe'>" + situacao + "</span></td>" +
+          '<td class="valor">' + formatarMT(pl.valor) + "</td></tr>";
+      });
+      html += "</table>";
+
+      html += "<p><strong>Consultas (" + consultas.length + ")</strong></p>";
+      if (consultas.length) {
+        html += "<table><tr><th>Data</th><th>Consulta</th></tr>";
+        consultas.forEach(c => {
+          html += "<tr><td>" + c.data.slice(8, 10) + "/" + c.data.slice(5, 7) + "/" + c.data.slice(2, 4) + " " + horaBonita(c.hora) +
+            "</td><td>" + c.tipo + " " + '<span class="etiqueta ' + c.estado + '">' + NOMES_ESTADO[c.estado] + "</span></td></tr>";
+        });
+        html += "</table>";
+      }
+      caixa.innerHTML = html;
+    }
+
+    function desenharDetalheConsultas(caixa, chave) {
+      const lista = dados.consultas
+        .filter(FILTROS_CONSULTAS[chave])
+        .sort((a, b) => (b.data + String(b.hora).padStart(2, "0")).localeCompare(a.data + String(a.hora).padStart(2, "0")));
+
+      let html = "<h3>" + TITULOS_CONSULTAS[chave] + " (" + lista.length + ")</h3>";
+      if (!lista.length) {
+        caixa.innerHTML = html + "<p>Não há registos.</p>";
+        return;
+      }
+      html += "<table><tr><th>Data</th><th>Paciente</th><th>Consulta</th></tr>";
+      lista.forEach(c => {
+        const p = dados.pacientes.find(x => x.id === c.pacienteId);
+        html += "<tr><td>" + c.data.slice(8, 10) + "/" + c.data.slice(5, 7) + "/" + c.data.slice(2, 4) +
+          "<br><span class='detalhe'>" + horaBonita(c.hora) + "</span></td>" +
+          "<td>" + escapar(p.nome + " " + p.apelido) + "<br><span class='detalhe'>" + telefoneBonito(p.telefone) + "</span></td>" +
+          "<td>" + c.tipo + "<br>" +
+          '<span class="etiqueta ' + c.estado + '">' + NOMES_ESTADO[c.estado] + "</span>" +
+          (c.reagendamentos ? ' <span class="etiqueta cancelada">' + c.reagendamentos + "x</span>" : "") +
+          "</td></tr>";
+      });
+      caixa.innerHTML = html + "</table>";
+    }
+
+    function desenharDetalhePagamentos(caixa, chave) {
+      const lista = chave === "pendentes"
+        ? dados.planos.filter(planoPendente).sort((a, b) => b.inicio.localeCompare(a.inicio))
+        : dados.planos.filter(planoPago).filter(FILTROS_PAGAMENTOS[chave])
+            .sort((a, b) => b.dataPagamento.localeCompare(a.dataPagamento));
+
+      const total = lista.reduce((t, p) => t + p.valor, 0);
+      let html = "<h3>" + TITULOS_PAGAMENTOS[chave] + " (" + lista.length + ")</h3>";
+      if (!lista.length) {
+        caixa.innerHTML = html + "<p>Não há registos.</p>";
+        return;
+      }
+      html += '<table><tr><th>Data</th><th>Paciente</th><th class="valor">Valor</th></tr>';
+      lista.forEach(pl => {
+        const data = chave === "pendentes" ? pl.inicio : pl.dataPagamento;
+        html += "<tr><td>" + data.slice(8, 10) + "/" + data.slice(5, 7) + "/" + data.slice(2, 4) + "</td>" +
+          "<td>" + escapar(nomePaciente(pl.pacienteId)) + "<br><span class='detalhe'>" + pl.periodo +
+          " · " + (pl.metodo || "Forma não indicada") + (pl.referencia ? " · " + pl.referencia : "") + "</span></td>" +
+          '<td class="valor">' + formatarMT(pl.valor) + "</td></tr>";
+      });
+      html += '<tr class="total-extrato"><td colspan="2">Total</td><td class="valor">' + formatarMT(total) + "</td></tr></table>";
+      if (chave === "pendentes") {
+        html += '<p class="detalhe">Para enviar instruções ou registar o pagamento, vá a "Acompanhamento".</p>';
+      }
+      caixa.innerHTML = html;
     }
 
     // ---------- 8.5 Dados de exemplo (INVENTADOS) e apagar tudo ----------
