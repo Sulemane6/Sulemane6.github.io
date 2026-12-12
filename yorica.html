@@ -1,0 +1,1571 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dra. YORICA – Saúde e bem-estar</title>
+
+  <!--
+    =====================================================================
+    PROTÓTIPO – VERSÃO 1
+    - Os dados ficam guardados APENAS no navegador deste aparelho
+      (localStorage). Não há servidor nem base de dados partilhada.
+    - As mensagens de WhatsApp são "semiautomáticas": o site prepara
+      o texto e abre o WhatsApp; a pessoa só toca em "Enviar".
+    - Use apenas DADOS INVENTADOS enquanto o repositório for público.
+    =====================================================================
+  -->
+
+  <style>
+    /* ---------- CORES E VARIÁVEIS (cores quentes) ---------- */
+    :root {
+      --terracota: #c2410c;
+      --laranja: #f97316;
+      --dourado: #f59e0b;
+      --creme: #fff7ed;
+      --areia: #ffedd5;
+      --castanho: #431407;
+      --cinza: #78716c;
+      --verde: #15803d;
+      --vermelho: #b91c1c;
+      --branco: #ffffff;
+      --raio: 14px;
+    }
+
+    /* ---------- BASE (pensado primeiro para telemóvel) ---------- */
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background-color: var(--creme);
+      color: var(--castanho);
+      line-height: 1.5;
+      padding-bottom: 90px; /* espaço para o botão flutuante */
+    }
+
+    /* ---------- CABEÇALHO ---------- */
+    header {
+      background: linear-gradient(135deg, var(--terracota), var(--laranja));
+      color: var(--branco);
+      text-align: center;
+      padding: 28px 16px 20px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 2rem;
+      letter-spacing: 2px;
+    }
+
+    header p {
+      margin: 4px 0 0;
+      font-style: italic;
+      opacity: 0.95;
+    }
+
+    /* ---------- MENU DE NAVEGAÇÃO ---------- */
+    nav {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;           /* permite deslizar o menu no telemóvel */
+      padding: 12px 16px;
+      background-color: var(--areia);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    /* O menu interno do consultório não fica preso ao topo (evita sobrepor o menu principal) */
+    #menuConsultorio {
+      position: static;
+      background-color: transparent;
+      padding: 0 0 12px;
+    }
+
+    nav button {
+      flex-shrink: 0;
+      background-color: var(--branco);
+      color: var(--terracota);
+      border: 2px solid var(--terracota);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    nav button.ativo {
+      background-color: var(--terracota);
+      color: var(--branco);
+    }
+
+    /* ---------- ÁREA PRINCIPAL ---------- */
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .vista { display: none; }      /* cada "página" começa escondida */
+    .vista.visivel { display: block; }
+
+    h2 { color: var(--terracota); margin-top: 8px; }
+    h3 { margin-bottom: 8px; }
+
+    .cartao {
+      background-color: var(--branco);
+      border-radius: var(--raio);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(67, 20, 7, 0.08);
+    }
+
+    /* ---------- FORMULÁRIOS ---------- */
+    label {
+      display: block;
+      font-weight: bold;
+      margin: 12px 0 4px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #fdba74;
+      border-radius: 10px;
+      font-size: 1rem;
+      background-color: var(--branco);
+      color: var(--castanho);
+    }
+
+    .obrigatorio { color: var(--vermelho); }
+
+    .erro {
+      color: var(--vermelho);
+      font-size: 0.85rem;
+      min-height: 1em;
+    }
+
+    /* ---------- BOTÕES ---------- */
+    .botao {
+      display: inline-block;
+      background-color: var(--terracota);
+      color: var(--branco);
+      border: none;
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-size: 1rem;
+      cursor: pointer;
+      text-decoration: none;
+      margin-top: 12px;
+    }
+
+    .botao.secundario {
+      background-color: var(--branco);
+      color: var(--terracota);
+      border: 2px solid var(--terracota);
+    }
+
+    .botao.pequeno { padding: 8px 12px; font-size: 0.85rem; margin-top: 6px; }
+    .botao.verde { background-color: var(--verde); }
+    .botao.vermelho { background-color: var(--vermelho); }
+    .botao.largo { width: 100%; }
+
+    /* ---------- TIPOS DE CONSULTA (cartões clicáveis) ---------- */
+    .grelha {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .opcao {
+      background-color: var(--branco);
+      border: 2px solid #fdba74;
+      border-radius: var(--raio);
+      padding: 14px 10px;
+      text-align: center;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .opcao.selecionada {
+      background-color: var(--laranja);
+      border-color: var(--terracota);
+      color: var(--branco);
+    }
+
+    .opcao span { display: block; font-size: 1.6rem; }
+
+    /* ---------- HORÁRIOS ---------- */
+    .horas {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .hora {
+      padding: 10px 0;
+      border-radius: 10px;
+      border: 2px solid var(--verde);
+      background-color: var(--branco);
+      color: var(--verde);
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .hora.selecionada { background-color: var(--verde); color: var(--branco); }
+    .hora:disabled {
+      border-color: #d6d3d1;
+      color: #a8a29e;
+      background-color: #f5f5f4;
+      text-decoration: line-through;
+      cursor: not-allowed;
+    }
+
+    /* ---------- MENSAGEM DE SUCESSO ---------- */
+    .sucesso {
+      background-color: #dcfce7;
+      border-left: 6px solid var(--verde);
+      padding: 16px;
+      border-radius: var(--raio);
+    }
+
+    /* ---------- ESTADOS DAS CONSULTAS ---------- */
+    .etiqueta {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: bold;
+      color: var(--branco);
+    }
+
+    .etiqueta.agendada { background-color: var(--dourado); }
+    .etiqueta.realizada { background-color: var(--verde); }
+    .etiqueta.cancelada { background-color: var(--cinza); }
+    .etiqueta.ausente { background-color: var(--vermelho); }
+    .etiqueta.confirmada { background-color: #0e7490; }
+
+    .linha {
+      border-bottom: 1px solid var(--areia);
+      padding: 12px 0;
+    }
+
+    .linha:last-child { border-bottom: none; }
+
+    .detalhe { color: var(--cinza); font-size: 0.9rem; }
+
+    /* ---------- DASHBOARD ---------- */
+    .indicadores {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .indicador {
+      background-color: var(--branco);
+      border-radius: var(--raio);
+      padding: 14px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(67, 20, 7, 0.08);
+    }
+
+    .indicador strong {
+      display: block;
+      font-size: 1.4rem;
+      color: var(--terracota);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 8px 4px;
+      border-bottom: 1px solid var(--areia);
+    }
+
+    td.valor, th.valor { text-align: right; }
+
+    /* ---------- BOTÃO FLUTUANTE DO ASSISTENTE / WHATSAPP ---------- */
+    #botaoAssistente {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      border: none;
+      background-color: #25d366;   /* verde do WhatsApp */
+      color: var(--branco);
+      font-size: 1.8rem;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+      z-index: 20;
+    }
+
+    #janelaAssistente {
+      display: none;
+      position: fixed;
+      right: 16px;
+      bottom: 88px;
+      width: calc(100% - 32px);
+      max-width: 360px;
+      background-color: var(--branco);
+      border-radius: var(--raio);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+      z-index: 20;
+      overflow: hidden;
+    }
+
+    #janelaAssistente.aberta { display: block; }
+
+    #janelaAssistente .topo {
+      background-color: var(--terracota);
+      color: var(--branco);
+      padding: 12px;
+      font-weight: bold;
+    }
+
+    #conversa {
+      height: 260px;
+      overflow-y: auto;
+      padding: 10px;
+      background-color: var(--creme);
+    }
+
+    .msg {
+      max-width: 85%;
+      padding: 8px 12px;
+      border-radius: 12px;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+    }
+
+    .msg.bot { background-color: var(--branco); }
+    .msg.eu { background-color: #fed7aa; margin-left: auto; }
+
+    #formAssistente { display: flex; gap: 6px; padding: 8px; }
+    #formAssistente input { flex: 1; }
+    #formAssistente button { margin: 0; }
+
+    /* ---------- ECRÃS MAIORES (computador) ---------- */
+    @media (min-width: 600px) {
+      .grelha { grid-template-columns: repeat(4, 1fr); }
+      .indicadores { grid-template-columns: repeat(4, 1fr); }
+      .horas { grid-template-columns: repeat(8, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= CABEÇALHO ================= -->
+  <header>
+    <h1>Dra. YORICA</h1>
+    <p>– a solução para a sua saúde e bem-estar –</p>
+  </header>
+
+  <!-- ================= MENU ================= -->
+  <!-- Cada botão mostra uma "vista" (data-vista = id da secção) -->
+  <nav id="menu">
+    <button data-vista="vistaAgendar" class="ativo">Agendar consulta</button>
+    <button data-vista="vistaMinhas">As minhas consultas</button>
+    <button data-vista="vistaConsultorio">Consultório 🔒</button>
+  </nav>
+
+  <main>
+
+    <!-- ========== VISTA 1: AGENDAR CONSULTA (paciente) ========== -->
+    <section id="vistaAgendar" class="vista visivel">
+
+      <div id="formularioMarcacao">
+        <h2 id="tituloMarcacao">Agendar consulta</h2>
+
+        <!-- Passo 1: tipo de consulta -->
+        <div class="cartao">
+          <h3>1. Tipo de consulta</h3>
+          <div class="grelha" id="tiposConsulta">
+            <!-- Preenchido pelo JavaScript -->
+          </div>
+          <p class="erro" id="erroTipo"></p>
+        </div>
+
+        <!-- Passo 2: data e hora livres -->
+        <div class="cartao">
+          <h3>2. Data e hora</h3>
+          <p class="detalhe">Segunda a sexta, das 8h às 16h. Cada consulta dura 1 hora.</p>
+          <label for="campoData">Data</label>
+          <select id="campoData"></select>
+          <div class="horas" id="horasLivres"></div>
+          <p class="erro" id="erroHora"></p>
+        </div>
+
+        <!-- Passo 3: dados do paciente -->
+        <div class="cartao" id="blocoDados">
+          <h3>3. Os seus dados</h3>
+
+          <label for="campoNome">Nome <span class="obrigatorio">*</span></label>
+          <input id="campoNome" type="text" autocomplete="given-name">
+          <p class="erro" id="erroNome"></p>
+
+          <label for="campoApelido">Apelido <span class="obrigatorio">*</span></label>
+          <input id="campoApelido" type="text" autocomplete="family-name">
+          <p class="erro" id="erroApelido"></p>
+
+          <label for="campoTelefone">Número de telemóvel <span class="obrigatorio">*</span></label>
+          <input id="campoTelefone" type="tel" placeholder="84 123 4567" autocomplete="tel">
+          <p class="erro" id="erroTelefone"></p>
+
+          <label for="campoNascimento">Data de nascimento <span class="obrigatorio">*</span></label>
+          <input id="campoNascimento" type="date">
+          <p class="erro" id="erroNascimento"></p>
+        </div>
+
+        <button class="botao largo" id="botaoMarcar">Confirmar marcação</button>
+        <button class="botao secundario largo" id="botaoCancelarEdicao" style="display:none">Cancelar edição</button>
+      </div>
+
+      <!-- Mensagem que aparece depois de marcar -->
+      <div id="confirmacaoMarcacao" style="display:none">
+        <div class="sucesso">
+          <h3>✅ Consulta agendada</h3>
+          <p id="textoConfirmacao"></p>
+          <p><strong>Irá receber uma mensagem de confirmação no dia útil anterior. Obrigado por nos contactar.</strong></p>
+        </div>
+        <a class="botao verde largo" id="linkAvisarConsultorio" target="_blank" rel="noopener">
+          Enviar aviso ao consultório pelo WhatsApp
+        </a>
+        <button class="botao secundario largo" id="botaoNovaMarcacao">Fazer outra marcação</button>
+      </div>
+    </section>
+
+    <!-- ========== VISTA 2: AS MINHAS CONSULTAS (paciente) ========== -->
+    <section id="vistaMinhas" class="vista">
+      <h2>As minhas consultas</h2>
+      <div class="cartao">
+        <label for="campoProcurarTelefone">Escreva o seu número de telemóvel</label>
+        <input id="campoProcurarTelefone" type="tel" placeholder="84 123 4567">
+        <p class="erro" id="erroProcurar"></p>
+        <button class="botao" id="botaoProcurar">Ver consultas</button>
+      </div>
+      <div id="listaMinhas"></div>
+    </section>
+
+    <!-- ========== VISTA 3: CONSULTÓRIO (área reservada) ========== -->
+    <section id="vistaConsultorio" class="vista">
+
+      <!-- Entrada com PIN -->
+      <div id="entradaConsultorio" class="cartao">
+        <h2>Área do consultório</h2>
+        <label for="campoPin">PIN de acesso</label>
+        <input id="campoPin" type="password" inputmode="numeric">
+        <p class="erro" id="erroPin"></p>
+        <button class="botao" id="botaoEntrar">Entrar</button>
+        <p class="detalhe">Protótipo: o PIN não é segurança real. Numa versão com servidor haverá login verdadeiro.</p>
+      </div>
+
+      <!-- Conteúdo do consultório (só depois do PIN) -->
+      <div id="areaConsultorio" style="display:none">
+        <nav id="menuConsultorio">
+          <button data-sub="subAgenda" class="ativo">Consultas agendadas</button>
+          <button data-sub="subMensagens">Mensagens de hoje</button>
+          <button data-sub="subAcompanhamento">Acompanhamento</button>
+          <button data-sub="subDashboard">Relatório</button>
+          <button id="botaoAgendarConsultorio">+ Agendar</button>
+        </nav>
+
+        <!-- Sub-vista: agenda -->
+        <div id="subAgenda" class="sub">
+          <h2>Consultas</h2>
+          <div class="cartao">
+            <label for="filtroData">Mostrar consultas de</label>
+            <select id="filtroData">
+              <option value="proximas">Próximas (agendadas)</option>
+              <option value="hoje">Hoje</option>
+              <option value="todas">Todas</option>
+            </select>
+          </div>
+          <div class="cartao" id="listaAgenda"></div>
+        </div>
+
+        <!-- Sub-vista: mensagens a enviar hoje -->
+        <div id="subMensagens" class="sub" style="display:none">
+          <h2>Mensagens a enviar hoje</h2>
+          <p class="detalhe">Toque em "Abrir WhatsApp" e depois em Enviar. Marque como enviada para tirar da lista.</p>
+          <div class="cartao" id="listaMensagens"></div>
+        </div>
+
+        <!-- Sub-vista: acompanhamento (plano alimentar) -->
+        <div id="subAcompanhamento" class="sub" style="display:none">
+          <h2>Plano alimentar</h2>
+          <div class="cartao">
+            <label for="campoPacientePlano">Paciente</label>
+            <select id="campoPacientePlano"></select>
+
+            <label for="campoPeriodo">Período</label>
+            <select id="campoPeriodo"></select>
+
+            <label for="campoInicioPlano">Data de início</label>
+            <input id="campoInicioPlano" type="date">
+
+            <p><strong>Valor: <span id="valorPlano"></span></strong></p>
+            <p class="detalhe" id="fimPlano"></p>
+            <p class="erro" id="erroPlano"></p>
+            <button class="botao" id="botaoRegistarPlano">Registar plano e pagamento</button>
+          </div>
+
+          <h3>Planos registados</h3>
+          <div class="cartao" id="listaPlanos"></div>
+        </div>
+
+        <!-- Sub-vista: relatório / dashboard -->
+        <div id="subDashboard" class="sub" style="display:none">
+          <h2>Relatório de gestão</h2>
+
+          <h3>Consultas</h3>
+          <div class="indicadores" id="indicadoresConsultas"></div>
+
+          <h3>Montantes pagos</h3>
+          <div class="indicadores" id="indicadoresValores"></div>
+
+          <h3>Pago por paciente</h3>
+          <div class="cartao">
+            <table id="tabelaPacientes"></table>
+          </div>
+
+          <h3>Pago por mês</h3>
+          <div class="cartao">
+            <table id="tabelaMeses"></table>
+          </div>
+
+          <button class="botao secundario" id="botaoDadosExemplo">Carregar dados de exemplo</button>
+          <button class="botao vermelho" id="botaoApagarTudo">Apagar todos os dados</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= ASSISTENTE / WHATSAPP ================= -->
+  <div id="janelaAssistente">
+    <div class="topo">Assistente da Dra. Yorica</div>
+    <div id="conversa"></div>
+    <form id="formAssistente">
+      <input id="campoPergunta" type="text" placeholder="Escreva a sua pergunta...">
+      <button class="botao pequeno" type="submit">Enviar</button>
+    </form>
+  </div>
+  <button id="botaoAssistente" aria-label="Abrir assistente">💬</button>
+
+
+  <script>
+    /* =====================================================================
+       1. CONFIGURAÇÕES – É AQUI QUE ALTERA OS DADOS DO CONSULTÓRIO
+       ===================================================================== */
+
+    // Número de WhatsApp do consultório: 258 + 9 dígitos, sem espaços nem "+"
+    const NUMERO_CONSULTORIO = "258840000000";
+
+    // PIN da área do consultório (protótipo – não é segurança real)
+    const PIN_CONSULTORIO = "1234";
+
+    // Tipos de consulta (nome + ícone)
+    const TIPOS_CONSULTA = [
+      { nome: "Perda de Peso", icone: "⚖️" },
+      { nome: "Rotina", icone: "🩺" },
+      { nome: "Melhorar a alimentação", icone: "🥗" },
+      { nome: "Consulta Geral", icone: "👩‍⚕️" }
+    ];
+
+    // Horário: primeira e última HORA DE INÍCIO (a das 15h termina às 16h)
+    const HORA_INICIO = 8;
+    const HORA_ULTIMA = 15;
+
+    // Quantos dias úteis à frente o paciente pode marcar
+    const DIAS_DISPONIVEIS = 20;
+
+    // Planos alimentares: período, preço em meticais e duração em dias
+    const PLANOS = [
+      { nome: "Semanal", valor: 3500, dias: 7 },
+      { nome: "Mensal", valor: 7000, dias: 30 },
+      { nome: "Trimestral", valor: 14000, dias: 90 },
+      { nome: "Semestral", valor: 25000, dias: 180 }
+    ];
+
+
+    /* =====================================================================
+       2. GUARDAR E LER DADOS (localStorage)
+       Os dados ficam no navegador deste aparelho.
+       ===================================================================== */
+
+    const CHAVE = "yorica_dados_v1";
+
+    // Estrutura inicial dos dados
+    let dados = { pacientes: [], consultas: [], planos: [] };
+
+    function carregarDados() {
+      try {
+        const texto = localStorage.getItem(CHAVE);
+        if (texto) dados = JSON.parse(texto);
+      } catch (e) {
+        // Se o navegador não deixar guardar, o site continua a funcionar em memória
+        console.log("Não foi possível ler os dados guardados.");
+      }
+    }
+
+    function guardarDados() {
+      try {
+        localStorage.setItem(CHAVE, JSON.stringify(dados));
+      } catch (e) {
+        console.log("Não foi possível guardar os dados.");
+      }
+    }
+
+    // Cria um identificador único simples
+    function novoId() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    }
+
+
+    /* =====================================================================
+       3. FUNÇÕES DE DATAS
+       As datas são guardadas como texto "AAAA-MM-DD".
+       ===================================================================== */
+
+    // Converte um objeto Date em "AAAA-MM-DD" (hora local)
+    function paraTexto(data) {
+      const a = data.getFullYear();
+      const m = String(data.getMonth() + 1).padStart(2, "0");
+      const d = String(data.getDate()).padStart(2, "0");
+      return a + "-" + m + "-" + d;
+    }
+
+    // Converte "AAAA-MM-DD" num objeto Date (meio-dia, para evitar erros de fuso)
+    function paraData(texto) {
+      const partes = texto.split("-");
+      return new Date(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]), 12);
+    }
+
+    function hojeTexto() {
+      return paraTexto(new Date());
+    }
+
+    function somarDias(texto, dias) {
+      const d = paraData(texto);
+      d.setDate(d.getDate() + dias);
+      return paraTexto(d);
+    }
+
+    // Segunda (1) a sexta (5) são dias úteis
+    function eDiaUtil(texto) {
+      const dia = paraData(texto).getDay();
+      return dia >= 1 && dia <= 5;
+    }
+
+    // Dia útil anterior (ex.: para segunda-feira devolve a sexta)
+    function diaUtilAnterior(texto) {
+      let d = somarDias(texto, -1);
+      while (!eDiaUtil(d)) d = somarDias(d, -1);
+      return d;
+    }
+
+    // Lista dos próximos dias úteis a partir de hoje
+    function proximosDiasUteis(quantidade) {
+      const lista = [];
+      let d = hojeTexto();
+      while (lista.length < quantidade) {
+        if (eDiaUtil(d)) lista.push(d);
+        d = somarDias(d, 1);
+      }
+      return lista;
+    }
+
+    // Mostra a data de forma bonita: "seg, 14/12/2026"
+    function dataBonita(texto) {
+      const d = paraData(texto);
+      const dias = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+      return dias[d.getDay()] + ", " + texto.slice(8, 10) + "/" + texto.slice(5, 7) + "/" + texto.slice(0, 4);
+    }
+
+    function horaBonita(hora) {
+      return String(hora).padStart(2, "0") + ":00";
+    }
+
+    // Primeiro dia (segunda) da semana de uma data
+    function inicioSemana(texto) {
+      let d = texto;
+      while (paraData(d).getDay() !== 1) d = somarDias(d, -1);
+      return d;
+    }
+
+
+    /* =====================================================================
+       4. TELEFONE E WHATSAPP
+       ===================================================================== */
+
+    // Aceita "84 123 4567", "+258 84 123 4567" ou "258841234567".
+    // Devolve "258841234567" se for válido, ou null se não for.
+    // Números móveis de Moçambique: 82 a 87 + 7 dígitos.
+    function normalizarTelefone(texto) {
+      let n = texto.replace(/\D/g, "");          // fica só com os dígitos
+      if (n.length === 9) n = "258" + n;          // acrescenta o indicativo
+      if (/^2588[2-7]\d{7}$/.test(n)) return n;
+      return null;
+    }
+
+    function telefoneBonito(n) {
+      return "+258 " + n.slice(3, 5) + " " + n.slice(5, 8) + " " + n.slice(8);
+    }
+
+    // Cria o link que abre o WhatsApp com a mensagem já escrita
+    function linkWhatsApp(numero, mensagem) {
+      return "https://wa.me/" + numero + "?text=" + encodeURIComponent(mensagem);
+    }
+
+    // Formata dinheiro no estilo moçambicano: 3500 -> "3.500,00 MT"
+    function formatarMT(valor) {
+      const partes = valor.toFixed(2).split(".");
+      const milhares = partes[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+      return milhares + "," + partes[1] + " MT";
+    }
+
+
+    /* =====================================================================
+       5. NAVEGAÇÃO ENTRE VISTAS
+       ===================================================================== */
+
+    function mostrarVista(id) {
+      document.querySelectorAll(".vista").forEach(v => v.classList.remove("visivel"));
+      document.getElementById(id).classList.add("visivel");
+      document.querySelectorAll("#menu button").forEach(b => {
+        b.classList.toggle("ativo", b.dataset.vista === id);
+      });
+      window.scrollTo(0, 0);
+    }
+
+    document.querySelectorAll("#menu button").forEach(botao => {
+      botao.addEventListener("click", () => {
+        if (botao.dataset.vista === "vistaAgendar") iniciarMarcacao(null, "paciente");
+        mostrarVista(botao.dataset.vista);
+      });
+    });
+
+
+    /* =====================================================================
+       6. MARCAÇÃO DE CONSULTAS
+       ===================================================================== */
+
+    // Estado da marcação que está a ser feita agora
+    let marcacao = {
+      tipo: null,
+      data: null,
+      hora: null,
+      idEmEdicao: null,     // preenchido quando o paciente edita uma consulta
+      origem: "paciente"    // "paciente" ou "consultorio"
+    };
+
+    // Uma hora está ocupada se já houver consulta (não cancelada) nessa data e hora
+    function horaOcupada(data, hora, ignorarId) {
+      return dados.consultas.some(c =>
+        c.data === data && c.hora === hora && c.estado !== "cancelada" && c.id !== ignorarId
+      );
+    }
+
+    // Devolve as horas livres de um dia
+    function horasLivres(data, ignorarId) {
+      const livres = [];
+      const agora = new Date();
+      for (let h = HORA_INICIO; h <= HORA_ULTIMA; h++) {
+        // Hoje: não mostra horas que já passaram
+        const jaPassou = data === hojeTexto() && h <= agora.getHours();
+        if (!jaPassou && !horaOcupada(data, h, ignorarId)) livres.push(h);
+      }
+      return livres;
+    }
+
+    // Desenha os cartões dos tipos de consulta
+    function desenharTipos() {
+      const caixa = document.getElementById("tiposConsulta");
+      caixa.innerHTML = "";
+      TIPOS_CONSULTA.forEach(tipo => {
+        const div = document.createElement("div");
+        div.className = "opcao" + (marcacao.tipo === tipo.nome ? " selecionada" : "");
+        div.innerHTML = "<span>" + tipo.icone + "</span>" + tipo.nome;
+        div.addEventListener("click", () => {
+          marcacao.tipo = tipo.nome;
+          desenharTipos();
+        });
+        caixa.appendChild(div);
+      });
+    }
+
+    // Preenche a lista de datas (só dias com pelo menos uma hora livre)
+    function desenharDatas() {
+      const campo = document.getElementById("campoData");
+      campo.innerHTML = "";
+      proximosDiasUteis(DIAS_DISPONIVEIS).forEach(d => {
+        const livres = horasLivres(d, marcacao.idEmEdicao).length;
+        if (livres === 0) return;
+        const opcao = document.createElement("option");
+        opcao.value = d;
+        opcao.textContent = dataBonita(d) + " (" + livres + " horas livres)";
+        campo.appendChild(opcao);
+      });
+      // Mantém a data escolhida, se ainda existir
+      if (marcacao.data && campo.querySelector('option[value="' + marcacao.data + '"]')) {
+        campo.value = marcacao.data;
+      }
+      marcacao.data = campo.value || null;
+      desenharHoras();
+    }
+
+    // Mostra todas as horas do dia; as ocupadas ficam desativadas
+    function desenharHoras() {
+      const caixa = document.getElementById("horasLivres");
+      caixa.innerHTML = "";
+      if (!marcacao.data) return;
+      const livres = horasLivres(marcacao.data, marcacao.idEmEdicao);
+      for (let h = HORA_INICIO; h <= HORA_ULTIMA; h++) {
+        const botao = document.createElement("button");
+        botao.type = "button";
+        botao.className = "hora" + (marcacao.hora === h ? " selecionada" : "");
+        botao.textContent = horaBonita(h);
+        botao.disabled = !livres.includes(h);
+        botao.addEventListener("click", () => {
+          marcacao.hora = h;
+          desenharHoras();
+        });
+        caixa.appendChild(botao);
+      }
+    }
+
+    document.getElementById("campoData").addEventListener("change", e => {
+      marcacao.data = e.target.value;
+      marcacao.hora = null;
+      desenharHoras();
+    });
+
+    // Prepara o formulário (nova marcação ou edição)
+    function iniciarMarcacao(consulta, origem) {
+      marcacao = {
+        tipo: consulta ? consulta.tipo : null,
+        data: consulta ? consulta.data : null,
+        hora: consulta ? consulta.hora : null,
+        idEmEdicao: consulta ? consulta.id : null,
+        origem: origem
+      };
+
+      const emEdicao = Boolean(consulta);
+      document.getElementById("tituloMarcacao").textContent =
+        emEdicao ? "Editar consulta" : (origem === "consultorio" ? "Agendar (consultório)" : "Agendar consulta");
+      // Ao editar, o paciente só muda tipo, data e hora
+      document.getElementById("blocoDados").style.display = emEdicao ? "none" : "block";
+      document.getElementById("botaoCancelarEdicao").style.display = emEdicao ? "block" : "none";
+      document.getElementById("botaoMarcar").textContent = emEdicao ? "Guardar alterações" : "Confirmar marcação";
+
+      document.getElementById("formularioMarcacao").style.display = "block";
+      document.getElementById("confirmacaoMarcacao").style.display = "none";
+      ["Nome", "Apelido", "Telefone", "Nascimento"].forEach(c => {
+        document.getElementById("campo" + c).value = "";
+      });
+      limparErros();
+      desenharTipos();
+      desenharDatas();
+    }
+
+    function limparErros() {
+      document.querySelectorAll(".erro").forEach(e => (e.textContent = ""));
+    }
+
+    function mostrarErro(id, texto) {
+      document.getElementById(id).textContent = texto;
+    }
+
+    // Valida tudo e grava a consulta
+    document.getElementById("botaoMarcar").addEventListener("click", () => {
+      limparErros();
+      let valido = true;
+
+      if (!marcacao.tipo) { mostrarErro("erroTipo", "Escolha o tipo de consulta."); valido = false; }
+      if (!marcacao.data || marcacao.hora === null) { mostrarErro("erroHora", "Escolha a data e a hora."); valido = false; }
+
+      // ---- Edição: só muda tipo, data e hora ----
+      if (marcacao.idEmEdicao) {
+        if (!valido) return;
+        if (horaOcupada(marcacao.data, marcacao.hora, marcacao.idEmEdicao)) {
+          mostrarErro("erroHora", "Esta hora acabou de ser ocupada. Escolha outra.");
+          desenharDatas();
+          return;
+        }
+        const c = dados.consultas.find(x => x.id === marcacao.idEmEdicao);
+        c.tipo = marcacao.tipo;
+        c.data = marcacao.data;
+        c.hora = marcacao.hora;
+        c.confirmada = false;                                   // nova data: precisa de nova confirmação
+        c.lembretes = { vespera: false, manha: false, umaHora: false };
+        guardarDados();
+        const p = dados.pacientes.find(x => x.id === c.pacienteId);
+        mostrarConfirmacao(c, p, "alterada");
+        return;
+      }
+
+      // ---- Nova marcação: valida os dados do paciente ----
+      const nome = document.getElementById("campoNome").value.trim();
+      const apelido = document.getElementById("campoApelido").value.trim();
+      const telefone = normalizarTelefone(document.getElementById("campoTelefone").value);
+      const nascimento = document.getElementById("campoNascimento").value;
+
+      if (nome.length < 2) { mostrarErro("erroNome", "Escreva o nome."); valido = false; }
+      if (apelido.length < 2) { mostrarErro("erroApelido", "Escreva o apelido."); valido = false; }
+      if (!telefone) { mostrarErro("erroTelefone", "Número inválido. Use um número móvel de Moçambique (82 a 87)."); valido = false; }
+      if (!nascimento || nascimento >= hojeTexto()) { mostrarErro("erroNascimento", "Indique uma data de nascimento válida."); valido = false; }
+      if (!valido) return;
+
+      if (horaOcupada(marcacao.data, marcacao.hora, null)) {
+        mostrarErro("erroHora", "Esta hora acabou de ser ocupada. Escolha outra.");
+        desenharDatas();
+        return;
+      }
+
+      // Se o número já existe, reaproveita o paciente (e atualiza os dados)
+      let paciente = dados.pacientes.find(p => p.telefone === telefone);
+      if (paciente) {
+        paciente.nome = nome;
+        paciente.apelido = apelido;
+        paciente.nascimento = nascimento;
+      } else {
+        paciente = { id: novoId(), nome, apelido, telefone, nascimento };
+        dados.pacientes.push(paciente);
+      }
+
+      const consulta = {
+        id: novoId(),
+        pacienteId: paciente.id,
+        tipo: marcacao.tipo,
+        data: marcacao.data,
+        hora: marcacao.hora,
+        estado: "agendada",        // agendada | realizada | cancelada | ausente
+        confirmada: false,
+        lembretes: { vespera: false, manha: false, umaHora: false },
+        origem: marcacao.origem,
+        criadaEm: hojeTexto()
+      };
+      dados.consultas.push(consulta);
+      guardarDados();
+      mostrarConfirmacao(consulta, paciente, "nova");
+    });
+
+    // Mostra a mensagem de sucesso e prepara o aviso ao consultório
+    function mostrarConfirmacao(consulta, paciente, tipoAviso) {
+      document.getElementById("formularioMarcacao").style.display = "none";
+      document.getElementById("confirmacaoMarcacao").style.display = "block";
+      document.getElementById("textoConfirmacao").textContent =
+        consulta.tipo + " – " + dataBonita(consulta.data) + " às " + horaBonita(consulta.hora) + ".";
+
+      const titulo = tipoAviso === "nova" ? "Nova consulta agendada" : "Consulta alterada";
+      const mensagem =
+        titulo + " pelo site:\n" +
+        "Paciente: " + paciente.nome + " " + paciente.apelido + "\n" +
+        "Telemóvel: " + telefoneBonito(paciente.telefone) + "\n" +
+        "Data de nascimento: " + paciente.nascimento.split("-").reverse().join("/") + "\n" +
+        "Consulta: " + consulta.tipo + "\n" +
+        "Data: " + dataBonita(consulta.data) + " às " + horaBonita(consulta.hora);
+
+      const link = document.getElementById("linkAvisarConsultorio");
+      link.href = linkWhatsApp(NUMERO_CONSULTORIO, mensagem);
+      // Se foi o próprio consultório a marcar, não precisa de se avisar a si mesmo
+      link.style.display = consulta.origem === "consultorio" && tipoAviso === "nova" ? "none" : "block";
+      window.scrollTo(0, 0);
+    }
+
+    document.getElementById("botaoNovaMarcacao").addEventListener("click", () => {
+      iniciarMarcacao(null, marcacao.origem);
+    });
+
+    document.getElementById("botaoCancelarEdicao").addEventListener("click", () => {
+      mostrarVista("vistaMinhas");
+    });
+
+
+    /* =====================================================================
+       7. AS MINHAS CONSULTAS (paciente procura pelo número)
+       ===================================================================== */
+
+    function nomePaciente(id) {
+      const p = dados.pacientes.find(x => x.id === id);
+      return p ? p.nome + " " + p.apelido : "?";
+    }
+
+    function desenharMinhas() {
+      const caixa = document.getElementById("listaMinhas");
+      const telefone = normalizarTelefone(document.getElementById("campoProcurarTelefone").value);
+      document.getElementById("erroProcurar").textContent = "";
+      caixa.innerHTML = "";
+
+      if (!telefone) {
+        document.getElementById("erroProcurar").textContent = "Número inválido.";
+        return;
+      }
+
+      const paciente = dados.pacientes.find(p => p.telefone === telefone);
+      const minhas = paciente
+        ? dados.consultas
+            .filter(c => c.pacienteId === paciente.id && c.estado === "agendada" && c.data >= hojeTexto())
+            .sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora))
+        : [];
+
+      if (minhas.length === 0) {
+        caixa.innerHTML = '<div class="cartao">Não encontrámos consultas agendadas para este número.</div>';
+        return;
+      }
+
+      minhas.forEach(c => {
+        const div = document.createElement("div");
+        div.className = "cartao";
+        div.innerHTML =
+          "<strong>" + c.tipo + "</strong><br>" +
+          dataBonita(c.data) + " às " + horaBonita(c.hora) + "<br>" +
+          (c.confirmada
+            ? '<span class="etiqueta confirmada">Presença confirmada</span>'
+            : '<span class="etiqueta agendada">Por confirmar</span>') +
+          "<br>";
+
+        // Botão: confirmar presença (só no dia útil anterior ou no próprio dia)
+        if (!c.confirmada) {
+          const podeConfirmar = hojeTexto() >= diaUtilAnterior(c.data);
+          const bConf = criarBotao("Confirmar presença", "botao pequeno verde", () => {
+            c.confirmada = true;
+            guardarDados();
+            desenharMinhas();
+          });
+          if (!podeConfirmar) {
+            bConf.disabled = true;
+            bConf.title = "Pode confirmar a partir de " + dataBonita(diaUtilAnterior(c.data));
+          }
+          div.appendChild(bConf);
+          div.appendChild(document.createTextNode(" "));
+        }
+
+        div.appendChild(criarBotao("Editar", "botao pequeno secundario", () => {
+          mostrarVista("vistaAgendar");
+          iniciarMarcacao(c, "paciente");
+        }));
+        div.appendChild(document.createTextNode(" "));
+        div.appendChild(criarBotao("Cancelar", "botao pequeno vermelho", () => {
+          c.estado = "cancelada";
+          guardarDados();
+          desenharMinhas();
+        }));
+
+        caixa.appendChild(div);
+      });
+    }
+
+    function criarBotao(texto, classe, acao) {
+      const b = document.createElement("button");
+      b.className = classe;
+      b.textContent = texto;
+      b.addEventListener("click", acao);
+      return b;
+    }
+
+    document.getElementById("botaoProcurar").addEventListener("click", desenharMinhas);
+
+
+    /* =====================================================================
+       8. ÁREA DO CONSULTÓRIO
+       ===================================================================== */
+
+    document.getElementById("botaoEntrar").addEventListener("click", () => {
+      if (document.getElementById("campoPin").value === PIN_CONSULTORIO) {
+        document.getElementById("entradaConsultorio").style.display = "none";
+        document.getElementById("areaConsultorio").style.display = "block";
+        mostrarSub("subAgenda");
+      } else {
+        document.getElementById("erroPin").textContent = "PIN incorreto.";
+      }
+    });
+
+    // Menu interno do consultório
+    function mostrarSub(id) {
+      document.querySelectorAll(".sub").forEach(s => (s.style.display = "none"));
+      document.getElementById(id).style.display = "block";
+      document.querySelectorAll("#menuConsultorio button[data-sub]").forEach(b => {
+        b.classList.toggle("ativo", b.dataset.sub === id);
+      });
+      if (id === "subAgenda") desenharAgenda();
+      if (id === "subMensagens") desenharMensagens();
+      if (id === "subAcompanhamento") desenharAcompanhamento();
+      if (id === "subDashboard") desenharDashboard();
+    }
+
+    document.querySelectorAll("#menuConsultorio button[data-sub]").forEach(b => {
+      b.addEventListener("click", () => mostrarSub(b.dataset.sub));
+    });
+
+    // O consultório também pode agendar (usa o mesmo formulário)
+    document.getElementById("botaoAgendarConsultorio").addEventListener("click", () => {
+      mostrarVista("vistaAgendar");
+      iniciarMarcacao(null, "consultorio");
+    });
+
+    // ---------- 8.1 Agenda ----------
+    const NOMES_ESTADO = {
+      agendada: "Agendada",
+      realizada: "Realizada",
+      cancelada: "Cancelada",
+      ausente: "Ausência"
+    };
+
+    function idade(nascimento) {
+      const n = paraData(nascimento);
+      const h = new Date();
+      let anos = h.getFullYear() - n.getFullYear();
+      if (h.getMonth() < n.getMonth() || (h.getMonth() === n.getMonth() && h.getDate() < n.getDate())) anos--;
+      return anos;
+    }
+
+    function desenharAgenda() {
+      const filtro = document.getElementById("filtroData").value;
+      const hoje = hojeTexto();
+      let lista = dados.consultas.slice();
+
+      if (filtro === "proximas") lista = lista.filter(c => c.estado === "agendada" && c.data >= hoje);
+      if (filtro === "hoje") lista = lista.filter(c => c.data === hoje);
+      lista.sort((a, b) => (a.data + String(a.hora).padStart(2, "0")).localeCompare(b.data + String(b.hora).padStart(2, "0")));
+      if (filtro === "todas") lista.reverse();
+
+      const caixa = document.getElementById("listaAgenda");
+      caixa.innerHTML = lista.length ? "" : "Sem consultas para mostrar.";
+
+      lista.forEach(c => {
+        const p = dados.pacientes.find(x => x.id === c.pacienteId);
+        const div = document.createElement("div");
+        div.className = "linha";
+        div.innerHTML =
+          "<strong>" + dataBonita(c.data) + " – " + horaBonita(c.hora) + "</strong> " +
+          '<span class="etiqueta ' + c.estado + '">' + NOMES_ESTADO[c.estado] + "</span> " +
+          (c.estado === "agendada" && c.confirmada ? '<span class="etiqueta confirmada">Confirmou</span>' : "") +
+          "<br>" + p.nome + " " + p.apelido + " (" + idade(p.nascimento) + " anos)" +
+          '<br><span class="detalhe">' + c.tipo + " · " + telefoneBonito(p.telefone) +
+          " · Nasc. " + p.nascimento.split("-").reverse().join("/") + "</span><br>";
+
+        // Ações só para consultas ainda agendadas
+        if (c.estado === "agendada") {
+          div.appendChild(criarBotao("Realizada", "botao pequeno verde", () => mudarEstado(c, "realizada")));
+          div.appendChild(document.createTextNode(" "));
+          div.appendChild(criarBotao("Ausência", "botao pequeno vermelho", () => mudarEstado(c, "ausente")));
+          div.appendChild(document.createTextNode(" "));
+          div.appendChild(criarBotao("Cancelar", "botao pequeno secundario", () => mudarEstado(c, "cancelada")));
+          if (!c.confirmada) {
+            div.appendChild(document.createTextNode(" "));
+            div.appendChild(criarBotao("Paciente confirmou", "botao pequeno secundario", () => {
+              c.confirmada = true;
+              guardarDados();
+              desenharAgenda();
+            }));
+          }
+        }
+
+        // Depois da consulta realizada: atalho para registar o plano alimentar
+        if (c.estado === "realizada") {
+          div.appendChild(criarBotao("Registar plano alimentar", "botao pequeno", () => {
+            mostrarSub("subAcompanhamento");
+            document.getElementById("campoPacientePlano").value = c.pacienteId;
+          }));
+        }
+        caixa.appendChild(div);
+      });
+    }
+
+    function mudarEstado(consulta, estado) {
+      consulta.estado = estado;
+      guardarDados();
+      desenharAgenda();
+    }
+
+    document.getElementById("filtroData").addEventListener("change", desenharAgenda);
+
+    // ---------- 8.2 Mensagens a enviar hoje ----------
+    // Junta todas as mensagens que devem sair hoje
+    function mensagensDeHoje() {
+      const hoje = hojeTexto();
+      const lista = [];
+
+      dados.consultas.forEach(c => {
+        if (c.estado !== "agendada" || c.confirmada) return;   // confirmou = não recebe mais mensagens
+        const p = dados.pacientes.find(x => x.id === c.pacienteId);
+        const quando = dataBonita(c.data) + " às " + horaBonita(c.hora);
+
+        // a) Dia útil anterior: pedido de confirmação
+        if (diaUtilAnterior(c.data) === hoje && !c.lembretes.vespera) {
+          lista.push({
+            consulta: c, chave: "vespera", paciente: p, hora: "Hoje",
+            titulo: "Confirmação (dia útil anterior)",
+            texto: "Olá " + p.nome + ", lembramos a sua consulta de " + c.tipo + " com a Dra. Yorica " +
+                   (c.data === somarDias(hoje, 1) ? "amanhã, " : "em ") + quando + ". Por favor responda SIM para confirmar a sua presença. Obrigado!"
+          });
+        }
+
+        // b) No dia: lembrete da manhã e lembrete 1 hora antes
+        if (c.data === hoje) {
+          if (!c.lembretes.manha) {
+            lista.push({
+              consulta: c, chave: "manha", paciente: p, hora: "08:00",
+              titulo: "Lembrete da manhã",
+              texto: "Bom dia " + p.nome + "! Hoje tem consulta de " + c.tipo + " com a Dra. Yorica às " +
+                     horaBonita(c.hora) + ". Por favor confirme a sua presença respondendo SIM."
+            });
+          }
+          if (!c.lembretes.umaHora) {
+            lista.push({
+              consulta: c, chave: "umaHora", paciente: p, hora: horaBonita(c.hora - 1),
+              titulo: "Lembrete 1 hora antes",
+              texto: "Olá " + p.nome + ", a sua consulta com a Dra. Yorica é daqui a 1 hora (" +
+                     horaBonita(c.hora) + "). Por favor confirme respondendo SIM."
+            });
+          }
+        }
+      });
+
+      // c) Fim do plano alimentar: alerta para marcar nova consulta
+      dados.planos.forEach(pl => {
+        if (pl.fim <= hoje && !pl.alertaEnviado) {
+          const p = dados.pacientes.find(x => x.id === pl.pacienteId);
+          lista.push({
+            plano: pl, paciente: p, hora: "Hoje",
+            titulo: "Fim do plano " + pl.periodo + " (" + dataBonita(pl.fim) + ")",
+            texto: "Olá " + p.nome + ", o seu plano alimentar " + pl.periodo.toLowerCase() +
+                   " com a Dra. Yorica terminou. Vamos marcar a sua próxima consulta de acompanhamento?"
+          });
+        }
+      });
+      return lista;
+    }
+
+    function desenharMensagens() {
+      const caixa = document.getElementById("listaMensagens");
+      const lista = mensagensDeHoje();
+      caixa.innerHTML = lista.length ? "" : "Não há mensagens para enviar hoje. 🎉";
+
+      lista.forEach(m => {
+        const div = document.createElement("div");
+        div.className = "linha";
+        div.innerHTML =
+          "<strong>" + m.titulo + "</strong> <span class='detalhe'>(enviar: " + m.hora + ")</span><br>" +
+          m.paciente.nome + " " + m.paciente.apelido + " · " + telefoneBonito(m.paciente.telefone) +
+          '<br><span class="detalhe">' + m.texto + "</span><br>";
+
+        const link = document.createElement("a");
+        link.className = "botao pequeno verde";
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.href = linkWhatsApp(m.paciente.telefone, m.texto);
+        link.textContent = "Abrir WhatsApp";
+        div.appendChild(link);
+        div.appendChild(document.createTextNode(" "));
+
+        div.appendChild(criarBotao("Marcar como enviada", "botao pequeno secundario", () => {
+          if (m.plano) m.plano.alertaEnviado = true;
+          else m.consulta.lembretes[m.chave] = true;
+          guardarDados();
+          desenharMensagens();
+        }));
+        caixa.appendChild(div);
+      });
+    }
+
+    // ---------- 8.3 Acompanhamento / plano alimentar ----------
+    function desenharAcompanhamento() {
+      const campoPac = document.getElementById("campoPacientePlano");
+      const escolhido = campoPac.value;
+      campoPac.innerHTML = "";
+      dados.pacientes
+        .slice()
+        .sort((a, b) => (a.nome + a.apelido).localeCompare(b.nome + b.apelido))
+        .forEach(p => {
+          const o = document.createElement("option");
+          o.value = p.id;
+          o.textContent = p.nome + " " + p.apelido + " – " + telefoneBonito(p.telefone);
+          campoPac.appendChild(o);
+        });
+      if (escolhido) campoPac.value = escolhido;
+
+      const campoPer = document.getElementById("campoPeriodo");
+      if (!campoPer.options.length) {
+        PLANOS.forEach(pl => {
+          const o = document.createElement("option");
+          o.value = pl.nome;
+          o.textContent = pl.nome + " – " + formatarMT(pl.valor);
+          campoPer.appendChild(o);
+        });
+      }
+
+      const campoIni = document.getElementById("campoInicioPlano");
+      if (!campoIni.value) campoIni.value = hojeTexto();
+      atualizarResumoPlano();
+      desenharListaPlanos();
+    }
+
+    // Mostra o valor e a data de fim do plano escolhido
+    function atualizarResumoPlano() {
+      const plano = PLANOS.find(p => p.nome === document.getElementById("campoPeriodo").value);
+      const inicio = document.getElementById("campoInicioPlano").value;
+      if (!plano) return;
+      document.getElementById("valorPlano").textContent = formatarMT(plano.valor);
+      document.getElementById("fimPlano").textContent = inicio
+        ? "Termina em " + dataBonita(somarDias(inicio, plano.dias)) + ". Nesse dia aparecerá um alerta em \"Mensagens de hoje\"."
+        : "";
+    }
+
+    document.getElementById("campoPeriodo").addEventListener("change", atualizarResumoPlano);
+    document.getElementById("campoInicioPlano").addEventListener("change", atualizarResumoPlano);
+
+    document.getElementById("botaoRegistarPlano").addEventListener("click", () => {
+      const pacienteId = document.getElementById("campoPacientePlano").value;
+      const plano = PLANOS.find(p => p.nome === document.getElementById("campoPeriodo").value);
+      const inicio = document.getElementById("campoInicioPlano").value;
+      document.getElementById("erroPlano").textContent = "";
+
+      if (!pacienteId || !inicio) {
+        document.getElementById("erroPlano").textContent = "Escolha o paciente e a data de início.";
+        return;
+      }
+
+      dados.planos.push({
+        id: novoId(),
+        pacienteId: pacienteId,
+        periodo: plano.nome,
+        valor: plano.valor,
+        inicio: inicio,
+        fim: somarDias(inicio, plano.dias),     // data em que dispara o alerta
+        dataPagamento: hojeTexto(),
+        alertaEnviado: false
+      });
+      guardarDados();
+      desenharListaPlanos();
+      alertaSimples("Plano registado com sucesso.");
+    });
+
+    function desenharListaPlanos() {
+      const caixa = document.getElementById("listaPlanos");
+      const lista = dados.planos.slice().sort((a, b) => b.inicio.localeCompare(a.inicio));
+      caixa.innerHTML = lista.length ? "" : "Ainda não há planos registados.";
+      lista.forEach(pl => {
+        const ativo = pl.fim > hojeTexto();
+        const div = document.createElement("div");
+        div.className = "linha";
+        div.innerHTML =
+          "<strong>" + nomePaciente(pl.pacienteId) + "</strong> " +
+          '<span class="etiqueta ' + (ativo ? "realizada" : "cancelada") + '">' + (ativo ? "Ativo" : "Terminado") + "</span><br>" +
+          '<span class="detalhe">' + pl.periodo + " · " + formatarMT(pl.valor) +
+          " · " + dataBonita(pl.inicio) + " até " + dataBonita(pl.fim) + "</span>";
+        caixa.appendChild(div);
+      });
+    }
+
+    // Pequeno aviso que desaparece sozinho (em vez de alert(), que bloqueia a página)
+    function alertaSimples(texto) {
+      const div = document.createElement("div");
+      div.className = "sucesso";
+      div.style.cssText = "position:fixed;top:12px;left:12px;right:12px;z-index:50;";
+      div.textContent = texto;
+      document.body.appendChild(div);
+      setTimeout(() => div.remove(), 2500);
+    }
+
+    // ---------- 8.4 Relatório / dashboard ----------
+    function desenharDashboard() {
+      // Contagem de consultas por estado
+      const conta = estado => dados.consultas.filter(c => c.estado === estado).length;
+      document.getElementById("indicadoresConsultas").innerHTML =
+        indicador(conta("agendada"), "Agendadas") +
+        indicador(conta("realizada"), "Realizadas") +
+        indicador(conta("cancelada"), "Canceladas") +
+        indicador(conta("ausente"), "Ausência do paciente");
+
+      // Montantes pagos: dia, semana, mês e geral
+      const hoje = hojeTexto();
+      const semana = inicioSemana(hoje);
+      const mes = hoje.slice(0, 7);
+      const soma = filtro => dados.planos.filter(filtro).reduce((t, p) => t + p.valor, 0);
+
+      document.getElementById("indicadoresValores").innerHTML =
+        indicador(formatarMT(soma(p => p.dataPagamento === hoje)), "Hoje") +
+        indicador(formatarMT(soma(p => p.dataPagamento >= semana && p.dataPagamento <= hoje)), "Esta semana") +
+        indicador(formatarMT(soma(p => p.dataPagamento.slice(0, 7) === mes)), "Este mês") +
+        indicador(formatarMT(soma(() => true)), "Total geral");
+
+      // Total pago por paciente
+      const porPaciente = {};
+      dados.planos.forEach(p => (porPaciente[p.pacienteId] = (porPaciente[p.pacienteId] || 0) + p.valor));
+      let html = '<tr><th>Paciente</th><th class="valor">Total pago</th></tr>';
+      Object.keys(porPaciente)
+        .sort((a, b) => porPaciente[b] - porPaciente[a])
+        .forEach(id => {
+          html += "<tr><td>" + nomePaciente(id) + '</td><td class="valor">' + formatarMT(porPaciente[id]) + "</td></tr>";
+        });
+      document.getElementById("tabelaPacientes").innerHTML = html;
+
+      // Total pago por mês
+      const porMes = {};
+      dados.planos.forEach(p => {
+        const m = p.dataPagamento.slice(0, 7);
+        porMes[m] = (porMes[m] || 0) + p.valor;
+      });
+      html = '<tr><th>Mês</th><th class="valor">Total</th></tr>';
+      Object.keys(porMes).sort().reverse().forEach(m => {
+        html += "<tr><td>" + m.slice(5, 7) + "/" + m.slice(0, 4) + '</td><td class="valor">' + formatarMT(porMes[m]) + "</td></tr>";
+      });
+      document.getElementById("tabelaMeses").innerHTML = html;
+    }
+
+    // Os textos são números e nomes criados pelo próprio site
+    function indicador(valor, legenda) {
+      return '<div class="indicador"><strong>' + valor + "</strong>" + legenda + "</div>";
+    }
+
+    // ---------- 8.5 Dados de exemplo (INVENTADOS) e apagar tudo ----------
+    document.getElementById("botaoDadosExemplo").addEventListener("click", () => {
+      const hoje = hojeTexto();
+      const nomes = [
+        ["Ana", "Machava", "841110001", "1990-04-12"],
+        ["Carlos", "Mondlane", "821110002", "1985-09-30"],
+        ["Fátima", "Cossa", "861110003", "1978-01-05"],
+        ["João", "Sitoe", "871110004", "2000-07-21"]
+      ];
+      nomes.forEach(n => {
+        const tel = normalizarTelefone(n[2]);
+        if (!dados.pacientes.some(p => p.telefone === tel)) {
+          dados.pacientes.push({ id: novoId(), nome: n[0], apelido: n[1], telefone: tel, nascimento: n[3] });
+        }
+      });
+      // Usa só os 4 pacientes de exemplo (procura-os pelo número)
+      const ps = nomes.map(n => dados.pacientes.find(p => p.telefone === normalizarTelefone(n[2])));
+      const criar = (p, tipo, data, hora, estado) => {
+        if (horaOcupada(data, hora, null)) return;
+        dados.consultas.push({
+          id: novoId(), pacienteId: p.id, tipo, data, hora, estado, confirmada: false,
+          lembretes: { vespera: false, manha: false, umaHora: false }, origem: "consultorio", criadaEm: hoje
+        });
+      };
+      const dias = proximosDiasUteis(3);
+      criar(ps[0], "Perda de Peso", somarDias(hoje, -10), 9, "realizada");
+      criar(ps[1], "Rotina", somarDias(hoje, -8), 10, "ausente");
+      criar(ps[2], "Consulta Geral", somarDias(hoje, -5), 11, "cancelada");
+      criar(ps[3], "Melhorar a alimentação", dias[1], 14, "agendada");
+      criar(ps[0], "Rotina", dias[2], 15, "agendada");
+
+      dados.planos.push(
+        { id: novoId(), pacienteId: ps[0].id, periodo: "Mensal", valor: 7000, inicio: somarDias(hoje, -10),
+          fim: somarDias(hoje, 20), dataPagamento: somarDias(hoje, -10), alertaEnviado: false },
+        { id: novoId(), pacienteId: ps[2].id, periodo: "Semanal", valor: 3500, inicio: somarDias(hoje, -7),
+          fim: hoje, dataPagamento: somarDias(hoje, -7), alertaEnviado: false }
+      );
+      guardarDados();
+      desenharDashboard();
+      alertaSimples("Dados de exemplo carregados (inventados).");
+    });
+
+    // Apaga em dois toques (sem confirm(), que bloqueia a página)
+    let pedidoApagar = false;
+    document.getElementById("botaoApagarTudo").addEventListener("click", e => {
+      if (!pedidoApagar) {
+        pedidoApagar = true;
+        e.target.textContent = "Tocar de novo para apagar tudo";
+        setTimeout(() => {
+          pedidoApagar = false;
+          e.target.textContent = "Apagar todos os dados";
+        }, 4000);
+        return;
+      }
+      dados = { pacientes: [], consultas: [], planos: [] };
+      guardarDados();
+      pedidoApagar = false;
+      e.target.textContent = "Apagar todos os dados";
+      desenharDashboard();
+      alertaSimples("Todos os dados foram apagados.");
+    });
+
+
+    /* =====================================================================
+       9. ASSISTENTE (respostas automáticas simples)
+       Ainda NÃO é uma IA verdadeira: procura palavras-chave na pergunta.
+       Se não souber responder, encaminha para o WhatsApp do consultório.
+       ===================================================================== */
+
+    const RESPOSTAS = [
+      { palavras: ["horario", "hora", "aberto", "funciona"],
+        resposta: "Atendemos de segunda a sexta, das 8h às 16h, incluindo a hora de almoço. Cada consulta dura 1 hora." },
+      { palavras: ["preco", "custa", "valor", "plano", "pagar"],
+        resposta: "Planos alimentares: Semanal 3.500 MT, Mensal 7.000 MT, Trimestral 14.000 MT, Semestral 25.000 MT." },
+      { palavras: ["marcar", "agendar", "consulta", "marcacao"],
+        resposta: "Pode marcar no menu \"Agendar consulta\": escolha o tipo, a data e a hora livre, e preencha os seus dados." },
+      { palavras: ["alterar", "mudar", "editar", "cancelar", "desmarcar"],
+        resposta: "Em \"As minhas consultas\" escreva o seu número e toque em Editar ou Cancelar." },
+      { palavras: ["peso", "emagrecer", "alimentacao", "dieta"],
+        resposta: "Temos consultas de Perda de Peso e de Melhorar a alimentação. Depois da consulta pode aderir a um plano alimentar." },
+      { palavras: ["ola", "bom dia", "boa tarde", "boa noite"],
+        resposta: "Olá! Em que posso ajudar? Pode perguntar sobre horários, preços ou marcações." }
+    ];
+
+    // Remove acentos e põe tudo em minúsculas, para comparar palavras
+    function simplificar(texto) {
+      return texto.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+    }
+
+    function adicionarMensagem(texto, quem) {
+      const div = document.createElement("div");
+      div.className = "msg " + quem;
+      div.textContent = texto;
+      document.getElementById("conversa").appendChild(div);
+      document.getElementById("conversa").scrollTop = 99999;
+      return div;
+    }
+
+    function responder(pergunta) {
+      const p = simplificar(pergunta);
+      const encontrada = RESPOSTAS.find(r => r.palavras.some(palavra => p.includes(palavra)));
+      if (encontrada) {
+        adicionarMensagem(encontrada.resposta, "bot");
+        return;
+      }
+      // Não sabe responder: encaminha para o consultório
+      const div = adicionarMensagem("Não tenho a certeza da resposta. Vou passar a sua pergunta ao consultório: ", "bot");
+      const link = document.createElement("a");
+      link.href = linkWhatsApp(NUMERO_CONSULTORIO, "Olá, tenho uma pergunta: " + pergunta);
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.textContent = "falar pelo WhatsApp";
+      div.appendChild(link);
+    }
+
+    document.getElementById("botaoAssistente").addEventListener("click", () => {
+      const janela = document.getElementById("janelaAssistente");
+      janela.classList.toggle("aberta");
+      if (!document.getElementById("conversa").children.length) {
+        adicionarMensagem("Olá! Sou o assistente da Dra. Yorica. Pergunte sobre horários, preços ou marcações.", "bot");
+      }
+    });
+
+    document.getElementById("formAssistente").addEventListener("submit", e => {
+      e.preventDefault();
+      const campo = document.getElementById("campoPergunta");
+      const pergunta = campo.value.trim();
+      if (!pergunta) return;
+      adicionarMensagem(pergunta, "eu");
+      campo.value = "";
+      responder(pergunta);
+    });
+
+
+    /* =====================================================================
+       10. ARRANQUE DO SITE
+       ===================================================================== */
+    carregarDados();
+    iniciarMarcacao(null, "paciente");
+  </script>
+</body>
+</html>
