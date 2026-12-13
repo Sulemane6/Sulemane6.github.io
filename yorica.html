@@ -7,7 +7,8 @@
 
   <!--
     =====================================================================
-    PROTÓTIPO – VERSÃO 5
+    PROTÓTIPO – VERSÃO 6
+    v6: relatório dividido em dois separadores: Consultas e Pagamentos.
     v5: as linhas das tabelas do relatório (paciente, forma, mês) também abrem os registos.
     v4: no relatório, tocar num indicador abre a lista dos registos.
     v3: forma de pagamento (M-Pesa, banco, numerário), referência por plano,
@@ -304,6 +305,32 @@
       color: var(--castanho);
       cursor: pointer;
       width: 100%;
+    }
+
+    /* v6: separadores do relatório (Consultas | Pagamentos) */
+    .separadores {
+      display: flex;
+      background-color: var(--areia);
+      border-radius: 999px;
+      padding: 4px;
+      margin-bottom: 8px;
+    }
+
+    .separador {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 10px;
+      border-radius: 999px;
+      font-size: 1rem;
+      font-weight: bold;
+      color: var(--terracota);
+      cursor: pointer;
+    }
+
+    .separador.ativo {
+      background-color: var(--terracota);
+      color: var(--branco);
     }
 
     /* v5: linhas de tabela que abrem registos */
@@ -633,13 +660,25 @@
         <div id="subDashboard" class="sub" style="display:none">
           <h2>Relatório de gestão</h2>
 
+          <!-- v6: o relatório está dividido em dois separadores -->
+          <div class="separadores" role="tablist">
+            <button type="button" class="separador ativo" data-parte="relConsultas">Consultas</button>
+            <button type="button" class="separador" data-parte="relPagamentos">Pagamentos</button>
+          </div>
+
+          <!-- ===== Separador 1: só consultas ===== -->
+          <div id="relConsultas" class="parte-relatorio">
           <h3>Consultas</h3>
           <p class="detalhe">Toque num indicador para ver os registos.</p>
           <div class="indicadores" id="indicadoresConsultas"></div>
           <!-- v4: lista que abre ao tocar num indicador de consultas -->
           <div class="cartao" id="detalheConsultas" style="display:none; margin-top:10px"></div>
+          </div>
 
+          <!-- ===== Separador 2: só pagamentos ===== -->
+          <div id="relPagamentos" class="parte-relatorio" style="display:none">
           <h3>Montantes pagos</h3>
+          <p class="detalhe">Toque num indicador ou numa linha para ver os registos.</p>
           <div class="indicadores" id="indicadoresValores"></div>
           <!-- v4: lista que abre ao tocar num indicador de pagamentos -->
           <div class="cartao" id="detalhePagamentos" style="display:none; margin-top:10px"></div>
@@ -671,6 +710,8 @@
             <div id="extrato"></div>
             <button class="botao secundario" id="botaoImprimirExtrato">Imprimir / guardar em PDF</button>
           </div>
+          </div>
+          <!-- ===== fim dos separadores ===== -->
 
           <button class="botao secundario" id="botaoDadosExemplo">Carregar dados de exemplo</button>
           <button class="botao vermelho" id="botaoApagarTudo">Apagar todos os dados</button>
@@ -1833,6 +1874,16 @@
       ligarIndicadores();
       ["paciente", "metodo", "mes"].forEach(desenharDetalhe);
     }
+
+    // v6: trocar entre os separadores Consultas e Pagamentos do relatório
+    document.querySelectorAll(".separador").forEach(botao => {
+      botao.addEventListener("click", () => {
+        document.querySelectorAll(".separador").forEach(b => b.classList.toggle("ativo", b === botao));
+        document.querySelectorAll(".parte-relatorio").forEach(parte => {
+          parte.style.display = parte.id === botao.dataset.parte ? "block" : "none";
+        });
+      });
+    });
 
     // v5: início de uma linha de tabela que abre registos ao ser tocada
     function linhaClicavel(grupo, chave) {
