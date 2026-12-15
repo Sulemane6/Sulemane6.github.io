@@ -410,6 +410,16 @@
 
     footer a { color: var(--branco); }
 
+    footer .voltar {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin: 0 0 20px;
+    }
+
+    footer .voltar .botao { background-color: transparent; color: var(--branco); border-color: #fed7aa; }
+
     /* ================= BOTÃO FLUTUANTE DO WHATSAPP ================= */
     .whatsapp {
       position: fixed;
@@ -517,25 +527,25 @@
             <span class="icone">⚖️</span>
             <h3>Perda de Peso</h3>
             <p>Plano personalizado para perder peso de forma segura e manter os resultados.</p>
-            <a class="botao contorno pequeno" href="yorica.html">Marcar</a>
+            <a class="botao contorno pequeno" href="yorica.html?tipo=Perda%20de%20Peso">Marcar</a>
           </div>
           <div class="servico">
             <span class="icone">🥗</span>
             <h3>Melhorar a alimentação</h3>
             <p>Orientação prática para comer melhor no dia a dia, com os alimentos que já conhece.</p>
-            <a class="botao contorno pequeno" href="yorica.html">Marcar</a>
+            <a class="botao contorno pequeno" href="yorica.html?tipo=Melhorar%20a%20alimenta%C3%A7%C3%A3o">Marcar</a>
           </div>
           <div class="servico">
             <span class="icone">🩺</span>
             <h3>Rotina</h3>
             <p>Check-up regular para acompanhar a sua saúde e prevenir problemas como a diabetes.</p>
-            <a class="botao contorno pequeno" href="yorica.html">Marcar</a>
+            <a class="botao contorno pequeno" href="yorica.html?tipo=Rotina">Marcar</a>
           </div>
           <div class="servico">
             <span class="icone">👩‍⚕️</span>
             <h3>Consulta Geral</h3>
             <p>Avaliação médica de clínica geral para queixas e dúvidas de saúde.</p>
-            <a class="botao contorno pequeno" href="yorica.html">Marcar</a>
+            <a class="botao contorno pequeno" href="yorica.html?tipo=Consulta%20Geral">Marcar</a>
           </div>
         </div>
       </div>
@@ -677,6 +687,11 @@
 
   <!-- ================= RODAPÉ ================= -->
   <footer>
+    <!-- Botões de navegação no fim da página -->
+    <p class="voltar">
+      <a class="botao contorno pequeno" href="#inicio">↑ Voltar ao início</a>
+      <a class="botao contorno pequeno" href="yorica.html">Agendar consulta</a>
+    </p>
     <p><strong>Dra. Yórica Machavane</strong> · Médica de Clínica Geral<br>
        Av. Ahmed Sekou Touré, n.º 999, Maputo</p>
     <p>© <span id="ano"></span> Dra. Yórica Machavane. Todos os direitos reservados.</p>
