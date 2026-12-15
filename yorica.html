@@ -7,7 +7,13 @@
 
   <!--
     =====================================================================
-    PROTÓTIPO – VERSÃO 6
+    PROTÓTIPO – VERSÃO 7.2
+    v7.2: número de processo do paciente, obrigatório na primeira consulta realizada (sugerido: YOR-0001...).
+    v7.1: os botões "Marcar" da página de apresentação já trazem o tipo de consulta escolhido.
+    v7: avança sozinho entre passos, janela com o que falta, consultório marca em nome
+    de paciente (pesquisa), "Realizada" regista o pagamento da consulta (2.500 MT) e o
+    acompanhamento, planos ligados à consulta, relatório por tipo e com consultas + planos,
+    fichas de paciente clicáveis, botões Voltar / Página inicial, "agendada em nome de".
     v6: relatório dividido em dois separadores: Consultas e Pagamentos.
     v5: as linhas das tabelas do relatório (paciente, forma, mês) também abrem os registos.
     v4: no relatório, tocar num indicador abre a lista dos registos.
@@ -242,6 +248,7 @@
     }
 
     .etiqueta.pendente { background-color: var(--dourado); }
+    .etiqueta.processo { background-color: var(--castanho); font-weight: normal; }   /* v7.2 */
     .etiqueta.anulado { background-color: var(--cinza); }
 
     .mensagem-paciente {
@@ -306,6 +313,113 @@
       cursor: pointer;
       width: 100%;
     }
+
+    /* ---------- v7: ESTILOS NOVOS ---------- */
+
+    /* Ao descer automaticamente para um passo, deixa espaço para o menu do topo */
+    .cartao, #botaoMarcar { scroll-margin-top: 70px; }
+
+    /* Janela de diálogo (substitui o alert(), que bloqueia a página) */
+    .modal-fundo {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(67, 20, 7, 0.55);
+      z-index: 60;
+      display: flex;
+      align-items: flex-end;            /* no telemóvel, sobe a partir de baixo */
+      justify-content: center;
+    }
+
+    .modal-caixa {
+      background-color: var(--branco);
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 18px 18px 0 0;
+      padding: 20px;
+    }
+
+    @media (min-width: 600px) {
+      .modal-fundo { align-items: center; }
+      .modal-caixa { border-radius: 18px; }
+    }
+
+    .modal-caixa h3 { margin-top: 0; color: var(--terracota); }
+
+    .modal-botoes {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    .modal-botoes .botao { flex: 1; margin-top: 0; }
+
+    .lista-falta { margin: 8px 0 0; padding-left: 20px; }
+
+    /* Caixa de seleção ao lado do texto (e não a ocupar a largura toda) */
+    input[type="checkbox"] { width: auto; margin: 0 8px 0 0; transform: scale(1.3); vertical-align: middle; }
+    .lista-falta li { margin-bottom: 4px; }
+
+    /* Escolha Sim / Não */
+    .escolha { display: flex; gap: 10px; margin-top: 6px; }
+    .escolha button {
+      flex: 1;
+      padding: 12px;
+      border-radius: 10px;
+      border: 2px solid var(--terracota);
+      background-color: var(--branco);
+      color: var(--terracota);
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .escolha button.escolhido { background-color: var(--terracota); color: var(--branco); }
+
+    .bloco-modal {
+      background-color: var(--creme);
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 12px;
+    }
+
+    /* Nome do paciente que abre a ficha */
+    .link-ficha {
+      color: var(--terracota);
+      font-weight: bold;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    tr.linha-ficha { cursor: pointer; }
+    tr.linha-ficha:hover { background-color: var(--creme); }
+
+    /* Resultados da pesquisa de paciente (consultório) */
+    .resultado-paciente {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background-color: var(--creme);
+      border: 1px solid var(--areia);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 6px;
+      font-size: 0.95rem;
+      color: var(--castanho);
+      cursor: pointer;
+    }
+
+    /* Botões Voltar / Página inicial no fim de cada página */
+    .barra-voltar {
+      display: flex;
+      gap: 10px;
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--areia);
+    }
+    .barra-voltar .botao { flex: 1; text-align: center; margin-top: 0; }
+
+    .botao.largo { display: block; text-align: center; }
 
     /* v6: separadores do relatório (Consultas | Pagamentos) */
     .separadores {
@@ -469,8 +583,20 @@
       <div id="formularioMarcacao">
         <h2 id="tituloMarcacao">Agendar consulta</h2>
 
+        <!-- v7: só aparece quando o consultório marca em nome de um paciente -->
+        <div class="cartao" id="blocoPesquisaPaciente" style="display:none">
+          <h3>Paciente</h3>
+          <div id="pacienteEscolhido" class="aviso" style="display:none"></div>
+          <div id="zonaPesquisaPaciente">
+            <label for="campoPesquisaPaciente">Pesquisar paciente já registado</label>
+            <input id="campoPesquisaPaciente" type="search" placeholder="Nome, apelido, telemóvel ou nº de processo">
+            <div id="resultadosPesquisaPaciente"></div>
+            <p class="detalhe">Se for um paciente novo, passe ao passo 1 e preencha os dados no passo 3.</p>
+          </div>
+        </div>
+
         <!-- Passo 1: tipo de consulta -->
-        <div class="cartao">
+        <div class="cartao" id="cartaoTipo">
           <h3>1. Tipo de consulta</h3>
           <div class="grelha" id="tiposConsulta">
             <!-- Preenchido pelo JavaScript -->
@@ -479,7 +605,7 @@
         </div>
 
         <!-- Passo 2: data e hora livres -->
-        <div class="cartao">
+        <div class="cartao" id="cartaoData">
           <h3>2. Data e hora</h3>
           <p class="detalhe">Segunda a sexta, das 8h às 16h. Cada consulta dura 1 hora.</p>
           <label for="campoData">Data</label>
@@ -490,7 +616,8 @@
 
         <!-- Passo 3: dados do paciente -->
         <div class="cartao" id="blocoDados">
-          <h3>3. Os seus dados</h3>
+          <h3 id="tituloDados">3. Os seus dados</h3>
+          <p class="detalhe">Pode marcar em nome de outra pessoa: escreva os dados de quem vai à consulta.</p>
 
           <label for="campoNome">Nome <span class="obrigatorio">*</span></label>
           <input id="campoNome" type="text" autocomplete="given-name">
@@ -524,7 +651,8 @@
       <!-- Mensagem que aparece depois de marcar -->
       <div id="confirmacaoMarcacao" style="display:none">
         <div class="sucesso">
-          <h3>✅ Consulta agendada</h3>
+          <!-- v7: diz em nome de quem ficou a consulta -->
+          <h3 id="tituloConfirmacao">✅ Consulta agendada</h3>
           <p id="textoConfirmacao"></p>
           <p><strong>Irá receber uma mensagem de confirmação no dia útil anterior. Obrigado por nos contactar.</strong></p>
         </div>
@@ -532,6 +660,9 @@
           Enviar aviso ao consultório pelo WhatsApp
         </a>
         <button class="botao secundario largo" id="botaoNovaMarcacao">Fazer outra marcação</button>
+        <!-- v7: caminhos de saída depois de marcar -->
+        <button class="botao secundario largo" id="botaoVoltarConsultorio" style="display:none">Voltar ao consultório</button>
+        <a class="botao largo" id="linkPaginaInicialConfirmacao" href="dra-yorica.html">🏠 Voltar à página inicial</a>
       </div>
     </section>
 
@@ -567,7 +698,7 @@
           <button data-sub="subMensagens">Mensagens de hoje</button>
           <button data-sub="subAcompanhamento">Acompanhamento</button>
           <button data-sub="subDashboard">Relatório</button>
-          <button id="botaoAgendarConsultorio">+ Agendar</button>
+          <button id="botaoAgendarConsultorio">+ Agendar para paciente</button>
         </nav>
 
         <!-- Sub-vista: agenda -->
@@ -597,7 +728,7 @@
             </select>
 
             <label for="filtroTexto">Pesquisar paciente</label>
-            <input id="filtroTexto" type="search" placeholder="Nome, apelido ou telemóvel">
+            <input id="filtroTexto" type="search" placeholder="Nome, apelido, telemóvel ou nº de processo">
             <p class="detalhe" id="contagemAgenda"></p>
           </div>
           <div class="cartao" id="listaAgenda"></div>
@@ -613,9 +744,15 @@
         <!-- Sub-vista: acompanhamento (plano alimentar) -->
         <div id="subAcompanhamento" class="sub" style="display:none">
           <h2>Plano alimentar</h2>
-          <div class="cartao">
-            <label for="campoPacientePlano">Paciente</label>
-            <select id="campoPacientePlano"></select>
+          <!-- v7: o plano é sempre registado a partir de uma consulta realizada -->
+          <div class="cartao" id="semConsultasParaPlano" style="display:none">
+            <p>Não há consultas realizadas à espera de plano.</p>
+            <p class="detalhe">Primeiro marque a consulta como <strong>Realizada</strong> em "Consultas agendadas".
+              O plano pode ser registado nesse momento.</p>
+          </div>
+          <div class="cartao" id="formularioPlano">
+            <label for="campoConsultaPlano">Consulta realizada</label>
+            <select id="campoConsultaPlano"></select>
 
             <label for="campoPeriodo">Período</label>
             <select id="campoPeriodo"></select>
@@ -669,10 +806,20 @@
           <!-- ===== Separador 1: só consultas ===== -->
           <div id="relConsultas" class="parte-relatorio">
           <h3>Consultas</h3>
-          <p class="detalhe">Toque num indicador para ver os registos.</p>
+          <!-- v7: ver todas ou só um tipo de consulta -->
+          <label for="filtroTipoRelatorio">Tipo de consulta</label>
+          <select id="filtroTipoRelatorio"></select>
+          <p class="detalhe">Toque num indicador para ver os registos. Toque num registo para abrir a ficha do paciente.</p>
           <div class="indicadores" id="indicadoresConsultas"></div>
           <!-- v4: lista que abre ao tocar num indicador de consultas -->
           <div class="cartao" id="detalheConsultas" style="display:none; margin-top:10px"></div>
+
+          <!-- v7: resumo por tipo de consulta -->
+          <h3>Por tipo de consulta</h3>
+          <div class="cartao">
+            <table id="tabelaTipos"></table>
+            <div id="detalheTipo" style="display:none; margin-top:12px"></div>
+          </div>
           </div>
 
           <!-- ===== Separador 2: só pagamentos ===== -->
@@ -682,6 +829,13 @@
           <div class="indicadores" id="indicadoresValores"></div>
           <!-- v4: lista que abre ao tocar num indicador de pagamentos -->
           <div class="cartao" id="detalhePagamentos" style="display:none; margin-top:10px"></div>
+
+          <!-- v7: consultas (2.500 MT) e planos separados -->
+          <h3>Consultas e planos</h3>
+          <div class="cartao">
+            <table id="tabelaOrigem"></table>
+            <div id="detalheOrigem" style="display:none; margin-top:12px"></div>
+          </div>
 
           <!-- v5: as linhas destas tabelas também abrem os registos -->
           <h3>Pago por paciente</h3>
@@ -718,7 +872,22 @@
         </div>
       </div>
     </section>
+
+    <!-- v7: botões de saída no fim de todas as páginas -->
+    <div class="barra-voltar">
+      <button type="button" class="botao secundario" id="botaoVoltar">← Voltar</button>
+      <a class="botao secundario" href="dra-yorica.html">🏠 Página inicial</a>
+    </div>
   </main>
+
+  <!-- v7: janela de diálogo (avisos, consulta realizada, ficha do paciente) -->
+  <div id="modalFundo" class="modal-fundo" style="display:none">
+    <div class="modal-caixa" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
+      <h3 id="modalTitulo"></h3>
+      <div id="modalCorpo"></div>
+      <div id="modalBotoes" class="modal-botoes"></div>
+    </div>
+  </div>
 
   <!-- ================= ASSISTENTE / WHATSAPP ================= -->
   <div id="janelaAssistente">
@@ -750,6 +919,16 @@
 
     // v3: formas de pagamento aceites
     const METODOS_PAGAMENTO = ["M-Pesa", "Transferência bancária", "Numerário"];
+
+    // v7: preço da consulta (igual para todos os tipos, paga sempre no dia)
+    const PRECO_CONSULTA = 2500;
+
+    // v7: página de apresentação (botões "Página inicial")
+    const PAGINA_INICIAL = "dra-yorica.html";
+
+    // v7.2: número de processo do paciente (ex.: YOR-0001)
+    const PREFIXO_PROCESSO = "YOR-";
+    const DIGITOS_PROCESSO = 4;
 
     // Tipos de consulta (nome + ícone)
     const TIPOS_CONSULTA = [
@@ -916,13 +1095,135 @@
        5. NAVEGAÇÃO ENTRE VISTAS
        ===================================================================== */
 
+    // v7: histórico de navegação, para o botão "Voltar"
+    const historico = [];
+    let aVoltar = false;     // true enquanto o "Voltar" está a mudar de página (não regista no histórico)
+
+    function estadoAtual() {
+      const vista = document.querySelector(".vista.visivel");
+      const sub = [...document.querySelectorAll(".sub")].find(s => s.style.display !== "none");
+      return { vista: vista ? vista.id : "vistaAgendar", sub: sub ? sub.id : null };
+    }
+
+    function registarNoHistorico() {
+      if (aVoltar) return;
+      historico.push(estadoAtual());
+      if (historico.length > 30) historico.shift();
+    }
+
     function mostrarVista(id) {
+      if (estadoAtual().vista !== id) registarNoHistorico();
       document.querySelectorAll(".vista").forEach(v => v.classList.remove("visivel"));
       document.getElementById(id).classList.add("visivel");
       document.querySelectorAll("#menu button").forEach(b => {
         b.classList.toggle("ativo", b.dataset.vista === id);
       });
       window.scrollTo(0, 0);
+    }
+
+    // Volta à página anterior; se não houver, vai para a página inicial
+    function voltar() {
+      const atual = estadoAtual();
+      let anterior = historico.pop();
+      while (anterior && anterior.vista === atual.vista &&
+             (anterior.sub === atual.sub || anterior.vista !== "vistaConsultorio")) {
+        anterior = historico.pop();
+      }
+      if (!anterior) {
+        window.location.href = PAGINA_INICIAL;
+        return;
+      }
+      aVoltar = true;
+      if (anterior.vista === "vistaAgendar" && atual.vista !== "vistaAgendar") iniciarMarcacao(null, "paciente");
+      mostrarVista(anterior.vista);
+      const consultorioAberto = document.getElementById("areaConsultorio").style.display !== "none";
+      if (anterior.vista === "vistaConsultorio" && anterior.sub && consultorioAberto) mostrarSub(anterior.sub);
+      aVoltar = false;
+    }
+
+    document.getElementById("botaoVoltar").addEventListener("click", voltar);
+
+    // v7: desce suavemente até um elemento (usado para avançar sozinho entre os passos)
+    function rolarPara(id) {
+      const elemento = document.getElementById(id);
+      if (elemento) setTimeout(() => elemento.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
+    }
+
+    /* ---------- v7: janela de diálogo ---------- */
+    // botoes = [{ texto, classe, acao }]; a acao pode devolver false para não fechar a janela
+    function abrirModal(titulo, corpo, botoes) {
+      document.getElementById("modalTitulo").textContent = titulo;
+      const caixaCorpo = document.getElementById("modalCorpo");
+      caixaCorpo.innerHTML = "";
+      if (typeof corpo === "string") caixaCorpo.innerHTML = corpo;
+      else caixaCorpo.appendChild(corpo);
+
+      const caixaBotoes = document.getElementById("modalBotoes");
+      caixaBotoes.innerHTML = "";
+      (botoes || [{ texto: "OK" }]).forEach(b => {
+        caixaBotoes.appendChild(criarBotao(b.texto, "botao " + (b.classe || ""), () => {
+          if (b.acao && b.acao() === false) return;
+          fecharModal();
+        }));
+      });
+      document.getElementById("modalFundo").style.display = "flex";
+    }
+
+    function fecharModal() {
+      document.getElementById("modalFundo").style.display = "none";
+    }
+
+    // Tocar fora da caixa fecha a janela
+    document.getElementById("modalFundo").addEventListener("click", e => {
+      if (e.target.id === "modalFundo") fecharModal();
+    });
+
+    /* ---------- v7: tocar num paciente (em qualquer lista) abre a ficha ---------- */
+    document.addEventListener("click", e => {
+      const alvo = e.target.closest("[data-ficha]");
+      if (!alvo) return;
+      e.preventDefault();
+      abrirFichaPaciente(alvo.dataset.ficha);
+    });
+
+    function abrirFichaPaciente(id) {
+      const caixa = document.createElement("div");
+      desenharDetalhePaciente(caixa, id);
+      abrirModal("Ficha do paciente", caixa, [{ texto: "Fechar", classe: "secundario" }]);
+    }
+
+    // Nome do paciente como link que abre a ficha
+    function linkFicha(paciente) {
+      return '<span class="link-ficha" data-ficha="' + paciente.id + '">' +
+             escapar(paciente.nome + " " + paciente.apelido) + "</span>" + textoProcesso(paciente);
+    }
+
+    /* ---------- v7.2: número de processo do paciente ---------- */
+
+    // " · Proc. YOR-0001" (ou nada, se ainda não tiver)
+    function textoProcesso(paciente) {
+      return paciente && paciente.processo
+        ? ' <span class="etiqueta processo">Proc. ' + escapar(paciente.processo) + "</span>" : "";
+    }
+
+    // Sugere o número seguinte: o maior número já usado com o prefixo + 1
+    function proximoNumeroProcesso() {
+      let maior = 0;
+      dados.pacientes.forEach(p => {
+        if (p.processo && p.processo.toUpperCase().startsWith(PREFIXO_PROCESSO)) {
+          const n = parseInt(p.processo.slice(PREFIXO_PROCESSO.length), 10);
+          if (!isNaN(n) && n > maior) maior = n;
+        }
+      });
+      return PREFIXO_PROCESSO + String(maior + 1).padStart(DIGITOS_PROCESSO, "0");
+    }
+
+    // Devolve um texto de erro, ou "" se o número puder ser usado por este paciente
+    function erroNumeroProcesso(numero, pacienteId) {
+      if (!numero) return "Indique o número de processo.";
+      const repetido = dados.pacientes.find(p =>
+        p.id !== pacienteId && p.processo && p.processo.toUpperCase() === numero.toUpperCase());
+      return repetido ? "Este número já pertence a " + repetido.nome + " " + repetido.apelido + "." : "";
     }
 
     document.querySelectorAll("#menu button").forEach(botao => {
@@ -976,6 +1277,7 @@
         div.addEventListener("click", () => {
           marcacao.tipo = tipo.nome;
           desenharTipos();
+          rolarPara("cartaoData");       // v7: avança sozinho para a data
         });
         caixa.appendChild(div);
       });
@@ -1016,6 +1318,9 @@
         botao.addEventListener("click", () => {
           marcacao.hora = h;
           desenharHoras();
+          // v7: avança sozinho: para os dados, ou para o botão final se já estiverem preenchidos
+          const dadosPreenchidos = document.getElementById("campoNome").value.trim() !== "";
+          rolarPara(marcacao.idEmEdicao || dadosPreenchidos ? "botaoMarcar" : "blocoDados");
         });
         caixa.appendChild(botao);
       }
@@ -1025,7 +1330,57 @@
       marcacao.data = e.target.value;
       marcacao.hora = null;
       desenharHoras();
+      rolarPara("cartaoData");           // v7: mostra logo as horas desse dia
     });
+
+    /* ---------- v7: consultório marca em nome de um paciente já registado ---------- */
+    function desenharPesquisaPaciente() {
+      const texto = simplificar(document.getElementById("campoPesquisaPaciente").value.trim());
+      const caixa = document.getElementById("resultadosPesquisaPaciente");
+      caixa.innerHTML = "";
+      if (texto.length < 2) return;
+      const encontrados = dados.pacientes.filter(p =>
+        simplificar(p.nome + " " + p.apelido).includes(texto) || p.telefone.includes(texto.replace(/\D/g, "") || "x") ||
+        simplificar(p.processo || "").includes(texto)                            // v7.2
+      ).slice(0, 8);
+      if (!encontrados.length) {
+        caixa.innerHTML = '<p class="detalhe">Nenhum paciente encontrado. Preencha os dados no passo 3.</p>';
+        return;
+      }
+      encontrados.forEach(p => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "resultado-paciente";
+        b.innerHTML = "<strong>" + escapar(p.nome + " " + p.apelido) + "</strong>" + textoProcesso(p) + "<br>" +
+                      '<span class="detalhe">' + telefoneBonito(p.telefone) + " · " + idade(p.nascimento) + " anos</span>";
+        b.addEventListener("click", () => escolherPaciente(p));
+        caixa.appendChild(b);
+      });
+    }
+
+    function escolherPaciente(p) {
+      document.getElementById("campoNome").value = p.nome;
+      document.getElementById("campoApelido").value = p.apelido;
+      document.getElementById("campoTelefone").value = p.telefone.slice(3);
+      document.getElementById("campoNascimento").value = p.nascimento;
+      const escolhido = document.getElementById("pacienteEscolhido");
+      escolhido.innerHTML = "✔ Paciente: <strong>" + escapar(p.nome + " " + p.apelido) + "</strong> · " +
+                            telefoneBonito(p.telefone) + " ";
+      escolhido.appendChild(criarBotao("Trocar", "botao pequeno secundario", limparPacienteEscolhido));
+      escolhido.style.display = "block";
+      document.getElementById("zonaPesquisaPaciente").style.display = "none";
+      rolarPara("cartaoTipo");
+    }
+
+    function limparPacienteEscolhido() {
+      ["Nome", "Apelido", "Telefone", "Nascimento"].forEach(c => (document.getElementById("campo" + c).value = ""));
+      document.getElementById("pacienteEscolhido").style.display = "none";
+      document.getElementById("zonaPesquisaPaciente").style.display = "block";
+      document.getElementById("campoPesquisaPaciente").value = "";
+      document.getElementById("resultadosPesquisaPaciente").innerHTML = "";
+    }
+
+    document.getElementById("campoPesquisaPaciente").addEventListener("input", desenharPesquisaPaciente);
 
     // Prepara o formulário (nova marcação ou edição)
     function iniciarMarcacao(consulta, origem) {
@@ -1054,6 +1409,12 @@
       document.getElementById("campoMensagem").value = consulta && consulta.mensagem ? consulta.mensagem : "";
       // v2: o calendário da data de nascimento não deixa escolher datas futuras
       document.getElementById("campoNascimento").max = hojeTexto();
+
+      // v7: pesquisa de paciente só quando o consultório marca uma consulta nova
+      const peloConsultorio = origem === "consultorio" && !emEdicao;
+      document.getElementById("blocoPesquisaPaciente").style.display = peloConsultorio ? "block" : "none";
+      document.getElementById("tituloDados").textContent = peloConsultorio ? "3. Dados do paciente" : "3. Os seus dados";
+      limparPacienteEscolhido();
       limparErros();
       desenharTipos();
       desenharDatas();
@@ -1072,12 +1433,16 @@
       limparErros();
       let valido = true;
 
-      if (!marcacao.tipo) { mostrarErro("erroTipo", "Escolha o tipo de consulta."); valido = false; }
-      if (!marcacao.data || marcacao.hora === null) { mostrarErro("erroHora", "Escolha a data e a hora."); valido = false; }
+      const emFalta = [];   // v7: lista do que falta, mostrada numa janela
+      if (!marcacao.tipo) { mostrarErro("erroTipo", "Escolha o tipo de consulta."); valido = false; emFalta.push("Tipo de consulta (passo 1)"); }
+      if (!marcacao.data || marcacao.hora === null) {
+        mostrarErro("erroHora", "Escolha a data e a hora."); valido = false;
+        emFalta.push(marcacao.data ? "Hora da consulta (passo 2)" : "Data e hora (passo 2)");
+      }
 
       // ---- Edição: só muda tipo, data e hora ----
       if (marcacao.idEmEdicao) {
-        if (!valido) return;
+        if (!valido) { mostrarEmFalta(emFalta); return; }
         if (horaOcupada(marcacao.data, marcacao.hora, marcacao.idEmEdicao)) {
           mostrarErro("erroHora", "Esta hora acabou de ser ocupada. Escolha outra.");
           desenharDatas();
@@ -1106,11 +1471,18 @@
       const telefone = normalizarTelefone(document.getElementById("campoTelefone").value);
       const nascimento = document.getElementById("campoNascimento").value;
 
-      if (nome.length < 2) { mostrarErro("erroNome", "Escreva o nome."); valido = false; }
-      if (apelido.length < 2) { mostrarErro("erroApelido", "Escreva o apelido."); valido = false; }
-      if (!telefone) { mostrarErro("erroTelefone", "Número inválido. Use um número móvel de Moçambique (82 a 87)."); valido = false; }
-      if (!nascimento || nascimento >= hojeTexto()) { mostrarErro("erroNascimento", "Indique uma data de nascimento válida."); valido = false; }
-      if (!valido) return;
+      if (nome.length < 2) { mostrarErro("erroNome", "Escreva o nome."); valido = false; emFalta.push("Nome"); }
+      if (apelido.length < 2) { mostrarErro("erroApelido", "Escreva o apelido."); valido = false; emFalta.push("Apelido"); }
+      if (!telefone) {
+        mostrarErro("erroTelefone", "Número inválido. Use um número móvel de Moçambique (82 a 87)."); valido = false;
+        emFalta.push(document.getElementById("campoTelefone").value.trim()
+          ? "Número de telemóvel válido (82 a 87, com 9 dígitos)" : "Número de telemóvel");
+      }
+      if (!nascimento || nascimento >= hojeTexto()) {
+        mostrarErro("erroNascimento", "Indique uma data de nascimento válida."); valido = false;
+        emFalta.push("Data de nascimento");
+      }
+      if (!valido) { mostrarEmFalta(emFalta); return; }
 
       if (horaOcupada(marcacao.data, marcacao.hora, null)) {
         mostrarErro("erroHora", "Esta hora acabou de ser ocupada. Escolha outra.");
@@ -1148,12 +1520,26 @@
       mostrarConfirmacao(consulta, paciente, "nova");
     });
 
+    // v7: janela com a lista do que falta preencher
+    function mostrarEmFalta(lista) {
+      abrirModal("Falta informação",
+        "<p>Para confirmar a marcação, preencha:</p><ul class='lista-falta'>" +
+        lista.map(item => "<li>" + item + "</li>").join("") + "</ul>",
+        [{ texto: "OK, vou preencher" }]);
+    }
+
     // Mostra a mensagem de sucesso e prepara o aviso ao consultório
     function mostrarConfirmacao(consulta, paciente, tipoAviso) {
       document.getElementById("formularioMarcacao").style.display = "none";
       document.getElementById("confirmacaoMarcacao").style.display = "block";
+      // v7: deixa claro em nome de quem ficou a consulta
+      document.getElementById("tituloConfirmacao").textContent =
+        (tipoAviso === "nova" ? "✅ Consulta agendada em nome de " : "✅ Consulta alterada – ") +
+        paciente.nome + " " + paciente.apelido;
       document.getElementById("textoConfirmacao").textContent =
         consulta.tipo + " – " + dataBonita(consulta.data) + " às " + horaBonita(consulta.hora) + ".";
+      document.getElementById("botaoVoltarConsultorio").style.display =
+        consulta.origem === "consultorio" ? "block" : "none";
 
       const titulo = tipoAviso === "nova" ? "Nova consulta agendada" : "Consulta alterada";
       const mensagem =
@@ -1178,6 +1564,12 @@
 
     document.getElementById("botaoCancelarEdicao").addEventListener("click", () => {
       mostrarVista("vistaMinhas");
+    });
+
+    // v7: depois de marcar pelo consultório, volta à agenda
+    document.getElementById("botaoVoltarConsultorio").addEventListener("click", () => {
+      mostrarVista("vistaConsultorio");
+      mostrarSub("subAgenda");
     });
 
 
@@ -1282,6 +1674,9 @@
 
     // Menu interno do consultório
     function mostrarSub(id) {
+      // v7: regista no histórico para o botão "Voltar"
+      const atual = estadoAtual();
+      if (atual.vista === "vistaConsultorio" && atual.sub && atual.sub !== id) registarNoHistorico();
       document.querySelectorAll(".sub").forEach(s => (s.style.display = "none"));
       document.getElementById(id).style.display = "block";
       document.querySelectorAll("#menuConsultorio button[data-sub]").forEach(b => {
@@ -1349,6 +1744,7 @@
         lista = lista.filter(c => {
           const p = dados.pacientes.find(x => x.id === c.pacienteId);
           return simplificar(p.nome + " " + p.apelido + " " + p.telefone).includes(texto.replace(/\s/g, "")) ||
+                 simplificar(p.processo || "").includes(texto) ||              // v7.2
                  simplificar(p.nome + " " + p.apelido).includes(texto);
         });
       }
@@ -1369,7 +1765,8 @@
           '<span class="etiqueta ' + c.estado + '">' + NOMES_ESTADO[c.estado] + "</span> " +
           (c.estado === "agendada" && c.confirmada ? '<span class="etiqueta confirmada">Confirmou</span>' : "") +
           (c.reagendamentos ? ' <span class="etiqueta cancelada">Reagendada ' + c.reagendamentos + "x</span>" : "") +
-          "<br>" + escapar(p.nome + " " + p.apelido) + " (" + idade(p.nascimento) + " anos)" +
+          // v7: o nome abre a ficha do paciente com todo o histórico
+          "<br>" + linkFicha(p) + " (" + idade(p.nascimento) + " anos)" +
           '<br><span class="detalhe">' + c.tipo + " · " + telefoneBonito(p.telefone) +
           " · Nasc. " + p.nascimento.split("-").reverse().join("/") + "</span><br>";
 
@@ -1383,7 +1780,8 @@
 
         // Ações só para consultas ainda agendadas
         if (c.estado === "agendada") {
-          div.appendChild(criarBotao("Realizada", "botao pequeno verde", () => mudarEstado(c, "realizada")));
+          // v7: "Realizada" abre a janela do pagamento da consulta e do acompanhamento
+          div.appendChild(criarBotao("Realizada", "botao pequeno verde", () => abrirJanelaRealizada(c)));
           div.appendChild(document.createTextNode(" "));
           div.appendChild(criarBotao("Faltou", "botao pequeno vermelho", () => mudarEstado(c, "ausente")));
           div.appendChild(document.createTextNode(" "));
@@ -1398,12 +1796,31 @@
           }
         }
 
-        // Depois da consulta realizada: atalho para registar o plano alimentar
+        // v7: depois da consulta realizada mostra o pagamento e o acompanhamento
         if (c.estado === "realizada") {
-          div.appendChild(criarBotao("Registar plano alimentar", "botao pequeno", () => {
-            mostrarSub("subAcompanhamento");
-            document.getElementById("campoPacientePlano").value = c.pacienteId;
-          }));
+          const resumo = document.createElement("div");
+          resumo.className = "detalhe";
+          resumo.innerHTML = c.pagamento
+            ? "💰 Consulta paga: " + formatarMT(c.pagamento.valor) + " (" + c.pagamento.metodo + ")"
+            : "💰 Pagamento da consulta não registado";
+          div.appendChild(resumo);
+
+          const plano = planoDaConsulta(c);
+          if (plano) {
+            div.appendChild(criarBotao("Ver plano " + plano.periodo.toLowerCase() + (plano.anulado ? " (anulado)" : ""), "botao pequeno secundario",
+              () => abrirFichaPaciente(c.pacienteId)));
+          } else {
+            if (c.acompanhamento === "nao") {
+              const sem = document.createElement("div");
+              sem.innerHTML = '<span class="etiqueta cancelada">Consulta sem acompanhamento</span>';
+              div.appendChild(sem);
+            }
+            div.appendChild(criarBotao("Registar plano alimentar", "botao pequeno", () => {
+              mostrarSub("subAcompanhamento");
+              document.getElementById("campoConsultaPlano").value = c.id;
+              atualizarResumoPlano();
+            }));
+          }
         }
         caixa.appendChild(div);
       });
@@ -1413,6 +1830,218 @@
       consulta.estado = estado;
       guardarDados();
       desenharAgenda();
+    }
+
+    /* ---------- v7: janela "Consulta realizada" ----------
+       1) regista o pagamento da consulta (2.500 MT, pago sempre no dia)
+       2) pergunta se tem acompanhamento; se sim, regista logo o plano alimentar */
+    function opcoesSelect(select, valores, rotulo) {
+      valores.forEach(v => {
+        const o = document.createElement("option");
+        o.value = typeof v === "string" ? v : v.nome;
+        o.textContent = rotulo ? rotulo(v) : o.value;
+        select.appendChild(o);
+      });
+      return select;
+    }
+
+    function campo(rotuloTexto, elemento) {
+      const caixa = document.createElement("div");
+      const rotulo = document.createElement("label");
+      rotulo.textContent = rotuloTexto;
+      caixa.appendChild(rotulo);
+      caixa.appendChild(elemento);
+      return caixa;
+    }
+
+    function abrirJanelaRealizada(c) {
+      const p = dados.pacientes.find(x => x.id === c.pacienteId);
+      const corpo = document.createElement("div");
+      corpo.innerHTML = "<p><strong>" + escapar(p.nome + " " + p.apelido) + "</strong><br>" +
+        '<span class="detalhe">' + c.tipo + " · " + dataBonita(c.data) + " às " + horaBonita(c.hora) + "</span></p>";
+
+      // v7.2: número de processo (obrigatório). Se o paciente já tiver, só se mostra.
+      const blocoProcesso = document.createElement("div");
+      blocoProcesso.className = "bloco-modal";
+      const campoProcesso = document.createElement("input");
+      const erroProcesso = document.createElement("p");
+      erroProcesso.className = "erro";
+      if (p.processo) {
+        blocoProcesso.innerHTML = "<strong>Número de processo:</strong> " + escapar(p.processo);
+      } else {
+        blocoProcesso.innerHTML = "<strong>Número de processo</strong> <span class='obrigatorio'>*</span>" +
+          "<p class='detalhe'>Primeira consulta deste paciente. Confirme o número sugerido ou escreva o do processo em papel.</p>";
+        campoProcesso.value = proximoNumeroProcesso();
+        blocoProcesso.appendChild(campoProcesso);
+        blocoProcesso.appendChild(erroProcesso);
+      }
+      corpo.appendChild(blocoProcesso);
+
+      // 1) Pagamento da consulta
+      const blocoConsulta = document.createElement("div");
+      blocoConsulta.className = "bloco-modal";
+      blocoConsulta.innerHTML = "<strong>1. Pagamento da consulta: " + formatarMT(PRECO_CONSULTA) + "</strong>";
+      const metodoConsulta = opcoesSelect(document.createElement("select"), METODOS_PAGAMENTO);
+      const codigoConsulta = document.createElement("input");
+      codigoConsulta.placeholder = "Código da transação (do SMS)";
+      const caixaCodigoConsulta = campo("Código da transação", codigoConsulta);
+      blocoConsulta.appendChild(campo("Forma de pagamento", metodoConsulta));
+      blocoConsulta.appendChild(caixaCodigoConsulta);
+      const mostrarCodigoConsulta = () =>
+        (caixaCodigoConsulta.style.display = metodoConsulta.value === "Numerário" ? "none" : "block");
+      metodoConsulta.addEventListener("change", mostrarCodigoConsulta);
+      mostrarCodigoConsulta();
+      corpo.appendChild(blocoConsulta);
+
+      // 2) Tem acompanhamento?
+      const blocoAcomp = document.createElement("div");
+      blocoAcomp.className = "bloco-modal";
+      blocoAcomp.innerHTML = "<strong>2. Tem acompanhamento (plano alimentar)?</strong>";
+      const escolha = document.createElement("div");
+      escolha.className = "escolha";
+      let temAcompanhamento = null;
+      const botaoSim = criarBotao("Sim", "", () => escolher(true));
+      const botaoNao = criarBotao("Não", "", () => escolher(false));
+      escolha.appendChild(botaoSim);
+      escolha.appendChild(botaoNao);
+      blocoAcomp.appendChild(escolha);
+      const erro = document.createElement("p");
+      erro.className = "erro";
+      blocoAcomp.appendChild(erro);
+
+      // Campos do plano (só aparecem se "Sim")
+      const blocoPlano = document.createElement("div");
+      blocoPlano.style.display = "none";
+      const periodo = opcoesSelect(document.createElement("select"), PLANOS, pl => pl.nome + " – " + formatarMT(pl.valor));
+      const inicio = document.createElement("input");
+      inicio.type = "date";
+      inicio.value = hojeTexto();
+      const pagamentoPlano = opcoesSelect(document.createElement("select"), ["Pago agora", "Pendente (paga depois)"]);
+      const metodoPlano = opcoesSelect(document.createElement("select"), METODOS_PAGAMENTO);
+      const codigoPlano = document.createElement("input");
+      codigoPlano.placeholder = "Código da transação (do SMS)";
+      const caixaCodigoPlano = campo("Código da transação do plano", codigoPlano);
+      const resumoPlano = document.createElement("p");
+      resumoPlano.className = "detalhe";
+      blocoPlano.appendChild(campo("Período", periodo));
+      blocoPlano.appendChild(campo("Data de início", inicio));
+      blocoPlano.appendChild(campo("Pagamento do plano", pagamentoPlano));
+      blocoPlano.appendChild(campo("Forma de pagamento do plano", metodoPlano));
+      blocoPlano.appendChild(caixaCodigoPlano);
+      blocoPlano.appendChild(resumoPlano);
+
+      // Se já houver um plano ativo, pergunta se é para o anular
+      const ativos = planosAtivosDe(c.pacienteId);
+      const anularAnterior = document.createElement("input");
+      anularAnterior.type = "checkbox";
+      if (ativos.length) {
+        const aviso = document.createElement("label");
+        aviso.className = "aviso";
+        aviso.style.display = "block";
+        aviso.appendChild(anularAnterior);
+        aviso.appendChild(document.createTextNode(" Anular o plano " + ativos[ativos.length - 1].periodo.toLowerCase() +
+          " ativo (até " + dataBonita(ativos[ativos.length - 1].fim) + ")"));
+        blocoPlano.appendChild(aviso);
+      }
+      blocoAcomp.appendChild(blocoPlano);
+      corpo.appendChild(blocoAcomp);
+
+      const atualizarPlano = () => {
+        const pl = PLANOS.find(x => x.nome === periodo.value);
+        const pago = pagamentoPlano.value === "Pago agora";
+        caixaCodigoPlano.style.display = pago && metodoPlano.value !== "Numerário" ? "block" : "none";
+        resumoPlano.textContent = "Valor: " + formatarMT(pl.valor) +
+          (inicio.value ? " · termina em " + dataBonita(somarDias(inicio.value, pl.dias)) : "");
+      };
+      [periodo, inicio, pagamentoPlano, metodoPlano].forEach(el => el.addEventListener("change", atualizarPlano));
+      atualizarPlano();
+
+      function escolher(sim) {
+        temAcompanhamento = sim;
+        erro.textContent = "";
+        botaoSim.className = sim ? "escolhido" : "";
+        botaoNao.className = sim ? "" : "escolhido";
+        blocoPlano.style.display = sim ? "block" : "none";
+      }
+
+      abrirModal("Consulta realizada", corpo, [
+        { texto: "Cancelar", classe: "secundario" },
+        { texto: "Concluir", classe: "verde", acao: () => {
+          // v7.2: sem número de processo, a consulta não fica realizada
+          let numeroProcesso = p.processo;
+          if (!numeroProcesso) {
+            numeroProcesso = campoProcesso.value.trim().toUpperCase();
+            erroProcesso.textContent = erroNumeroProcesso(numeroProcesso, p.id);
+            if (erroProcesso.textContent) {
+              blocoProcesso.scrollIntoView({ behavior: "smooth", block: "nearest" });
+              return false;
+            }
+          }
+          if (temAcompanhamento === null) {
+            erro.textContent = "Indique se a consulta tem acompanhamento.";
+            return false;                                 // não fecha a janela
+          }
+          if (temAcompanhamento && !inicio.value) {
+            erro.textContent = "Indique a data de início do plano.";
+            return false;
+          }
+          p.processo = numeroProcesso;                    // v7.2
+          c.estado = "realizada";
+          c.pagamento = {
+            valor: PRECO_CONSULTA,
+            metodo: metodoConsulta.value,
+            codigoTransacao: metodoConsulta.value === "Numerário" ? "" : codigoConsulta.value.trim(),
+            dataPagamento: hojeTexto()
+          };
+          c.acompanhamento = temAcompanhamento ? "sim" : "nao";
+          if (temAcompanhamento) {
+            if (anularAnterior.checked) planosAtivosDe(c.pacienteId).forEach(pl => (pl.anulado = true));
+            const pago = pagamentoPlano.value === "Pago agora";
+            dados.planos.push(criarPlano({
+              consulta: c, periodo: periodo.value, inicio: inicio.value, pago: pago,
+              metodo: metodoPlano.value, codigo: pago && metodoPlano.value !== "Numerário" ? codigoPlano.value.trim() : ""
+            }));
+          }
+          guardarDados();
+          desenharAgenda();
+          alertaSimples(temAcompanhamento ? "Consulta realizada e plano registado." : "Consulta realizada, sem acompanhamento.");
+        } }
+      ]);
+    }
+
+    // v7: plano ligado a uma consulta realizada
+    function criarPlano({ consulta, periodo, inicio, pago, metodo, codigo }) {
+      const plano = PLANOS.find(p => p.nome === periodo);
+      return {
+        id: novoId(),
+        pacienteId: consulta.pacienteId,
+        consultaId: consulta.id,                      // v7: o plano pertence a esta consulta
+        periodo: plano.nome,
+        valor: plano.valor,
+        inicio: inicio,
+        fim: somarDias(inicio, plano.dias),
+        pago: pago,
+        dataPagamento: pago ? hojeTexto() : null,
+        metodo: metodo,
+        referencia: gerarReferencia(),
+        codigoTransacao: codigo || "",
+        anulado: false,
+        alertaEnviado: false
+      };
+    }
+
+    // v7: plano registado a partir desta consulta (de preferência o não anulado).
+    // Um plano anulado continua a contar: a consulta já teve o seu plano.
+    function planoDaConsulta(c) {
+      const daConsulta = dados.planos.filter(pl => pl.consultaId === c.id);
+      return daConsulta.find(pl => !pl.anulado) || daConsulta[daConsulta.length - 1];
+    }
+
+    // v7: consultas realizadas que ainda não têm plano
+    function consultasSemPlano() {
+      return dados.consultas
+        .filter(c => c.estado === "realizada" && !planoDaConsulta(c))
+        .sort((a, b) => b.data.localeCompare(a.data));
     }
 
     document.getElementById("filtroData").addEventListener("change", desenharAgenda);
@@ -1495,7 +2124,7 @@
         div.className = "linha";
         div.innerHTML =
           "<strong>" + m.titulo + "</strong> <span class='detalhe'>(enviar: " + m.hora + ")</span><br>" +
-          escapar(m.paciente.nome + " " + m.paciente.apelido) + " · " + telefoneBonito(m.paciente.telefone) +
+          linkFicha(m.paciente) + " · " + telefoneBonito(m.paciente.telefone) +
           '<br><span class="detalhe">' + escapar(m.texto) + "</span><br>";
 
         const link = document.createElement("a");
@@ -1519,19 +2148,22 @@
 
     // ---------- 8.3 Acompanhamento / plano alimentar ----------
     function desenharAcompanhamento() {
-      const campoPac = document.getElementById("campoPacientePlano");
-      const escolhido = campoPac.value;
-      campoPac.innerHTML = "";
-      dados.pacientes
-        .slice()
-        .sort((a, b) => (a.nome + a.apelido).localeCompare(b.nome + b.apelido))
-        .forEach(p => {
-          const o = document.createElement("option");
-          o.value = p.id;
-          o.textContent = p.nome + " " + p.apelido + " – " + telefoneBonito(p.telefone);
-          campoPac.appendChild(o);
-        });
-      if (escolhido) campoPac.value = escolhido;
+      // v7: só aparecem consultas realizadas que ainda não têm plano
+      const campoCons = document.getElementById("campoConsultaPlano");
+      const escolhida = campoCons.value;
+      campoCons.innerHTML = "";
+      const lista = consultasSemPlano();
+      lista.forEach(c => {
+        const p = dados.pacientes.find(x => x.id === c.pacienteId);
+        const o = document.createElement("option");
+        o.value = c.id;
+        o.textContent = c.data.slice(8, 10) + "/" + c.data.slice(5, 7) + " – " + p.nome + " " + p.apelido + " – " + c.tipo;
+        campoCons.appendChild(o);
+      });
+      if (escolhida && lista.some(c => c.id === escolhida)) campoCons.value = escolhida;
+      document.getElementById("semConsultasParaPlano").style.display = lista.length ? "none" : "block";
+      document.getElementById("formularioPlano").style.display = lista.length ? "block" : "none";
+      document.getElementById("avisoPlanoExistente").style.display = "none";
 
       const campoPer = document.getElementById("campoPeriodo");
       if (!campoPer.options.length) {
@@ -1610,28 +2242,21 @@
     }
 
     // Lê o formulário e devolve o plano novo (ainda sem gravar)
+    // v7: o plano fica sempre ligado a uma consulta realizada
     function lerFormularioPlano() {
-      const pacienteId = document.getElementById("campoPacientePlano").value;
-      const plano = PLANOS.find(p => p.nome === document.getElementById("campoPeriodo").value);
+      const consulta = dados.consultas.find(c => c.id === document.getElementById("campoConsultaPlano").value);
       const inicio = document.getElementById("campoInicioPlano").value;
       const pago = document.getElementById("campoPagamento").value === "pago";
       const metodo = document.getElementById("campoMetodo").value;
-      if (!pacienteId || !inicio) return null;
-      return {
-        id: novoId(),
-        pacienteId: pacienteId,
-        periodo: plano.nome,
-        valor: plano.valor,
+      if (!consulta || consulta.estado !== "realizada" || planoDaConsulta(consulta) || !inicio) return null;
+      return criarPlano({
+        consulta: consulta,
+        periodo: document.getElementById("campoPeriodo").value,
         inicio: inicio,
-        fim: somarDias(inicio, plano.dias),           // data em que dispara o alerta
         pago: pago,
-        dataPagamento: pago ? hojeTexto() : null,     // pendente: ainda sem data de pagamento
-        metodo: metodo,                               // v3
-        referencia: gerarReferencia(),                // v3
-        codigoTransacao: pago ? document.getElementById("campoCodigoTransacao").value.trim() : "",  // v3
-        anulado: false,
-        alertaEnviado: false
-      };
+        metodo: metodo,
+        codigo: pago && metodo !== "Numerário" ? document.getElementById("campoCodigoTransacao").value.trim() : ""
+      });
     }
 
     // v3: texto com as instruções de pagamento para enviar ao paciente
@@ -1655,9 +2280,11 @@
 
     function gravarPlano(novo) {
       dados.planos.push(novo);
+      // v7: a consulta passa a ter acompanhamento
+      const consulta = dados.consultas.find(c => c.id === novo.consultaId);
+      if (consulta) consulta.acompanhamento = "sim";
       guardarDados();
-      document.getElementById("avisoPlanoExistente").style.display = "none";
-      desenharListaPlanos();
+      desenharAcompanhamento();
       alertaSimples(novo.pago ? "Plano registado e pago." : "Plano registado com pagamento pendente.");
     }
 
@@ -1665,7 +2292,7 @@
       document.getElementById("erroPlano").textContent = "";
       const novo = lerFormularioPlano();
       if (!novo) {
-        document.getElementById("erroPlano").textContent = "Escolha o paciente e a data de início.";
+        document.getElementById("erroPlano").textContent = "Escolha a consulta realizada e a data de início.";
         return;
       }
 
@@ -1701,8 +2328,8 @@
       document.getElementById("avisoPlanoExistente").style.display = "none";
     });
 
-    // Esconde o aviso se mudar de paciente
-    document.getElementById("campoPacientePlano").addEventListener("change", () => {
+    // Esconde o aviso se mudar de consulta
+    document.getElementById("campoConsultaPlano").addEventListener("change", () => {
       document.getElementById("avisoPlanoExistente").style.display = "none";
     });
 
@@ -1716,9 +2343,11 @@
         const div = document.createElement("div");
         div.className = "linha";
         div.innerHTML =
-          "<strong>" + escapar(nomePaciente(pl.pacienteId)) + "</strong> " +
+          '<span class="link-ficha" data-ficha="' + pl.pacienteId + '">' + escapar(nomePaciente(pl.pacienteId)) + "</span> " +
           '<span class="etiqueta ' + estado[0] + '">' + estado[1] + "</span> " +
           (planoPendente(pl) ? '<span class="etiqueta pendente">Pagamento pendente</span>' : "") +
+          // v7: planos antigos, registados antes de a consulta ser obrigatória
+          (!pl.consultaId ? ' <span class="etiqueta cancelada">Sem consulta associada</span>' : "") +
           "<br>" +
           '<span class="detalhe">' + pl.periodo + " · " + formatarMT(pl.valor) +
           " · " + dataBonita(pl.inicio) + " até " + dataBonita(pl.fim) +
@@ -1789,9 +2418,45 @@
     }
 
     // ---------- 8.4 Relatório / dashboard ----------
+
+    // v7: todo o dinheiro recebido: consultas pagas (2.500 MT) + planos pagos
+    function receitas() {
+      const lista = [];
+      dados.consultas.forEach(c => {
+        if (c.estado === "realizada" && c.pagamento) {
+          lista.push({
+            origem: "Consulta", descricao: "Consulta – " + c.tipo, pacienteId: c.pacienteId,
+            valor: c.pagamento.valor, dataPagamento: c.pagamento.dataPagamento, metodo: c.pagamento.metodo,
+            referencia: "", codigoTransacao: c.pagamento.codigoTransacao || ""
+          });
+        }
+      });
+      dados.planos.filter(planoPago).forEach(pl => {
+        lista.push({
+          origem: "Plano", descricao: "Plano " + pl.periodo.toLowerCase(), pacienteId: pl.pacienteId,
+          valor: pl.valor, dataPagamento: pl.dataPagamento, metodo: pl.metodo,
+          referencia: pl.referencia || "", codigoTransacao: pl.codigoTransacao || ""
+        });
+      });
+      return lista;
+    }
+
+    // v7: consultas do relatório, filtradas pelo tipo escolhido (ou todas)
+    function consultasDoRelatorio() {
+      const tipo = document.getElementById("filtroTipoRelatorio").value;
+      return tipo ? dados.consultas.filter(c => c.tipo === tipo) : dados.consultas;
+    }
+
     function desenharDashboard() {
-      // Contagem de consultas por estado
-      const conta = estado => dados.consultas.filter(c => c.estado === estado).length;
+      // v7: preenche o filtro de tipo de consulta (uma vez)
+      const filtroTipo = document.getElementById("filtroTipoRelatorio");
+      if (!filtroTipo.options.length) {
+        opcoesSelect(filtroTipo, [{ nome: "" }].concat(TIPOS_CONSULTA), t => t.nome || "Todas as consultas");
+      }
+
+      // Contagem de consultas por estado (do tipo escolhido)
+      const consultas = consultasDoRelatorio();
+      const conta = estado => consultas.filter(c => c.estado === estado).length;
       // v4: cada indicador leva o grupo e a chave do filtro, para abrir os registos ao tocar
       document.getElementById("indicadoresConsultas").innerHTML =
         indicador(conta("agendada"), "Agendadas", "consultas", "agendada") +
@@ -1799,14 +2464,22 @@
         indicador(conta("cancelada"), "Canceladas", "consultas", "cancelada") +
         indicador(conta("ausente"), "Faltou (não compareceu)", "consultas", "ausente") +
         // v2: consultas que mudaram de data ou hora pelo menos uma vez
-        indicador(dados.consultas.filter(c => c.reagendamentos > 0).length, "Reagendadas", "consultas", "reagendadas") +
-        indicador(dados.consultas.length, "Total de marcações", "consultas", "todas");
+        indicador(consultas.filter(c => c.reagendamentos > 0).length, "Reagendadas", "consultas", "reagendadas") +
+        indicador(consultas.length, "Total de marcações", "consultas", "todas");
 
-      // Montantes pagos: dia, semana, mês e geral (só planos pagos e não anulados)
+      // v7: resumo por tipo de consulta (as linhas abrem a lista)
+      let html = '<tr><th>Tipo</th><th class="valor">Total</th><th class="valor">Realizadas</th></tr>';
+      TIPOS_CONSULTA.forEach(t => {
+        const doTipo = dados.consultas.filter(c => c.tipo === t.nome);
+        html += linhaClicavel("tipo", t.nome) + "<td>" + t.icone + " " + t.nome + ' ›</td><td class="valor">' + doTipo.length +
+                '</td><td class="valor">' + doTipo.filter(c => c.estado === "realizada").length + "</td></tr>";
+      });
+      document.getElementById("tabelaTipos").innerHTML = html;
+
+      // Montantes recebidos: dia, semana, mês e geral (consultas + planos)
       const hoje = hojeTexto();
-      const semana = inicioSemana(hoje);
       const mes = hoje.slice(0, 7);
-      const pagos = dados.planos.filter(planoPago);
+      const pagos = receitas();
       const soma = filtro => pagos.filter(filtro).reduce((t, p) => t + p.valor, 0);
       const pendentes = dados.planos.filter(planoPendente);
 
@@ -1815,7 +2488,7 @@
         indicador(formatarMT(soma(FILTROS_PAGAMENTOS.semana)), "Esta semana", "pagamentos", "semana") +
         indicador(formatarMT(soma(FILTROS_PAGAMENTOS.mes)), "Este mês", "pagamentos", "mes") +
         indicador(formatarMT(soma(() => true)), "Total geral", "pagamentos", "total") +
-        // v2: dinheiro que ainda falta receber
+        // v2: dinheiro que ainda falta receber (só planos; a consulta paga-se sempre no dia)
         indicador(formatarMT(pendentes.reduce((t, p) => t + p.valor, 0)),
           "Por receber (" + pendentes.length + (pendentes.length === 1 ? " plano)" : " planos)"), "pagamentos", "pendentes");
 
@@ -1823,14 +2496,22 @@
       desenharDetalhe("consultas");
       desenharDetalhe("pagamentos");
 
-      // Total pago e pendente por paciente
+      // v7: consultas e planos separados, e o total
+      const totalConsultas = soma(r => r.origem === "Consulta");
+      const totalPlanos = soma(r => r.origem === "Plano");
+      html = '<tr><th>Origem</th><th class="valor">Total</th></tr>' +
+        linhaClicavel("origem", "Consulta") + '<td>Consultas (' + formatarMT(PRECO_CONSULTA) + ' cada) ›</td><td class="valor">' +
+          formatarMT(totalConsultas) + "</td></tr>" +
+        linhaClicavel("origem", "Plano") + '<td>Planos alimentares ›</td><td class="valor">' + formatarMT(totalPlanos) + "</td></tr>" +
+        '<tr class="total-extrato"><td>Total recebido</td><td class="valor">' + formatarMT(totalConsultas + totalPlanos) + "</td></tr>";
+      document.getElementById("tabelaOrigem").innerHTML = html;
+
+      // Total pago e pendente por paciente (consultas + planos)
       const porPaciente = {};
-      dados.planos.filter(pl => !pl.anulado).forEach(p => {
-        if (!porPaciente[p.pacienteId]) porPaciente[p.pacienteId] = { pago: 0, pendente: 0 };
-        if (planoPago(p)) porPaciente[p.pacienteId].pago += p.valor;
-        if (planoPendente(p)) porPaciente[p.pacienteId].pendente += p.valor;
-      });
-      let html = '<tr><th>Paciente</th><th class="valor">Pago</th><th class="valor">Por pagar</th></tr>';
+      const linhaDe = id => (porPaciente[id] = porPaciente[id] || { pago: 0, pendente: 0 });
+      pagos.forEach(r => (linhaDe(r.pacienteId).pago += r.valor));
+      pendentes.forEach(pl => (linhaDe(pl.pacienteId).pendente += pl.valor));
+      html = '<tr><th>Paciente</th><th class="valor">Pago</th><th class="valor">Por pagar</th></tr>';
       Object.keys(porPaciente)
         .sort((a, b) => porPaciente[b].pago - porPaciente[a].pago)
         .forEach(id => {
@@ -1872,8 +2553,11 @@
 
       // v5: liga os toques nas linhas das tabelas e reabre a lista que estava aberta
       ligarIndicadores();
-      ["paciente", "metodo", "mes"].forEach(desenharDetalhe);
+      ["tipo", "origem", "paciente", "metodo", "mes"].forEach(desenharDetalhe);
     }
+
+    // v7: mudar o tipo de consulta atualiza o relatório
+    document.getElementById("filtroTipoRelatorio").addEventListener("change", desenharDashboard);
 
     // v6: trocar entre os separadores Consultas e Pagamentos do relatório
     document.querySelectorAll(".separador").forEach(botao => {
@@ -1897,8 +2581,9 @@
       const caixa = document.getElementById("extrato");
       if (!mes) { caixa.innerHTML = ""; return; }
 
-      const lista = dados.planos
-        .filter(pl => planoPago(pl) && pl.dataPagamento.slice(0, 7) === mes)
+      // v7: consultas e planos pagos nesse mês
+      const lista = receitas()
+        .filter(r => r.dataPagamento.slice(0, 7) === mes)
         .sort((a, b) => a.dataPagamento.localeCompare(b.dataPagamento));
 
       const nomesMeses = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho",
@@ -1911,20 +2596,24 @@
         return;
       }
 
-      html += '<table><tr><th>Data</th><th>Paciente</th><th>Plano / Forma</th><th class="valor">Valor</th></tr>';
+      html += '<table><tr><th>Data</th><th>Paciente</th><th>Descrição / Forma</th><th class="valor">Valor</th></tr>';
       const porMetodo = {};
+      const porOrigem = {};
       let total = 0;
-      lista.forEach(pl => {
-        const forma = pl.metodo || "Não indicado";
-        porMetodo[forma] = (porMetodo[forma] || 0) + pl.valor;
-        total += pl.valor;
-        html += "<tr><td>" + pl.dataPagamento.slice(8, 10) + "/" + pl.dataPagamento.slice(5, 7) + "</td>" +
-          "<td>" + escapar(nomePaciente(pl.pacienteId)) + "</td>" +
-          "<td>" + pl.periodo + "<br><span class='detalhe'>" + forma +
-          (pl.referencia ? " · " + pl.referencia : "") +
-          (pl.codigoTransacao ? " · " + escapar(pl.codigoTransacao) : "") + "</span></td>" +
-          '<td class="valor">' + formatarMT(pl.valor) + "</td></tr>";
+      lista.forEach(r => {
+        const forma = r.metodo || "Não indicado";
+        porMetodo[forma] = (porMetodo[forma] || 0) + r.valor;
+        porOrigem[r.origem] = (porOrigem[r.origem] || 0) + r.valor;
+        total += r.valor;
+        html += '<tr class="linha-ficha" data-ficha="' + r.pacienteId + '"><td>' + r.dataPagamento.slice(8, 10) + "/" + r.dataPagamento.slice(5, 7) + "</td>" +
+          "<td>" + escapar(nomePaciente(r.pacienteId)) + "</td>" +
+          "<td>" + r.descricao + "<br><span class='detalhe'>" + forma +
+          (r.referencia ? " · " + r.referencia : "") +
+          (r.codigoTransacao ? " · " + escapar(r.codigoTransacao) : "") + "</span></td>" +
+          '<td class="valor">' + formatarMT(r.valor) + "</td></tr>";
       });
+      if (porOrigem.Consulta) html += '<tr><td colspan="3">Subtotal consultas</td><td class="valor">' + formatarMT(porOrigem.Consulta) + "</td></tr>";
+      if (porOrigem.Plano) html += '<tr><td colspan="3">Subtotal planos</td><td class="valor">' + formatarMT(porOrigem.Plano) + "</td></tr>";
       Object.keys(porMetodo).forEach(m => {
         html += '<tr><td colspan="3">Subtotal ' + m + '</td><td class="valor">' + formatarMT(porMetodo[m]) + "</td></tr>";
       });
@@ -1955,12 +2644,14 @@
 
     // Que lista está aberta em cada grupo (null = nenhuma)
     // v5: também para as tabelas (paciente, forma de pagamento e mês)
-    const relatorioAberto = { consultas: null, pagamentos: null, paciente: null, metodo: null, mes: null };
+    const relatorioAberto = { consultas: null, pagamentos: null, tipo: null, origem: null, paciente: null, metodo: null, mes: null };
 
     // Onde aparece a lista de cada grupo
     const CAIXA_DETALHE = {
       consultas: "detalheConsultas",
       pagamentos: "detalhePagamentos",
+      tipo: "detalheTipo",          // v7
+      origem: "detalheOrigem",      // v7
       paciente: "detalhePaciente",
       metodo: "detalheMetodo",
       mes: "detalheMes"
@@ -2032,10 +2723,16 @@
       if (grupo === "consultas") desenharDetalheConsultas(caixa, chave);
       if (grupo === "pagamentos") desenharDetalhePagamentos(caixa, chave);
       if (grupo === "paciente") desenharDetalhePaciente(caixa, chave);
+      // v7: consultas de um tipo (todas, com qualquer estado)
+      if (grupo === "tipo") desenharTabelaConsultas(caixa, "Consultas de " + chave,
+        dados.consultas.filter(c => c.tipo === chave));
+      // v7: receitas de consultas ou de planos
+      if (grupo === "origem") desenharListaPagamentos(caixa, chave === "Consulta" ? "Consultas pagas" : "Planos pagos",
+        receitas().filter(r => r.origem === chave));
       if (grupo === "metodo") desenharListaPagamentos(caixa, "Pagamentos por " + chave,
-        dados.planos.filter(pl => planoPago(pl) && (pl.metodo || "Não indicado") === chave));
+        receitas().filter(r => (r.metodo || "Não indicado") === chave));
       if (grupo === "mes") desenharListaPagamentos(caixa, "Pagamentos de " + chave.slice(5, 7) + "/" + chave.slice(0, 4),
-        dados.planos.filter(pl => planoPago(pl) && pl.dataPagamento.slice(0, 7) === chave));
+        receitas().filter(r => r.dataPagamento.slice(0, 7) === chave));
     }
 
     // v5: lista simples de pagamentos com total (usada pelas tabelas de forma e de mês)
@@ -2049,8 +2746,9 @@
       html += '<table><tr><th>Data</th><th>Paciente</th><th class="valor">Valor</th></tr>';
       lista.forEach(pl => {
         const d = pl.dataPagamento;
-        html += "<tr><td>" + d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(2, 4) + "</td>" +
-          "<td>" + escapar(nomePaciente(pl.pacienteId)) + "<br><span class='detalhe'>" + pl.periodo +
+        // v7: tocar na linha abre a ficha do paciente
+        html += '<tr class="linha-ficha" data-ficha="' + pl.pacienteId + '"><td>' + d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(2, 4) + "</td>" +
+          "<td>" + escapar(nomePaciente(pl.pacienteId)) + "<br><span class='detalhe'>" + (pl.descricao || "Plano " + pl.periodo) +
           " · " + (pl.metodo || "Forma não indicada") + (pl.referencia ? " · " + pl.referencia : "") +
           (pl.codigoTransacao ? " · " + escapar(pl.codigoTransacao) : "") + "</span></td>" +
           '<td class="valor">' + formatarMT(pl.valor) + "</td></tr>";
@@ -2060,49 +2758,64 @@
         formatarMT(total) + "</td></tr></table>";
     }
 
-    // v5: ficha do paciente: dados, planos (pagos, pendentes, anulados) e consultas
+    // v5/v7: ficha do paciente: dados, totais, consultas (com pagamento e acompanhamento) e planos
     function desenharDetalhePaciente(caixa, id) {
       const p = dados.pacientes.find(x => x.id === id);
       if (!p) { caixa.innerHTML = ""; return; }
       const planos = dados.planos.filter(pl => pl.pacienteId === id).sort((a, b) => b.inicio.localeCompare(a.inicio));
       const consultas = dados.consultas.filter(c => c.pacienteId === id)
         .sort((a, b) => (b.data + String(b.hora).padStart(2, "0")).localeCompare(a.data + String(a.hora).padStart(2, "0")));
+      const pago = receitas().filter(r => r.pacienteId === id).reduce((t, r) => t + r.valor, 0);
+      const porPagar = planos.filter(planoPendente).reduce((t, pl) => t + pl.valor, 0);
 
       let html = "<h3>" + escapar(p.nome + " " + p.apelido) + "</h3>" +
+        "<p><strong>Nº de processo:</strong> " + (p.processo ? escapar(p.processo)
+          : '<span class="etiqueta pendente">Sem número</span> <span class="detalhe">(atribuído ao marcar uma consulta como realizada)</span>') + "</p>" +
         "<p class='detalhe'>" + telefoneBonito(p.telefone) + " · " + idade(p.nascimento) + " anos · Nasc. " +
-        p.nascimento.split("-").reverse().join("/") + "</p>";
-
-      html += "<strong>Planos alimentares (" + planos.length + ")</strong>";
-      html += '<table><tr><th>Plano</th><th>Situação</th><th class="valor">Valor</th></tr>';
-      planos.forEach(pl => {
-        let situacao = planoPago(pl) ? "Pago em " + dataBonita(pl.dataPagamento) + "<br>" + (pl.metodo || "") : "";
-        if (planoPendente(pl)) situacao = '<span class="etiqueta pendente">Por pagar</span>';
-        if (pl.anulado) situacao = '<span class="etiqueta anulado">Anulado</span>';
-        html += "<tr><td>" + pl.periodo + "<br><span class='detalhe'>" + dataBonita(pl.inicio) + " até " + dataBonita(pl.fim) +
-          (pl.referencia ? " · " + pl.referencia : "") + "</span></td>" +
-          "<td><span class='detalhe'>" + situacao + "</span></td>" +
-          '<td class="valor">' + formatarMT(pl.valor) + "</td></tr>";
-      });
-      html += "</table>";
+        p.nascimento.split("-").reverse().join("/") + "</p>" +
+        "<p><strong>Total pago:</strong> " + formatarMT(pago) +
+        (porPagar ? ' · <span class="etiqueta pendente">Por pagar: ' + formatarMT(porPagar) + "</span>" : "") + "</p>";
 
       html += "<p><strong>Consultas (" + consultas.length + ")</strong></p>";
       if (consultas.length) {
         html += "<table><tr><th>Data</th><th>Consulta</th></tr>";
         consultas.forEach(c => {
+          let extra = "";
+          if (c.pagamento) extra += "<br><span class='detalhe'>Paga: " + formatarMT(c.pagamento.valor) + " · " + c.pagamento.metodo + "</span>";
+          if (c.estado === "realizada") {
+            const plano = planoDaConsulta(c);
+            extra += "<br><span class='detalhe'>" + (plano ? "Plano " + plano.periodo.toLowerCase() + (plano.anulado ? " (anulado)" : "")
+              : c.acompanhamento === "nao" ? "Sem acompanhamento" : "Acompanhamento por registar") + "</span>";
+          }
+          if (c.mensagem) extra += "<br><span class='detalhe'>💬 " + escapar(c.mensagem) + "</span>";
           html += "<tr><td>" + c.data.slice(8, 10) + "/" + c.data.slice(5, 7) + "/" + c.data.slice(2, 4) + " " + horaBonita(c.hora) +
-            "</td><td>" + c.tipo + " " + '<span class="etiqueta ' + c.estado + '">' + NOMES_ESTADO[c.estado] + "</span></td></tr>";
+            "</td><td>" + c.tipo + " " + '<span class="etiqueta ' + c.estado + '">' + NOMES_ESTADO[c.estado] + "</span>" + extra + "</td></tr>";
+        });
+        html += "</table>";
+      }
+
+      html += "<p><strong>Planos alimentares (" + planos.length + ")</strong></p>";
+      if (planos.length) {
+        html += '<table><tr><th>Plano</th><th>Situação</th><th class="valor">Valor</th></tr>';
+        planos.forEach(pl => {
+          let situacao = planoPago(pl) ? "Pago em " + dataBonita(pl.dataPagamento) + "<br>" + (pl.metodo || "") : "";
+          if (planoPendente(pl)) situacao = '<span class="etiqueta pendente">Por pagar</span>';
+          if (pl.anulado) situacao = '<span class="etiqueta anulado">Anulado</span>';
+          html += "<tr><td>" + pl.periodo + "<br><span class='detalhe'>" + dataBonita(pl.inicio) + " até " + dataBonita(pl.fim) +
+            (pl.referencia ? " · " + pl.referencia : "") + "</span></td>" +
+            "<td><span class='detalhe'>" + situacao + "</span></td>" +
+            '<td class="valor">' + formatarMT(pl.valor) + "</td></tr>";
         });
         html += "</table>";
       }
       caixa.innerHTML = html;
     }
 
-    function desenharDetalheConsultas(caixa, chave) {
-      const lista = dados.consultas
-        .filter(FILTROS_CONSULTAS[chave])
+    // v7: tabela de consultas em que cada linha abre a ficha do paciente
+    function desenharTabelaConsultas(caixa, titulo, lista) {
+      lista = lista.slice()
         .sort((a, b) => (b.data + String(b.hora).padStart(2, "0")).localeCompare(a.data + String(a.hora).padStart(2, "0")));
-
-      let html = "<h3>" + TITULOS_CONSULTAS[chave] + " (" + lista.length + ")</h3>";
+      let html = "<h3>" + titulo + " (" + lista.length + ")</h3>";
       if (!lista.length) {
         caixa.innerHTML = html + "<p>Não há registos.</p>";
         return;
@@ -2110,9 +2823,10 @@
       html += "<table><tr><th>Data</th><th>Paciente</th><th>Consulta</th></tr>";
       lista.forEach(c => {
         const p = dados.pacientes.find(x => x.id === c.pacienteId);
-        html += "<tr><td>" + c.data.slice(8, 10) + "/" + c.data.slice(5, 7) + "/" + c.data.slice(2, 4) +
+        html += '<tr class="linha-ficha" data-ficha="' + p.id + '"><td>' + c.data.slice(8, 10) + "/" + c.data.slice(5, 7) + "/" + c.data.slice(2, 4) +
           "<br><span class='detalhe'>" + horaBonita(c.hora) + "</span></td>" +
-          "<td>" + escapar(p.nome + " " + p.apelido) + "<br><span class='detalhe'>" + telefoneBonito(p.telefone) + "</span></td>" +
+          "<td><span class='link-ficha'>" + escapar(p.nome + " " + p.apelido) + "</span><br><span class='detalhe'>" +
+          (p.processo ? escapar(p.processo) + " · " : "") + telefoneBonito(p.telefone) + "</span></td>" +
           "<td>" + c.tipo + "<br>" +
           '<span class="etiqueta ' + c.estado + '">' + NOMES_ESTADO[c.estado] + "</span>" +
           (c.reagendamentos ? ' <span class="etiqueta cancelada">' + c.reagendamentos + "x</span>" : "") +
@@ -2121,30 +2835,36 @@
       caixa.innerHTML = html + "</table>";
     }
 
-    function desenharDetalhePagamentos(caixa, chave) {
-      const lista = chave === "pendentes"
-        ? dados.planos.filter(planoPendente).sort((a, b) => b.inicio.localeCompare(a.inicio))
-        : dados.planos.filter(planoPago).filter(FILTROS_PAGAMENTOS[chave])
-            .sort((a, b) => b.dataPagamento.localeCompare(a.dataPagamento));
+    function desenharDetalheConsultas(caixa, chave) {
+      // v7: respeita o filtro de tipo de consulta
+      const tipo = document.getElementById("filtroTipoRelatorio").value;
+      desenharTabelaConsultas(caixa, TITULOS_CONSULTAS[chave] + (tipo ? " – " + tipo : ""),
+        consultasDoRelatorio().filter(FILTROS_CONSULTAS[chave]));
+    }
 
+    function desenharDetalhePagamentos(caixa, chave) {
+      if (chave !== "pendentes") {
+        // v7: consultas e planos pagos no período
+        desenharListaPagamentos(caixa, TITULOS_PAGAMENTOS[chave], receitas().filter(FILTROS_PAGAMENTOS[chave]));
+        return;
+      }
+      const lista = dados.planos.filter(planoPendente).sort((a, b) => b.inicio.localeCompare(a.inicio));
       const total = lista.reduce((t, p) => t + p.valor, 0);
       let html = "<h3>" + TITULOS_PAGAMENTOS[chave] + " (" + lista.length + ")</h3>";
       if (!lista.length) {
         caixa.innerHTML = html + "<p>Não há registos.</p>";
         return;
       }
-      html += '<table><tr><th>Data</th><th>Paciente</th><th class="valor">Valor</th></tr>';
+      html += '<table><tr><th>Início</th><th>Paciente</th><th class="valor">Valor</th></tr>';
       lista.forEach(pl => {
-        const data = chave === "pendentes" ? pl.inicio : pl.dataPagamento;
-        html += "<tr><td>" + data.slice(8, 10) + "/" + data.slice(5, 7) + "/" + data.slice(2, 4) + "</td>" +
-          "<td>" + escapar(nomePaciente(pl.pacienteId)) + "<br><span class='detalhe'>" + pl.periodo +
+        const data = pl.inicio;
+        html += '<tr class="linha-ficha" data-ficha="' + pl.pacienteId + '"><td>' + data.slice(8, 10) + "/" + data.slice(5, 7) + "/" + data.slice(2, 4) + "</td>" +
+          "<td>" + escapar(nomePaciente(pl.pacienteId)) + "<br><span class='detalhe'>Plano " + pl.periodo.toLowerCase() +
           " · " + (pl.metodo || "Forma não indicada") + (pl.referencia ? " · " + pl.referencia : "") + "</span></td>" +
           '<td class="valor">' + formatarMT(pl.valor) + "</td></tr>";
       });
       html += '<tr class="total-extrato"><td colspan="2">Total</td><td class="valor">' + formatarMT(total) + "</td></tr></table>";
-      if (chave === "pendentes") {
-        html += '<p class="detalhe">Para enviar instruções ou registar o pagamento, vá a "Acompanhamento".</p>';
-      }
+      html += '<p class="detalhe">Para enviar instruções ou registar o pagamento, vá a "Acompanhamento".</p>';
       caixa.innerHTML = html;
     }
 
@@ -2173,25 +2893,40 @@
           mensagem: "", reagendamentos: 0, criadaEm: hoje
         }, extra || {}));
       };
+      // v7: datas passadas sempre em dias úteis
+      const diaUtilAtras = n => { let d = somarDias(hoje, -n); while (!eDiaUtil(d)) d = somarDias(d, -1); return d; };
+      const paga = (metodo, codigo, data) => ({ valor: PRECO_CONSULTA, metodo, codigoTransacao: codigo || "", dataPagamento: data });
       const dias = proximosDiasUteis(3);
-      criar(ps[0], "Perda de Peso", somarDias(hoje, -10), 9, "realizada");
-      criar(ps[1], "Rotina", somarDias(hoje, -8), 10, "ausente");
-      criar(ps[2], "Consulta Geral", somarDias(hoje, -5), 11, "cancelada");
-      criar(ps[3], "Melhorar a alimentação", dias[1], 14, "agendada",
-        { mensagem: "Sou vegetariano.", reagendamentos: 1 });
+      const dAna = diaUtilAtras(10), dCarlos = diaUtilAtras(40), dFatima = diaUtilAtras(7), dJoao = diaUtilAtras(2);
+
+      // Consultas realizadas: todas com a consulta paga e o acompanhamento indicado
+      criar(ps[0], "Perda de Peso", dAna, 9, "realizada", { pagamento: paga("M-Pesa", "8QW2LM4T0B", dAna), acompanhamento: "sim" });
+      criar(ps[1], "Rotina", dCarlos, 10, "realizada", { pagamento: paga("Transferência bancária", "TRF884500", dCarlos), acompanhamento: "sim" });
+      criar(ps[2], "Melhorar a alimentação", dFatima, 11, "realizada", { pagamento: paga("Numerário", "", dFatima), acompanhamento: "sim" });
+      criar(ps[3], "Perda de Peso", dJoao, 14, "realizada", { pagamento: paga("M-Pesa", "5ZP9KA2C7D", dJoao), acompanhamento: "sim" });
+      criar(ps[1], "Consulta Geral", diaUtilAtras(5), 13, "realizada", { pagamento: paga("Numerário", "", diaUtilAtras(5)), acompanhamento: "nao" });
+      // Outros estados
+      criar(ps[1], "Rotina", diaUtilAtras(8), 10, "ausente");
+      criar(ps[2], "Consulta Geral", diaUtilAtras(4), 11, "cancelada");
+      criar(ps[3], "Melhorar a alimentação", dias[1], 14, "agendada", { mensagem: "Sou vegetariano.", reagendamentos: 1 });
       criar(ps[0], "Rotina", dias[2], 15, "agendada");
 
-      const plano = (p, periodo, valor, inicio, dias, pago, metodo, codigo) => ({
-        id: novoId(), pacienteId: p.id, periodo, valor, inicio, fim: somarDias(inicio, dias),
-        pago, dataPagamento: pago ? inicio : null, metodo, referencia: gerarReferencia(),
-        codigoTransacao: codigo || "", anulado: false, alertaEnviado: false
-      });
-      dados.planos.push(
-        plano(ps[0], "Mensal", 7000, somarDias(hoje, -10), 30, true, "M-Pesa", "9XK3TE7Q1A"),
-        plano(ps[2], "Semanal", 3500, somarDias(hoje, -7), 7, true, "Numerário"),
-        plano(ps[1], "Semestral", 25000, somarDias(hoje, -40), 180, true, "Transferência bancária", "TRF884512"),
-        plano(ps[3], "Trimestral", 14000, somarDias(hoje, -2), 90, false, "M-Pesa")   // pagamento pendente
-      );
+      // v7.2: quem já teve consulta realizada tem número de processo
+      ps.forEach(p => { if (!p.processo) p.processo = proximoNumeroProcesso(); });
+
+      // Planos: cada um ligado à consulta realizada desse paciente
+      const consultaDe = (p, data) => dados.consultas.find(c => c.pacienteId === p.id && c.data === data && c.estado === "realizada");
+      const plano = (p, data, periodo, pago, metodo, codigo) => {
+        const c = consultaDe(p, data);
+        if (!c || planoDaConsulta(c)) return;
+        const novo = criarPlano({ consulta: c, periodo, inicio: data, pago, metodo, codigo });
+        if (pago) novo.dataPagamento = data;
+        dados.planos.push(novo);
+      };
+      plano(ps[0], dAna, "Mensal", true, "M-Pesa", "9XK3TE7Q1A");
+      plano(ps[1], dCarlos, "Semestral", true, "Transferência bancária", "TRF884512");
+      plano(ps[2], dFatima, "Semanal", true, "Numerário");
+      plano(ps[3], dJoao, "Trimestral", false, "M-Pesa");      // pagamento pendente
       guardarDados();
       desenharDashboard();
       alertaSimples("Dados de exemplo carregados (inventados).");
@@ -2228,7 +2963,7 @@
       { palavras: ["horario", "hora", "aberto", "funciona"],
         resposta: "Atendemos de segunda a sexta, das 8h às 16h, incluindo a hora de almoço. Cada consulta dura 1 hora." },
       { palavras: ["preco", "custa", "valor", "plano", "pagar"],
-        resposta: "Planos alimentares: Semanal 3.500 MT, Mensal 7.000 MT, Trimestral 14.000 MT, Semestral 25.000 MT." },
+        resposta: "Consulta: 2.500 MT (paga no dia). Planos alimentares: Semanal 3.500 MT, Mensal 7.000 MT, Trimestral 14.000 MT, Semestral 25.000 MT." },
       { palavras: ["marcar", "agendar", "consulta", "marcacao"],
         resposta: "Pode marcar no menu \"Agendar consulta\": escolha o tipo, a data e a hora livre, e preencha os seus dados." },
       { palavras: ["alterar", "mudar", "editar", "cancelar", "desmarcar"],
@@ -2294,6 +3029,20 @@
        ===================================================================== */
     carregarDados();
     iniciarMarcacao(null, "paciente");
+
+    // v7.1: se veio da página de apresentação com um tipo escolhido
+    // (ex.: yorica.html?tipo=Perda%20de%20Peso), esse tipo fica já marcado
+    // e a página avança logo para a escolha da data e da hora.
+    try {
+      const tipoPedido = new URLSearchParams(window.location.search).get("tipo");
+      if (tipoPedido && TIPOS_CONSULTA.some(t => t.nome === tipoPedido)) {
+        marcacao.tipo = tipoPedido;
+        desenharTipos();
+        rolarPara("cartaoData");
+      }
+    } catch (e) {
+      console.log("Não foi possível ler o tipo de consulta do endereço.");
+    }
   </script>
 </body>
 </html>
