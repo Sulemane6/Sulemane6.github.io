@@ -7,7 +7,17 @@
 
   <!--
     =====================================================================
-    PROTÓTIPO – VERSÃO 7.4
+    PROTÓTIPO – VERSÃO 7.8
+    v7.8: "Sugerir cardápio" no editor do plano (base de refeições equilibradas com alimentos
+    locais; preferências: vegetariano, sem lactose, controlo da glicemia, económico); a sugestão
+    fica "por rever" e não pode ser enviada antes de a Dra. a rever.
+    v7.7: objetivo de peso do paciente (com prazo opcional), barra de progresso,
+    linha "Objetivo" no gráfico do peso e % do objetivo no Painel.
+    v7.6: evolução do paciente (peso, IMC, perímetro abdominal, glicemia, tensão) com gráfico;
+    na "A minha área": registo do peso e diário com fotografias (pratos, antes e depois);
+    novo Painel (dashboard) do consultório com números e gráficos.
+    v7.5: aviso + mensagem obrigatória ao marcar como enviado um plano não escrito; menu do
+    consultório todo visível; novo cartão da agenda; sugestões de alimentos no editor do plano.
     v7.4: plano alimentar escrito no sistema com o layout do consultório (imprimir/PDF);
     MODO DEMONSTRAÇÃO (simulação da Fase 2): login do paciente e "A minha área" com o plano
     e marca de água, código por SMS simulado, caixa de saída automática e pagamento simulado.
@@ -102,6 +112,8 @@
       position: static;
       background-color: transparent;
       padding: 0 0 12px;
+      flex-wrap: wrap;          /* v7.5: os botões passam para a linha seguinte, ficam todos visíveis */
+      overflow: visible;
     }
 
     nav button {
@@ -331,6 +343,74 @@
       cursor: pointer;
       width: 100%;
     }
+
+    /* ---------- v7.6: GRÁFICOS, EVOLUÇÃO, DIÁRIO E PAINEL ---------- */
+    .grafico { position: relative; margin: 8px 0; }
+    .grafico svg { width: 100%; height: auto; display: block; touch-action: pan-y; }
+    .grafico .eixo { font-size: 10px; fill: #78716c; }
+    .grafico .rotulo-fim { font-size: 11px; font-weight: bold; fill: var(--castanho); }
+    .dica-grafico {
+      position: absolute; z-index: 5; pointer-events: none; min-width: 110px;
+      background-color: var(--branco); border: 1px solid var(--areia); border-radius: 8px;
+      padding: 6px 8px; font-size: 0.8rem; box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    .dica-grafico strong { display: block; font-size: 0.95rem; }
+    .tabela-grafico summary { cursor: pointer; color: var(--terracota); font-size: 0.85rem; }
+    .barras-h .barra-linha { display: grid; grid-template-columns: 9.5em 1fr auto; align-items: center; gap: 8px; margin: 6px 0; font-size: 0.85rem; }
+    .barras-h .barra-pista { height: 14px; }
+    .barras-h .barra { display: block; height: 14px; border-radius: 0 4px 4px 0; background-color: #c2410c; min-width: 2px; }
+    .barras-h .barra-valor { font-weight: bold; min-width: 1.5em; text-align: right; }
+    .grelha-medicoes { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+    .resumo-evolucao .indicador strong { font-size: 1.1rem; }
+    .tabela-medicoes { font-size: 0.8rem; margin-top: 8px; }
+    .grelha-fotos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+    @media (min-width: 600px) { .grelha-fotos { grid-template-columns: repeat(5, 1fr); } }
+    .miniatura { padding: 0; border: none; background: none; cursor: pointer; text-align: left; }
+    .miniatura img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; display: block; }
+    .miniatura span { font-size: 0.7rem; color: var(--cinza); }
+    .foto-grande { width: 100%; max-height: 60vh; object-fit: contain; border-radius: 10px; margin: 8px 0; }
+    .antes-depois { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .antes-depois figure { margin: 0; }
+    .antes-depois img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 10px; }
+    .antes-depois figcaption { font-size: 0.8rem; text-align: center; font-weight: bold; }
+    .painel-numeros .indicador:disabled { cursor: default; opacity: 1; }
+    .painel-numeros .indicador strong { font-size: 1.25rem; }
+    .linha-progresso { display: flex; justify-content: space-between; align-items: center; }
+    .perdeu { color: var(--verde); font-weight: bold; }
+    .ganhou { color: var(--vermelho); font-weight: bold; }
+    h4 { margin: 16px 0 4px; color: var(--terracota); }
+
+    /* ---------- v7.7: OBJETIVO DE PESO ---------- */
+    .objetivo { background-color: var(--creme); border-radius: 12px; padding: 10px 12px; margin: 10px 0; }
+    .objetivo-topo { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .objetivo-pista { height: 12px; border-radius: 999px; background-color: #f5e6d8; margin: 8px 0 4px; overflow: hidden; }
+    .objetivo-barra { height: 100%; border-radius: 999px; background-color: var(--verde); min-width: 4px; }
+    .linha-progresso span { text-align: right; }
+
+    /* ---------- v7.5: CARTÃO DA AGENDA E SUGESTÕES DE ALIMENTOS ---------- */
+    .agenda-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .agenda-nome { font-size: 1.05rem; }
+    .agenda-data { text-align: right; font-weight: bold; font-size: 0.9rem; white-space: nowrap; }
+    .agenda-etiquetas { margin: 4px 0; }
+    .agenda-acoes { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .agenda-acoes .esq, .agenda-acoes .dir { display: flex; gap: 6px; flex-wrap: wrap; }
+    .agenda-acoes .dir { margin-left: auto; justify-content: flex-end; }
+    .agenda-acoes .botao { margin-top: 0; }
+
+    .sugestoes { margin: 4px 0 8px; }
+    .chip {
+      display: inline-block;
+      margin: 4px 4px 0 0;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--laranja);
+      background-color: var(--branco);
+      color: var(--terracota);
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .chip:hover { background-color: var(--areia); }
+    .opcao-marca { display: block; font-weight: normal; margin: 8px 0; }   /* v7.8 */
 
     /* ---------- v7.4: MODO DEMONSTRAÇÃO ---------- */
     #faixaDemo {
@@ -817,7 +897,8 @@
         <!-- v7.4: liga/desliga as simulações da Fase 2 -->
         <button class="botao secundario largo" id="botaoModoDemo" style="margin-top:0">🎭 Modo demonstração</button>
         <nav id="menuConsultorio">
-          <button data-sub="subAgenda" class="ativo">Consultas agendadas</button>
+          <button data-sub="subPainel" class="ativo">Painel 📊</button>
+          <button data-sub="subAgenda">Consultas agendadas</button>
           <button data-sub="subMensagens">Mensagens de hoje</button>
           <button data-sub="subAcompanhamento">Acompanhamento</button>
           <button data-sub="subDashboard">Relatório</button>
@@ -826,7 +907,14 @@
         </nav>
 
         <!-- Sub-vista: agenda -->
-        <div id="subAgenda" class="sub">
+        <!-- v7.6: painel (dashboard) do consultório -->
+        <div id="subPainel" class="sub">
+          <h2>Painel</h2>
+          <p class="detalhe">Resumo do consultório. Toque num número para ver os registos.</p>
+          <div id="conteudoPainel"></div>
+        </div>
+
+        <div id="subAgenda" class="sub" style="display:none">
           <h2>Consultas</h2>
           <!-- Filtros e pesquisa (v2) -->
           <div class="cartao">
@@ -1144,11 +1232,14 @@
       }
     }
 
+    // v7.6: devolve true se guardou; false se o navegador não deixou (ex.: espaço cheio com fotografias)
     function guardarDados() {
       try {
         localStorage.setItem(CHAVE, JSON.stringify(dados));
+        return true;
       } catch (e) {
         console.log("Não foi possível guardar os dados.");
+        return false;
       }
     }
 
@@ -1860,7 +1951,7 @@
       if (document.getElementById("campoPin").value === PIN_CONSULTORIO) {
         document.getElementById("entradaConsultorio").style.display = "none";
         document.getElementById("areaConsultorio").style.display = "block";
-        mostrarSub("subAgenda");
+        mostrarSub("subPainel");                          // v7.6: entra no painel
       } else {
         document.getElementById("erroPin").textContent = "PIN incorreto.";
       }
@@ -1881,6 +1972,7 @@
       if (id === "subAcompanhamento") desenharAcompanhamento();
       if (id === "subDashboard") desenharDashboard();
       if (id === "subCaixaSaida") desenharCaixaSaida();   // v7.4
+      if (id === "subPainel") desenharPainel();            // v7.6
     }
 
     document.querySelectorAll("#menuConsultorio button[data-sub]").forEach(b => {
@@ -1955,15 +2047,19 @@
         const p = dados.pacientes.find(x => x.id === c.pacienteId);
         const div = document.createElement("div");
         div.className = "linha";
+        // v7.5: nome em cima à esquerda; data e hora no canto superior direito
         div.innerHTML =
-          "<strong>" + dataBonita(c.data) + " – " + horaBonita(c.hora) + "</strong> " +
-          '<span class="etiqueta ' + c.estado + '">' + NOMES_ESTADO[c.estado] + "</span> " +
-          (c.estado === "agendada" && c.confirmada ? '<span class="etiqueta confirmada">Confirmou</span>' : "") +
-          (c.reagendamentos ? ' <span class="etiqueta cancelada">Reagendada ' + c.reagendamentos + "x</span>" : "") +
-          // v7: o nome abre a ficha do paciente com todo o histórico
-          "<br>" + linkFicha(p) + " (" + idade(p.nascimento) + " anos)" +
-          '<br><span class="detalhe">' + c.tipo + " · " + telefoneBonito(p.telefone) +
-          " · Nasc. " + p.nascimento.split("-").reverse().join("/") + "</span><br>";
+          '<div class="agenda-topo">' +
+            '<div class="agenda-nome">' + linkFicha(p) + ' <span class="detalhe">(' + idade(p.nascimento) + " anos)</span></div>" +
+            '<div class="agenda-data">' + dataBonita(c.data) + "<br>" + horaBonita(c.hora) + "</div>" +
+          "</div>" +
+          '<div class="agenda-etiquetas">' +
+            '<span class="etiqueta ' + c.estado + '">' + NOMES_ESTADO[c.estado] + "</span> " +
+            (c.estado === "agendada" && c.confirmada ? '<span class="etiqueta confirmada">Confirmou</span>' : "") +
+            (c.reagendamentos ? ' <span class="etiqueta cancelada">Reagendada ' + c.reagendamentos + "x</span>" : "") +
+          "</div>" +
+          '<div class="detalhe">Tipo de consulta: <strong>' + c.tipo + "</strong> · " + telefoneBonito(p.telefone) +
+          " · Nasc. " + p.nascimento.split("-").reverse().join("/") + "</div>";
 
         // v2: mensagem deixada pelo paciente (textContent = texto seguro)
         if (c.mensagem) {
@@ -1975,20 +2071,19 @@
 
         // Ações só para consultas ainda agendadas
         if (c.estado === "agendada") {
-          // v7: "Realizada" abre a janela do pagamento da consulta e do acompanhamento
-          div.appendChild(criarBotao("Realizada", "botao pequeno verde", () => abrirJanelaRealizada(c)));
-          div.appendChild(document.createTextNode(" "));
-          div.appendChild(criarBotao("Faltou", "botao pequeno vermelho", () => mudarEstado(c, "ausente")));
-          div.appendChild(document.createTextNode(" "));
-          div.appendChild(criarBotao("Cancelar", "botao pequeno secundario", () => mudarEstado(c, "cancelada")));
+          // v7.5: ações positivas à esquerda; "Faltou" e "Cancelar" no canto inferior direito
+          const esquerda = [criarBotao("Realizada", "botao pequeno verde", () => abrirJanelaRealizada(c))];
           if (!c.confirmada) {
-            div.appendChild(document.createTextNode(" "));
-            div.appendChild(criarBotao("Paciente confirmou", "botao pequeno secundario", () => {
+            esquerda.push(criarBotao("Paciente confirmou", "botao pequeno secundario", () => {
               c.confirmada = true;
               guardarDados();
               desenharAgenda();
             }));
           }
+          div.appendChild(linhaAcoes(esquerda, [
+            criarBotao("Faltou", "botao pequeno vermelho", () => mudarEstado(c, "ausente")),
+            criarBotao("Cancelar", "botao pequeno secundario", () => mudarEstado(c, "cancelada"))
+          ]));
         }
 
         // v7/v7.3: depois da consulta realizada mostra o pagamento e a situação
@@ -2026,17 +2121,29 @@
               () => abrirFichaPaciente(c.pacienteId)));
           } else if (situacao === "exames") {
             // v7.3: resultados chegaram -> plano; ou marcar consulta de resultados; ou encerrar
-            div.appendChild(criarBotao("Registar plano", "botao pequeno", irParaPlano));
-            div.appendChild(document.createTextNode(" "));
-            div.appendChild(criarBotao("Marcar consulta de resultados", "botao pequeno secundario", () => abrirJanelaResultados(c)));
-            div.appendChild(document.createTextNode(" "));
-            div.appendChild(criarBotao("Encerrar", "botao pequeno vermelho", () => abrirJanelaEncerrar(c)));
+            div.appendChild(linhaAcoes([
+              criarBotao("Registar plano", "botao pequeno", irParaPlano),
+              criarBotao("Marcar consulta de resultados", "botao pequeno secundario", () => abrirJanelaResultados(c))
+            ], [criarBotao("Encerrar", "botao pequeno vermelho", () => abrirJanelaEncerrar(c))]));
           } else if (situacao === "sem_acompanhamento" || situacao === "por_registar") {
             div.appendChild(criarBotao("Registar plano alimentar", "botao pequeno", irParaPlano));
           }
         }
         caixa.appendChild(div);
       });
+    }
+
+    // v7.5: linha de botões com um grupo à esquerda e outro encostado à direita
+    function linhaAcoes(esquerda, direita) {
+      const linha = document.createElement("div");
+      linha.className = "agenda-acoes";
+      [["esq", esquerda], ["dir", direita]].forEach(([classe, botoes]) => {
+        const grupo = document.createElement("div");
+        grupo.className = classe;
+        botoes.forEach(b => grupo.appendChild(b));
+        linha.appendChild(grupo);
+      });
+      return linha;
     }
 
     function mudarEstado(consulta, estado) {
@@ -2281,6 +2388,13 @@
       const obs = caixaObservacoes("3. Observações (opcional)");
       corpo.appendChild(obs.bloco);
 
+      // v7.6: 4) medições para a evolução do paciente (opcional)
+      const medicoes = camposMedicoes(p, false);
+      const erroMedicoes = document.createElement("p");
+      erroMedicoes.className = "erro";
+      medicoes.bloco.appendChild(erroMedicoes);
+      corpo.appendChild(medicoes.bloco);
+
       abrirModal("Consulta realizada", corpo, [
         { texto: "Cancelar", classe: "secundario" },
         { texto: "Concluir", classe: "verde", acao: () => {
@@ -2297,6 +2411,8 @@
           if (temPlano === null) { erro.textContent = "Indique se a consulta tem acompanhamento."; return false; }
           if (temPlano && plano.erroDe()) { erro.textContent = plano.erroDe(); return false; }
           if (!temPlano && aguardaExames === null) { erro.textContent = "Indique se aguarda resultados de exames."; return false; }
+          erroMedicoes.textContent = medicoes.erro();                       // v7.6
+          if (erroMedicoes.textContent) { medicoes.bloco.scrollIntoView({ behavior: "smooth", block: "nearest" }); return false; }
 
           p.processo = numeroProcesso;                    // v7.2
           c.estado = "realizada";
@@ -2309,6 +2425,7 @@
           c.acompanhamento = temPlano ? "sim" : "nao";
           c.posConsulta = temPlano ? "plano" : aguardaExames ? "exames" : "sem_acompanhamento";
           juntarObservacao(c, obs.area.value);
+          medicoes.gravar(c.id, c.data);                                      // v7.6
           if (temPlano) plano.gravar(c);
           guardarDados();
           desenharAgenda();
@@ -2535,8 +2652,11 @@
         div.appendChild(document.createTextNode(" "));
 
         div.appendChild(criarBotao("Marcar como enviada", "botao pequeno secundario", () => {
-          if (m.planoEnvio) marcarPlanoEnviado(m.planoEnvio);        // v7.3
-          else if (m.plano) m.plano.alertaEnviado = true;
+          if (m.planoEnvio) {                                          // v7.3 / v7.5
+            confirmarEnvioPlano(m.planoEnvio, desenharMensagens);
+            return;
+          }
+          if (m.plano) m.plano.alertaEnviado = true;
           else m.consulta.lembretes[m.chave] = true;
           guardarDados();
           desenharMensagens();
@@ -2764,6 +2884,48 @@
       guardarDados();
     }
 
+    // v7.5: só marca como enviado sem aviso se o plano estiver escrito no sistema.
+    // Se não estiver, pede uma mensagem (obrigatória) a explicar como foi enviado.
+    function confirmarEnvioPlano(pl, depois) {
+      // v7.8: não deixa enviar uma sugestão automática sem a Dra. a rever
+      if (temConteudo(pl) && pl.conteudo.sugestaoAutomatica) {
+        abrirModal("Cardápio por rever",
+          "<p class='aviso'>✨ Este cardápio foi sugerido automaticamente e ainda não foi revisto.</p>" +
+          "<p>Abra o plano, ajuste o que for preciso e toque em <strong>\"Revi o cardápio\"</strong> antes de o enviar.</p>",
+          [{ texto: "Fechar", classe: "secundario" }, { texto: "✍️ Rever agora", acao: () => { setTimeout(() => abrirEditorPlano(pl), 50); } }]);
+        return;
+      }
+      if (temConteudo(pl)) {
+        marcarPlanoEnviado(pl);
+        if (depois) depois();
+        return;
+      }
+      const corpo = document.createElement("div");
+      corpo.innerHTML = "<p class='aviso'>⚠️ <strong>O sistema não tem registo deste plano.</strong><br>" +
+        "O plano ainda não foi escrito aqui, por isso o paciente não o poderá consultar na sua área.</p>" +
+        "<p>Para o marcar como enviado na mesma, escreva uma mensagem a explicar (por exemplo, como e quando foi entregue).</p>";
+      const mensagem = document.createElement("textarea");
+      mensagem.rows = 3;
+      mensagem.placeholder = "Ex.: plano entregue em papel na consulta de 15/12.";
+      corpo.appendChild(campo("Mensagem (obrigatória)", mensagem));
+      const erro = document.createElement("p");
+      erro.className = "erro";
+      corpo.appendChild(erro);
+      abrirModal("Plano por escrever", corpo, [
+        { texto: "Cancelar", classe: "secundario" },
+        { texto: "✍️ Escrever o plano", acao: () => { setTimeout(() => abrirEditorPlano(pl), 50); } },
+        { texto: "Marcar como enviado", classe: "verde", acao: () => {
+          if (mensagem.value.trim().length < 5) {
+            erro.textContent = "Escreva a mensagem antes de marcar como enviado.";
+            return false;
+          }
+          pl.notaEnvio = mensagem.value.trim();
+          marcarPlanoEnviado(pl);
+          if (depois) depois();
+        } }
+      ]);
+    }
+
     function desenharListaPlanos() {
       const caixa = document.getElementById("listaPlanos");
       const filtro = document.getElementById("filtroEstadoPlano").value;
@@ -2796,6 +2958,7 @@
           // v7.3: datas do envio
           (envio === "por_enviar" ? "<br>Envio previsto: " + (pl.envioPrevisto ? dataBonita(pl.envioPrevisto) : "por definir") : "") +
           (envio === "enviado" ? "<br>Enviado em " + dataBonita(pl.dataEnvio) : "") +
+          (envio === "enviado" && pl.notaEnvio ? "<br>📝 " + escapar(pl.notaEnvio) : "") +
           "</span><br>";
 
         // v7.4: escrever ou ver o plano (layout do consultório)
@@ -2803,6 +2966,10 @@
           if (!temConteudo(pl)) {
             const tag = document.createElement("div");
             tag.innerHTML = '<span class="etiqueta pendente">Plano por escrever</span>';
+            div.appendChild(tag);
+          } else if (pl.conteudo.sugestaoAutomatica) {
+            const tag = document.createElement("div");
+            tag.innerHTML = '<span class="etiqueta pendente">✨ Sugestão por rever</span>';      // v7.8
             div.appendChild(tag);
           }
           div.appendChild(criarBotao(temConteudo(pl) ? "✍️ Editar plano" : "✍️ Escrever plano", "botao pequeno", () => abrirEditorPlano(pl)));
@@ -2826,9 +2993,10 @@
           div.appendChild(link);
           div.appendChild(document.createTextNode(" "));
           div.appendChild(criarBotao("Marcar como enviado", "botao pequeno", () => {
-            marcarPlanoEnviado(pl);
-            desenharListaPlanos();
-            alertaSimples("Plano marcado como enviado.");
+            confirmarEnvioPlano(pl, () => {          // v7.5: avisa se o plano ainda não foi escrito
+              desenharListaPlanos();
+              alertaSimples("Plano marcado como enviado.");
+            });
           }));
           const novaData = document.createElement("input");
           novaData.type = "date";
@@ -3277,7 +3445,10 @@
         "<p class='detalhe'>" + telefoneBonito(p.telefone) + " · " + idade(p.nascimento) + " anos · Nasc. " +
         p.nascimento.split("-").reverse().join("/") + "</p>" +
         "<p><strong>Total pago:</strong> " + formatarMT(pago) +
-        (porPagar ? ' · <span class="etiqueta pendente">Por pagar: ' + formatarMT(porPagar) + "</span>" : "") + "</p>";
+        (porPagar ? ' · <span class="etiqueta pendente">Por pagar: ' + formatarMT(porPagar) + "</span>" : "") + "</p>" +
+        // v7.6: lugares para a evolução e para o diário (preenchidos a seguir)
+        "<h4>📈 Evolução</h4><div class='ficha-evolucao'></div>" +
+        "<h4>📷 Diário partilhado pelo paciente</h4><div class='ficha-diario'></div>";
 
       html += "<p><strong>Consultas (" + consultas.length + ")</strong></p>";
       if (consultas.length) {
@@ -3322,6 +3493,19 @@
         html += "</table>";
       }
       caixa.innerHTML = html;
+
+      // v7.6: evolução (gráfico + tabela) e botão para registar medições
+      const zonaEvolucao = caixa.querySelector(".ficha-evolucao");
+      zonaEvolucao.appendChild(blocoEvolucao(p, false));
+      zonaEvolucao.appendChild(criarBotao("+ Registar medição", "botao pequeno", () => abrirRegistoMedicao(p.id)));
+      zonaEvolucao.appendChild(document.createTextNode(" "));
+      zonaEvolucao.appendChild(criarBotao(p.objetivo ? "🎯 Alterar objetivo" : "🎯 Definir objetivo", "botao pequeno secundario",
+        () => abrirObjetivo(p.id)));                    // v7.7
+      // v7.6: fotografias que o paciente partilhou (as privadas não aparecem)
+      const partilhadas = fotosDe(p.id, true);
+      const zonaDiario = caixa.querySelector(".ficha-diario");
+      if (partilhadas.length) zonaDiario.appendChild(grelhaFotos(partilhadas, false));
+      else zonaDiario.innerHTML = "<p class='detalhe'>O paciente ainda não partilhou fotografias.</p>";
     }
 
     // v7.3: planos de um estado de envio; cada linha abre a ficha do paciente
@@ -3470,6 +3654,22 @@
       enviarPlano(ps[1], dCarlos, somarDias(dCarlos, 1), true); // enviado
       enviarPlano(ps[2], dFatima, somarDias(hoje, -1), false);  // por enviar, atrasado
       dados.consultas.forEach(c => { if (c.estado === "realizada" && planoDaConsulta(c)) c.posConsulta = "plano"; });
+
+      // v7.6: medições inventadas para mostrar a evolução
+      const medir = (p, linhas) => {
+        if ((p.medicoes || []).length) return;
+        p.medicoes = linhas.map(([diasAtras, peso, altura, cintura, glicemia, origem]) => ({
+          id: novoId(), data: somarDias(hoje, -diasAtras), origem: origem || "consultorio", consultaId: null,
+          peso, altura, cintura, glicemia, sistolica: origem ? null : 130, diastolica: origem ? null : 85
+        }));
+      };
+      medir(ps[0], [[70, 92.4, 165, 104, 118], [56, 90.1, null, 101, null, "paciente"], [42, 88.6, 165, 99, 112], [28, 87.0, null, null, null, "paciente"], [10, 85.3, 165, 95, 104], [3, 84.7, null, null, null, "paciente"]]);
+      medir(ps[1], [[60, 101.2, 178, 112, 135], [40, 99.0, 178, 110, 126], [5, 97.4, 178, 107, 121]]);
+      medir(ps[2], [[35, 76.5, 158, 92, 99], [7, 75.1, 158, 90, 97]]);
+      medir(ps[3], [[2, 88.0, 172, 98, 101]]);
+      // v7.7: objetivos de peso
+      if (!ps[0].objetivo) ps[0].objetivo = { peso: 75, prazo: somarDias(hoje, 120), definidoEm: somarDias(hoje, -70) };
+      if (!ps[1].objetivo) ps[1].objetivo = { peso: 90, prazo: null, definidoEm: somarDias(hoje, -60) };
       guardarDados();
       desenharDashboard();
       alertaSimples("Dados de exemplo carregados (inventados).");
@@ -3593,6 +3793,253 @@
       ["Panquecas low carb (farinha de amêndoas e ovos)", "1 maçã", "Frango grelhado com legumes refogados (brócolos, couve-flor e cenoura)", "Fatia de ananás", "Salada de camarão com folhas verdes, tomate, abacate e azeitonas + azeite", ""]
     ];
 
+    // v7.5: lista de alimentos para as sugestões do editor do plano
+    const ALIMENTOS = [
+      // Frutas
+      "Maçã", "Manga", "Maracujá", "Melancia", "Melão", "Morangos", "Mamão (papaia)", "Banana", "Banana maçã", "Laranja", "Tangerina",
+      "Limão", "Ananás", "Abacate", "Pera", "Uvas", "Goiaba", "Kiwi", "Framboesas", "Mirtilos", "Frutos vermelhos", "Coco", "Fruta do conde",
+      "Massala", "Litchi", "Toranja", "Pêssego", "Ameixa", "Tâmaras",
+      // Legumes e verduras
+      "Alface", "Rúcula", "Espinafre", "Tomate", "Pepino", "Cenoura", "Beterraba", "Brócolos", "Couve-flor", "Couve", "Couve tronchuda",
+      "Repolho", "Abóbora", "Abobrinha (curgete)", "Beringela", "Pimento", "Cebola", "Alho", "Cogumelos", "Espargos", "Feijão verde",
+      "Quiabo", "Matapa", "Folhas de abóbora (cacana)", "Folhas de mandioca", "Nhangana (folhas de feijão nhemba)", "Mboa", "Salada verde",
+      "Salada grega", "Legumes ao vapor", "Legumes salteados", "Sopa de legumes", "Milho cozido",
+      // Cereais, tubérculos e pão
+      "Arroz integral", "Arroz branco", "Xima de milho", "Xima de mapira", "Mapira", "Mexoeira", "Mandioca cozida", "Batata cozida",
+      "Batata-doce cozida", "Inhame", "Matoritori", "Massa integral", "Pão integral", "Pão de forma integral", "Tostas integrais",
+      "Aveia", "Papas de aveia", "Granola sem açúcar", "Quinoa", "Cuscuz", "Panquecas de aveia", "Panquecas low carb", "Tapioca",
+      // Proteínas
+      "Ovo cozido", "Ovos mexidos", "Omelete com 2 ovos", "Omelete de claras", "Peito de frango grelhado", "Frango grelhado",
+      "Frango cozido", "Frango assado sem pele", "Peixe grelhado", "Peixe cozido", "Carapau grelhado", "Magumba", "Tilápia grelhada",
+      "Pescada cozida", "Salmão grelhado", "Atum em água", "Sardinha", "Camarão grelhado", "Lulas grelhadas", "Caril de peixe",
+      "Caril de frango", "Bife grelhado", "Carne magra grelhada", "Carne picada magra", "Fiambre de peru", "Peru grelhado",
+      "Feijão", "Feijão nhemba", "Feijão manteiga", "Grão-de-bico", "Lentilhas", "Ervilhas", "Tofu",
+      // Laticínios
+      "Iogurte natural", "Iogurte grego", "Leite magro", "Leite de amêndoas", "Leite de soja", "Queijo branco", "Queijo fresco",
+      "Requeijão", "Kefir", "Manteiga",
+      // Gorduras, sementes e frutos secos
+      "Azeite", "Amendoim", "Pasta de amendoim", "Castanha de caju", "Amêndoas", "Nozes", "Castanhas", "Mix de castanhas",
+      "Sementes de chia", "Sementes de linhaça", "Sementes de girassol", "Sementes de abóbora", "Azeitonas",
+      // Bebidas
+      "Água", "Água com limão", "Chá verde", "Chá de camomila", "Chá de hortelã", "Chá de gengibre", "Chá de cidreira", "Chá preto sem açúcar",
+      "Café sem açúcar", "Sumo natural sem açúcar", "Água de coco", "Batido de fruta sem açúcar", "Shake de proteína"
+    ];
+
+    // Sugestões que aparecem quando o campo de uma refeição ainda está vazio
+    const SUGESTOES_REFEICAO = {
+      "Pequeno almoço": ["Omelete com 2 ovos", "Papas de aveia", "Pão integral", "Iogurte natural", "Ovo cozido", "Batata-doce cozida", "Chá verde", "Fruta da época"],
+      "Lanche da manhã": ["1 maçã", "1 banana", "10 amêndoas ou castanhas", "Iogurte natural", "1 laranja", "Amendoim", "Água de coco"],
+      "Almoço": ["Peixe grelhado", "Frango grelhado", "Arroz integral", "Xima de milho", "Matapa", "Feijão", "Salada verde", "Legumes ao vapor"],
+      "Lanche da tarde": ["1 maçã", "Iogurte grego", "Mix de castanhas", "1 rodela de ananás", "Castanha de caju", "Queijo branco"],
+      "Jantar": ["Sopa de legumes", "Peixe cozido", "Frango grelhado", "Omelete de claras", "Legumes salteados", "Salada verde"],
+      "Ceia": ["Chá de camomila", "Chá verde", "10 castanhas", "Iogurte natural", "Leite magro"]
+    };
+
+    // Liga as sugestões a um campo de refeição: a partir de 2 letras mostra os alimentos que começam assim
+    function ligarSugestoes(campoTexto, refeicao) {
+      const caixa = document.createElement("div");
+      caixa.className = "sugestoes";
+      caixa.style.display = "none";
+
+      const linhaAtual = () => {
+        const pos = campoTexto.selectionStart;
+        const inicio = campoTexto.value.lastIndexOf("\n", pos - 1) + 1;
+        let fim = campoTexto.value.indexOf("\n", pos);
+        if (fim < 0) fim = campoTexto.value.length;
+        return { inicio, fim, texto: campoTexto.value.slice(inicio, fim) };
+      };
+
+      const escolher = (alimento, aEscrever) => {
+        const v = campoTexto.value;
+        let novoValor, cursor;
+        if (aEscrever) {
+          // Substitui o que está a ser escrito nesta linha pelo alimento escolhido
+          const l = linhaAtual();
+          novoValor = v.slice(0, l.inicio) + alimento + v.slice(l.fim);
+          cursor = l.inicio + alimento.length;
+        } else {
+          // Acrescenta o alimento numa linha nova
+          const separador = v && !v.endsWith("\n") ? "\n" : "";
+          novoValor = v + separador + alimento;
+          cursor = novoValor.length;
+        }
+        campoTexto.value = novoValor;
+        campoTexto.focus();
+        campoTexto.setSelectionRange(cursor, cursor);
+        atualizar();
+      };
+
+      const atualizar = () => {
+        const l = linhaAtual();
+        const termo = simplificar(l.texto.trim());
+        let opcoes, titulo;
+        // Se a linha já tem um alimento completo da lista, volta a mostrar as sugestões da refeição
+        const completo = ALIMENTOS.concat(SUGESTOES_REFEICAO[refeicao] || []).some(a => simplificar(a) === termo);
+        const aEscrever = termo.length >= 2 && !completo;
+        if (aEscrever) {
+          opcoes = ALIMENTOS.filter(a => {
+            const s = simplificar(a);
+            return s !== termo && (s.startsWith(termo) || s.split(/[\s\-(]+/).some(palavra => palavra.startsWith(termo)));
+          }).slice(0, 10);
+          titulo = opcoes.length ? "Sugestões:" : "";
+        } else {
+          opcoes = (SUGESTOES_REFEICAO[refeicao] || []).filter(a => !campoTexto.value.includes(a)).slice(0, 8);
+          titulo = "Sugestões para " + refeicao.toLowerCase() + " (toque para juntar):";
+        }
+        caixa.innerHTML = "";
+        if (!opcoes.length) { caixa.style.display = "none"; return; }
+        const t = document.createElement("div");
+        t.className = "detalhe";
+        t.textContent = titulo;
+        caixa.appendChild(t);
+        opcoes.forEach(a => {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "chip";
+          chip.textContent = a;
+          chip.addEventListener("mousedown", e => e.preventDefault());   // não tira o foco do campo
+          chip.addEventListener("click", () => escolher(a, aEscrever));
+          caixa.appendChild(chip);
+        });
+        caixa.style.display = "block";
+      };
+
+      campoTexto.addEventListener("input", atualizar);
+      campoTexto.addEventListener("focus", atualizar);
+      campoTexto.addEventListener("click", atualizar);
+      campoTexto.addEventListener("keyup", e => { if (e.key.startsWith("Arrow")) atualizar(); });
+      campoTexto.addEventListener("blur", () => setTimeout(() => {
+        if (document.activeElement !== campoTexto) caixa.style.display = "none";
+      }, 200));
+      return caixa;
+    }
+
+    /* ---------- v7.8: sugestão automática de cardápio ----------
+       Base de refeições equilibradas (alimentação saudável em geral, com alimentos locais).
+       Etiquetas: carne, peixe, lacteo (leite e derivados), doce (fruta muito doce/açúcares
+       naturais – evitar no controlo da glicemia), local (alimentos locais e económicos).
+       É só uma SUGESTÃO: a Dra. revê e ajusta antes de enviar.                            */
+    const BASE_CARDAPIO = {
+      "Pequeno almoço": [
+        { t: "Papas de aveia com água ou leite magro\n1 colher de sementes de chia\nChá sem açúcar", e: ["lacteo"] },
+        { t: "2 ovos cozidos\n1 fatia de pão integral\nChá verde", e: [] },
+        { t: "Omelete de 2 ovos com espinafre e tomate\nChá de gengibre", e: ["local"] },
+        { t: "Batata-doce cozida (1 pequena)\n1 ovo cozido\nChá de cidreira", e: ["local"] },
+        { t: "Iogurte natural sem açúcar\n2 colheres de aveia\nMorangos ou papaia", e: ["lacteo", "doce"] },
+        { t: "Mandioca cozida (porção pequena)\nAmendoim torrado (1 punhado)\nChá sem açúcar", e: ["local"] },
+        { t: "Pão integral com pasta de amendoim (fina)\nChá verde", e: ["local"] },
+        { t: "Ovos mexidos com cebola e pimento\nMeio abacate", e: [] },
+        { t: "Papas de mapira sem açúcar\n1 banana pequena", e: ["local", "doce"] },
+        { t: "Queijo fresco\n1 fatia de pão integral\nTomate às rodelas", e: ["lacteo"] },
+        { t: "Batido de leite de soja com aveia e canela (sem açúcar)", e: [] }
+      ],
+      "Lanche da manhã": [
+        { t: "1 maçã", e: [] }, { t: "1 laranja", e: ["local"] }, { t: "10 amêndoas ou castanhas", e: [] },
+        { t: "1 punhado de amendoim torrado sem sal", e: ["local"] }, { t: "1 tangerina", e: ["local"] },
+        { t: "Iogurte natural sem açúcar", e: ["lacteo"] }, { t: "1 fatia de papaia", e: ["local", "doce"] },
+        { t: "Castanha de caju (1 punhado)", e: ["local"] }, { t: "1 pera", e: [] }, { t: "Cenoura palito", e: ["local"] }
+      ],
+      "Almoço": [
+        { t: "Peixe grelhado (carapau ou magumba)\nArroz integral (meia chávena)\nSalada de alface, tomate e pepino", e: ["peixe", "local"] },
+        { t: "Matapa com pouco coco\nXima de milho (porção pequena)\nPeixe cozido", e: ["peixe", "local"] },
+        { t: "Frango grelhado sem pele\nBatata-doce cozida\nCouve refogada", e: ["carne", "local"] },
+        { t: "Caril de feijão nhemba\nArroz integral (meia chávena)\nSalada verde", e: ["local"] },
+        { t: "Feijão manteiga estufado com legumes\nXima de mapira (porção pequena)", e: ["local"] },
+        { t: "Bife grelhado magro\nLegumes ao vapor (brócolos, cenoura, abóbora)", e: ["carne"] },
+        { t: "Caril de frango com quiabo\nArroz integral (meia chávena)", e: ["carne", "local"] },
+        { t: "Atum em água com grão-de-bico, tomate, cebola e salsa\nAzeite (1 colher)", e: ["peixe"] },
+        { t: "Lentilhas estufadas com cenoura e espinafre\nSalada de pepino", e: [] },
+        { t: "Tilápia grelhada\nMandioca cozida (porção pequena)\nFolhas de abóbora (cacana) refogadas", e: ["peixe", "local"] },
+        { t: "Omelete de claras com legumes\nSalada grande de folhas e tomate", e: [] },
+        { t: "Carne picada magra com abobrinha e tomate\nMassa integral (meia chávena)", e: ["carne"] }
+      ],
+      "Lanche da tarde": [
+        { t: "Iogurte grego sem açúcar", e: ["lacteo"] }, { t: "1 rodela de ananás", e: ["doce"] },
+        { t: "Mix de castanhas (1 punhado)", e: [] }, { t: "1 ovo cozido", e: ["local"] },
+        { t: "Queijo branco (1 fatia)", e: ["lacteo"] }, { t: "Pepino e cenoura com húmus", e: [] },
+        { t: "1 maçã", e: [] }, { t: "Água de coco (1 copo)", e: ["local", "doce"] },
+        { t: "Amendoim torrado sem sal (1 punhado)", e: ["local"] }, { t: "1 goiaba", e: ["local"] }
+      ],
+      "Jantar": [
+        { t: "Sopa de legumes (abóbora, cenoura, couve)\nPeixe cozido", e: ["peixe", "local"] },
+        { t: "Frango grelhado\nSalada verde com tomate e pepino", e: ["carne"] },
+        { t: "Omelete de 2 ovos com espinafre\nSalada de tomate", e: [] },
+        { t: "Peixe grelhado\nLegumes salteados (pimento, cebola, couve)", e: ["peixe"] },
+        { t: "Sopa de feijão nhemba com legumes", e: ["local"] },
+        { t: "Caril de peixe com quiabo\nPouca xima de milho", e: ["peixe", "local"] },
+        { t: "Salada de atum com folhas, tomate e azeitonas\nAzeite (1 colher)", e: ["peixe"] },
+        { t: "Legumes ao vapor\nTofu ou grão-de-bico salteado", e: [] },
+        { t: "Sopa de lentilhas e legumes", e: [] },
+        { t: "Bife de peru grelhado\nAbóbora assada", e: ["carne"] }
+      ],
+      "Ceia": [
+        { t: "Chá de camomila", e: [] }, { t: "Chá de cidreira", e: ["local"] }, { t: "Chá verde", e: [] },
+        { t: "Iogurte natural sem açúcar (pequeno)", e: ["lacteo"] }, { t: "5 castanhas", e: [] },
+        { t: "Leite magro morno (1 copo)", e: ["lacteo"] }, { t: "Chá de hortelã", e: ["local"] }
+      ]
+    };
+
+    const RECOMENDACOES_BASE = [
+      "Beber pelo menos 1,5 a 2 litros de água por dia.",
+      "Evitar açúcar, refrigerantes e sumos de pacote.",
+      "Preferir grelhados, cozidos e estufados; evitar fritos.",
+      "Comer devagar e respeitar os horários das refeições."
+    ];
+
+    // Baralha uma lista (ordem aleatória)
+    function baralhar(lista) {
+      const a = lista.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    // Gera os dias do cardápio a partir da base, respeitando as preferências
+    function gerarCardapio(dias, pref) {
+      const proibidas = [];
+      if (pref.vegetariano) proibidas.push("carne", "peixe");
+      if (pref.semLactose) proibidas.push("lacteo");
+      if (pref.glicemia) proibidas.push("doce");
+      const opcoes = {};
+      REFEICOES.forEach(r => {
+        let lista = BASE_CARDAPIO[r].filter(o => !o.e.some(et => proibidas.includes(et)));
+        if (pref.locais) {
+          const locais = lista.filter(o => o.e.includes("local"));
+          if (locais.length >= 3) lista = locais.concat(lista.filter(o => !o.e.includes("local")).slice(0, 2));
+        }
+        opcoes[r] = lista.length ? lista : BASE_CARDAPIO[r];
+      });
+      // Percorre cada lista baralhada, para não repetir a mesma refeição em dias seguidos
+      const fila = {};
+      REFEICOES.forEach(r => (fila[r] = []));
+      const resultado = [];
+      for (let d = 0; d < dias; d++) {
+        const dia = {};
+        REFEICOES.forEach(r => {
+          if (!fila[r].length) {
+            fila[r] = baralhar(opcoes[r]);
+            // evita que o primeiro da nova volta seja igual ao último usado
+            const anterior = resultado.length ? resultado[resultado.length - 1][r] : null;
+            if (fila[r].length > 1 && fila[r][0].t === anterior) fila[r].push(fila[r].shift());
+          }
+          dia[r] = fila[r].shift().t;
+        });
+        resultado.push(dia);
+      }
+      const recomendacoes = RECOMENDACOES_BASE.slice();
+      if (pref.glicemia) recomendacoes.push("Controlo da glicemia: preferir cereais integrais e porções pequenas de xima, arroz e mandioca; fruta só 2 vezes por dia.");
+      if (pref.vegetariano) recomendacoes.push("Garantir proteína vegetal todos os dias (feijão, lentilhas, grão-de-bico, tofu, amendoim).");
+      if (pref.semLactose) recomendacoes.push("Sem lactose: usar bebidas vegetais (soja, amêndoa) e iogurtes sem lactose.");
+      return { dias: resultado, recomendacoes: recomendacoes.join("\n") };
+    }
+
+    // Dias sugeridos conforme o período do plano (o cardápio repete-se em ciclo)
+    function diasSugeridos(periodo) {
+      return periodo === "Semanal" ? 7 : periodo === "Mensal" ? 14 : 14;
+    }
+
     function diaVazio() {
       const dia = {};
       REFEICOES.forEach(r => (dia[r] = ""));
@@ -3629,7 +4076,8 @@
       const corpo = document.createElement("div");
       corpo.innerHTML = "<p><strong>" + escapar(p.nome + " " + p.apelido) + "</strong>" + textoProcesso(p) + "<br>" +
         "<span class='detalhe'>Plano " + pl.periodo.toLowerCase() + " · " + dataBonita(pl.inicio) + " até " + dataBonita(pl.fim) +
-        "<br>Escreva um alimento por linha: cada linha vira um ponto da lista.</span></p>";
+        "<br>Escreva um alimento por linha: cada linha vira um ponto da lista. " +
+        "Escreva as primeiras letras (ex.: Ma) para ver sugestões.</span></p>";
 
       const titulo = document.createElement("input");
       const subtitulo = document.createElement("input");
@@ -3653,15 +4101,63 @@
         });
       }
 
+      // v7.8: opções da sugestão (nº de dias e preferências do paciente)
+      function abrirSugestao() {
+        const caixa = document.createElement("div");
+        caixa.className = "bloco-modal";
+        caixa.innerHTML = "<strong>✨ Sugerir cardápio</strong><p class='detalhe'>Cria uma sugestão equilibrada para rever. " +
+          "Substitui o que estiver escrito nos dias.</p>";
+        const nDias = opcoesSelect(document.createElement("select"), ["3", "5", "7", "10", "14"], v => v + " dias");
+        nDias.value = String(diasSugeridos(pl.periodo));
+        caixa.appendChild(campo("Número de dias (o paciente repete o ciclo)", nDias));
+        const marcas = {};
+        [["vegetariano", "Vegetariano (sem carne nem peixe)"], ["semLactose", "Sem lactose"],
+         ["glicemia", "Controlo da glicemia / diabetes"], ["locais", "Alimentos locais e económicos"]].forEach(([k, texto]) => {
+          const r = document.createElement("label");
+          r.className = "opcao-marca";
+          marcas[k] = document.createElement("input");
+          marcas[k].type = "checkbox";
+          r.append(marcas[k], document.createTextNode(" " + texto));
+          caixa.appendChild(r);
+        });
+        // Sugestão: se a glicemia registada for alta, marca logo o controlo da glicemia
+        const ultimaGlicemia = medicoesDe(p).filter(m => m.glicemia).pop();
+        if (ultimaGlicemia && ultimaGlicemia.glicemia >= 100) marcas.glicemia.checked = true;
+        const ir = criarBotao("Gerar sugestão", "botao verde", () => {
+          const gerado = gerarCardapio(Number(nDias.value), {
+            vegetariano: marcas.vegetariano.checked, semLactose: marcas.semLactose.checked,
+            glicemia: marcas.glicemia.checked, locais: marcas.locais.checked
+          });
+          conteudo.dias = gerado.dias;
+          if (!conteudo.recomendacoes) conteudo.recomendacoes = gerado.recomendacoes;
+          conteudo.sugestaoAutomatica = true;
+          desenhar();
+          caixaDias.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+        caixa.appendChild(ir);
+        caixa.appendChild(criarBotao("Cancelar", "botao secundario", () => caixa.remove()));
+        caixaDias.prepend(caixa);
+        caixa.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+
       function desenhar() {
         titulo.value = conteudo.titulo;
         subtitulo.value = conteudo.subtitulo;
         recomendacoes.value = conteudo.recomendacoes || "";
         caixaDias.innerHTML = "";
+        // v7.8: aviso enquanto a sugestão automática não for revista
+        if (conteudo.sugestaoAutomatica) {
+          const aviso = document.createElement("p");
+          aviso.className = "aviso";
+          aviso.textContent = "✨ Cardápio sugerido automaticamente. Reveja e ajuste cada dia antes de enviar ao paciente.";
+          caixaDias.appendChild(aviso);
+          const revisto = criarBotao("✔ Revi o cardápio", "botao pequeno verde", () => { lerEcra(); conteudo.sugestaoAutomatica = false; desenhar(); });
+          caixaDias.appendChild(revisto);
+        }
         conteudo.dias.forEach((dia, i) => {
           const bloco = document.createElement("details");
           bloco.className = "bloco-modal";
-          bloco.open = i === conteudo.dias.length - 1;
+          bloco.open = conteudo.sugestaoAutomatica ? i === 0 : i === conteudo.dias.length - 1;
           bloco.innerHTML = "<summary><strong>DIA " + (i + 1) + "</strong></summary>";
           REFEICOES.forEach(r => {
             const t = document.createElement("textarea");
@@ -3670,6 +4166,7 @@
             t.dataset.refeicao = r;
             t.value = dia[r] || "";
             bloco.appendChild(campo(r, t));
+            bloco.appendChild(ligarSugestoes(t, r));        // v7.5
           });
           caixaDias.appendChild(bloco);
         });
@@ -3686,6 +4183,8 @@
         acoes.appendChild(criarBotao("Usar o modelo Desafio 10 dias", "botao pequeno secundario", () => {
           conteudo = conteudoDoModelo(); desenhar();
         }));
+        // v7.8: sugestão automática de cardápio para o período do plano
+        acoes.appendChild(criarBotao("✨ Sugerir cardápio", "botao pequeno", () => { lerEcra(); abrirSugestao(); }));
         caixaDias.appendChild(acoes);
       }
       desenhar();
@@ -3887,7 +4386,7 @@
       let enviadas = 0;
       mensagensDeHoje().forEach(m => {
         if (!mensagemNaHora(m)) return;
-        if (m.planoEnvio && !temConteudo(m.planoEnvio)) return;     // só envia planos já escritos
+        if (m.planoEnvio && (!temConteudo(m.planoEnvio) || m.planoEnvio.conteudo.sugestaoAutomatica)) return;   // só planos escritos e revistos
         if (m.planoEnvio) marcarPlanoEnviado(m.planoEnvio);
         else if (m.plano) m.plano.alertaEnviado = true;
         else m.consulta.lembretes[m.chave] = true;
@@ -4048,6 +4547,24 @@
       topo.appendChild(criarBotao("Sair", "botao secundario", terminarSessao));
       area.appendChild(topo);
 
+      // v7.6: a minha evolução (gráfico + registo semanal do peso)
+      const cartaoEvolucao = document.createElement("div");
+      cartaoEvolucao.className = "cartao";
+      cartaoEvolucao.innerHTML = "<h3>📈 A minha evolução</h3>";
+      cartaoEvolucao.appendChild(blocoEvolucao(p, true));
+      cartaoEvolucao.appendChild(criarBotao("+ Registar o meu peso", "botao", () => abrirRegistoPesoPaciente(p, desenharArea)));
+      area.appendChild(cartaoEvolucao);
+
+      // v7.6: o meu diário (fotografias dos pratos, antes e depois)
+      const cartaoDiario = document.createElement("div");
+      cartaoDiario.className = "cartao";
+      cartaoDiario.innerHTML = "<h3>📷 O meu diário</h3><p class='detalhe'>Fotografias dos seus pratos e do antes e depois. " +
+        "Escolha se partilha com a Dra. Yórica ou se fica só para si.</p>";
+      cartaoDiario.appendChild(criarBotao("+ Juntar fotografia", "botao", () => abrirNovaFoto(p, desenharArea)));
+      const minhasFotos = fotosDe(p.id, false);
+      if (minhasFotos.length) cartaoDiario.appendChild(grelhaFotos(minhasFotos, true, desenharArea));
+      area.appendChild(cartaoDiario);
+
       // Próximas consultas
       const minhas = dados.consultas
         .filter(c => c.pacienteId === p.id && c.estado === "agendada" && c.data >= hoje)
@@ -4120,6 +4637,831 @@
       document.getElementById("campoApelido").value = p.apelido;
       document.getElementById("campoTelefone").value = p.telefone.slice(3);
       document.getElementById("campoNascimento").value = p.nascimento;
+    }
+
+
+    /* =====================================================================
+       13. v7.6 – GRÁFICOS (SVG simples, sem bibliotecas)
+       Uma só série por gráfico (nunca dois eixos), linhas de 2px, pontos com
+       anel branco, grelha discreta, dica ao passar o dedo/rato e tabela.
+       ===================================================================== */
+
+    const COR_SERIE = "#c2410c";        // terracota (validada contra o fundo branco)
+    const SVG_NS = "http://www.w3.org/2000/svg";
+
+    function elSvg(nome, atributos) {
+      const el = document.createElementNS(SVG_NS, nome);
+      Object.entries(atributos || {}).forEach(([k, v]) => el.setAttribute(k, v));
+      return el;
+    }
+
+    // Arredonda o eixo para números "limpos"
+    function escalaLimpa(min, max, passos) {
+      if (min === max) { min -= 1; max += 1; }
+      const bruto = (max - min) / passos;
+      const potencia = Math.pow(10, Math.floor(Math.log10(bruto)));
+      const passo = [1, 2, 2.5, 5, 10].map(m => m * potencia).find(p => p >= bruto) || bruto;
+      const ini = Math.floor(min / passo) * passo;
+      const fim = Math.ceil(max / passo) * passo;
+      const marcas = [];
+      for (let v = ini; v <= fim + passo / 2; v += passo) marcas.push(Math.round(v * 100) / 100);
+      return { ini, fim, marcas };
+    }
+
+    function numeroCurto(v) {
+      return Math.abs(v) >= 10000 ? (v / 1000).toLocaleString("pt-PT", { maximumFractionDigits: 0 }) + " mil"
+        : v.toLocaleString("pt-PT", { maximumFractionDigits: 1 });
+    }
+
+    // Tabela com os mesmos dados (acessibilidade: nada fica só no gráfico)
+    function tabelaDoGrafico(colunas, linhas) {
+      const det = document.createElement("details");
+      det.className = "tabela-grafico";
+      const sum = document.createElement("summary");
+      sum.textContent = "Ver tabela";
+      det.appendChild(sum);
+      const t = document.createElement("table");
+      const cab = document.createElement("tr");
+      colunas.forEach((c, i) => {
+        const th = document.createElement("th");
+        th.textContent = c;
+        if (i > 0) th.className = "valor";
+        cab.appendChild(th);
+      });
+      t.appendChild(cab);
+      linhas.forEach(l => {
+        const tr = document.createElement("tr");
+        l.forEach((v, i) => {
+          const td = document.createElement("td");
+          td.textContent = v;
+          if (i > 0) td.className = "valor";
+          tr.appendChild(td);
+        });
+        t.appendChild(tr);
+      });
+      det.appendChild(t);
+      return det;
+    }
+
+    function criarDica(caixa) {
+      const dica = document.createElement("div");
+      dica.className = "dica-grafico";
+      dica.style.display = "none";
+      caixa.appendChild(dica);
+      return {
+        mostrar(x, y, valor, rotulo) {
+          dica.innerHTML = "";
+          const v = document.createElement("strong");
+          v.textContent = valor;
+          const r = document.createElement("div");
+          r.textContent = rotulo;
+          dica.appendChild(v);
+          dica.appendChild(r);
+          dica.style.display = "block";
+          const largura = caixa.clientWidth;
+          dica.style.left = Math.min(Math.max(x - 60, 0), largura - 130) + "px";
+          dica.style.top = Math.max(y - 58, 0) + "px";
+        },
+        esconder() { dica.style.display = "none"; }
+      };
+    }
+
+    /* Gráfico de linha de uma série.
+       pontos = [{ rotulo: "15/12", valor: 82.5 }], opcoes = { unidade, referencia: { valor, nome } } */
+    function graficoLinha(pontos, opcoes) {
+      const caixa = document.createElement("div");
+      caixa.className = "grafico";
+      if (pontos.length < 2) {
+        caixa.innerHTML = "<p class='detalhe'>São precisos pelo menos 2 registos para mostrar a evolução.</p>";
+        return caixa;
+      }
+      const L = 340, A = 190, m = { e: 40, d: 54, c: 14, b: 26 };
+      const valores = pontos.map(p => p.valor).concat(opcoes.referencia ? [opcoes.referencia.valor] : []);
+      const esc = escalaLimpa(Math.min(...valores), Math.max(...valores), 4);
+      const x = i => m.e + (i * (L - m.e - m.d)) / (pontos.length - 1);
+      const y = v => m.c + (A - m.c - m.b) * (1 - (v - esc.ini) / (esc.fim - esc.ini));
+      const svg = elSvg("svg", { viewBox: "0 0 " + L + " " + A, role: "img",
+        "aria-label": opcoes.titulo + ": de " + pontos[0].valor + " para " + pontos[pontos.length - 1].valor + " " + opcoes.unidade });
+
+      // Grelha e marcas do eixo (discretas)
+      esc.marcas.forEach(v => {
+        svg.appendChild(elSvg("line", { x1: m.e, x2: L - m.d, y1: y(v), y2: y(v), stroke: "#eee6df", "stroke-width": 1 }));
+        const t = elSvg("text", { x: m.e - 6, y: y(v) + 4, "text-anchor": "end", class: "eixo" });
+        t.textContent = numeroCurto(v);
+        svg.appendChild(t);
+      });
+      // Datas: primeira, última e algumas do meio
+      const saltar = Math.ceil(pontos.length / 5);
+      pontos.forEach((p, i) => {
+        const ultimo = pontos.length - 1;
+        // Mostra a primeira, a última e algumas do meio, sem rótulos encavalitados
+        if (i !== ultimo && (i % saltar !== 0 || ultimo - i < Math.max(2, saltar))) return;
+        const t = elSvg("text", { x: x(i), y: A - 6, "text-anchor": "middle", class: "eixo" });
+        t.textContent = p.rotulo;
+        svg.appendChild(t);
+      });
+      // Linha de referência (ex.: IMC 25)
+      if (opcoes.referencia) {
+        const yr = y(opcoes.referencia.valor);
+        svg.appendChild(elSvg("line", { x1: m.e, x2: L - m.d, y1: yr, y2: yr, stroke: "#78716c", "stroke-width": 1.5, "stroke-dasharray": "6 4" }));
+        const t = elSvg("text", { x: L - m.d + 4, y: yr + 4, class: "eixo" });
+        t.textContent = opcoes.referencia.nome;
+        svg.appendChild(t);
+      }
+      // A linha e os pontos
+      svg.appendChild(elSvg("polyline", {
+        points: pontos.map((p, i) => x(i) + "," + y(p.valor)).join(" "),
+        fill: "none", stroke: COR_SERIE, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round"
+      }));
+      pontos.forEach((p, i) => svg.appendChild(elSvg("circle", { cx: x(i), cy: y(p.valor), r: 4, fill: COR_SERIE, stroke: "#fff", "stroke-width": 2 })));
+      // Rótulo só no último ponto
+      const ultimo = pontos[pontos.length - 1];
+      const tu = elSvg("text", { x: x(pontos.length - 1) + 8, y: y(ultimo.valor) + 4, class: "rotulo-fim" });
+      tu.textContent = numeroCurto(ultimo.valor) + " " + opcoes.unidade;
+      svg.appendChild(tu);
+
+      // Linha vertical que segue o dedo/rato e dica com o valor
+      const mira = elSvg("line", { y1: m.c, y2: A - m.b, stroke: "#a8a29e", "stroke-width": 1, visibility: "hidden" });
+      svg.appendChild(mira);
+      caixa.appendChild(svg);
+      const dica = criarDica(caixa);
+      const mover = e => {
+        const r = svg.getBoundingClientRect();
+        const px = ((e.clientX - r.left) / r.width) * L;
+        let i = Math.round(((px - m.e) / (L - m.e - m.d)) * (pontos.length - 1));
+        i = Math.max(0, Math.min(pontos.length - 1, i));
+        mira.setAttribute("x1", x(i));
+        mira.setAttribute("x2", x(i));
+        mira.setAttribute("visibility", "visible");
+        dica.mostrar((x(i) / L) * r.width, (y(pontos[i].valor) / A) * r.height,
+          numeroCurto(pontos[i].valor) + " " + opcoes.unidade, pontos[i].rotulo + (pontos[i].nota ? " · " + pontos[i].nota : ""));
+      };
+      svg.addEventListener("pointermove", mover);
+      svg.addEventListener("pointerdown", mover);
+      svg.addEventListener("pointerleave", () => { mira.setAttribute("visibility", "hidden"); dica.esconder(); });
+
+      caixa.appendChild(tabelaDoGrafico(["Data", opcoes.titulo + " (" + opcoes.unidade + ")"],
+        pontos.map(p => [p.rotulo, numeroCurto(p.valor)])));
+      return caixa;
+    }
+
+    /* Gráfico de colunas de uma série. itens = [{ rotulo, valor }], formato(v) devolve o texto do valor */
+    function graficoColunas(itens, opcoes) {
+      const caixa = document.createElement("div");
+      caixa.className = "grafico";
+      const L = 340, A = 180, m = { e: 8, d: 8, c: 20, b: 24 };
+      const maximo = Math.max(1, ...itens.map(i => i.valor));
+      const banda = (L - m.e - m.d) / itens.length;
+      const largura = Math.min(24, banda * 0.6);
+      const y = v => m.c + (A - m.c - m.b) * (1 - v / maximo);
+      const svg = elSvg("svg", { viewBox: "0 0 " + L + " " + A, role: "img", "aria-label": opcoes.titulo });
+      svg.appendChild(elSvg("line", { x1: m.e, x2: L - m.d, y1: A - m.b, y2: A - m.b, stroke: "#e7e5e4", "stroke-width": 1 }));
+      const dica = criarDica(caixa);
+      itens.forEach((it, i) => {
+        const cx = m.e + banda * i + banda / 2;
+        const topo = y(it.valor);
+        const altura = A - m.b - topo;
+        if (altura > 0) {
+          const r = Math.min(4, altura);
+          // Coluna com o topo arredondado e a base direita
+          svg.appendChild(elSvg("path", {
+            d: "M" + (cx - largura / 2) + "," + (A - m.b) + " V" + (topo + r) + " Q" + (cx - largura / 2) + "," + topo + " " + (cx - largura / 2 + r) + "," + topo +
+               " H" + (cx + largura / 2 - r) + " Q" + (cx + largura / 2) + "," + topo + " " + (cx + largura / 2) + "," + (topo + r) + " V" + (A - m.b) + " Z",
+            fill: COR_SERIE
+          }));
+        }
+        // Valor no topo (só se não for zero) e rótulo em baixo
+        if (it.valor > 0) {
+          const tv = elSvg("text", { x: cx, y: topo - 5, "text-anchor": "middle", class: "rotulo-fim" });
+          tv.textContent = opcoes.curto ? opcoes.curto(it.valor) : it.valor;
+          svg.appendChild(tv);
+        }
+        const tr = elSvg("text", { x: cx, y: A - 8, "text-anchor": "middle", class: "eixo" });
+        tr.textContent = it.rotulo;
+        svg.appendChild(tr);
+        // Área de toque maior do que a coluna
+        const alvo = elSvg("rect", { x: cx - banda / 2, y: m.c, width: banda, height: A - m.c - m.b, fill: "transparent" });
+        alvo.addEventListener("pointerenter", () => {
+          const rr = svg.getBoundingClientRect();
+          dica.mostrar((cx / L) * rr.width, (topo / A) * rr.height, opcoes.formato(it.valor), it.titulo || it.rotulo);
+        });
+        alvo.addEventListener("pointerdown", () => alvo.dispatchEvent(new Event("pointerenter")));
+        alvo.addEventListener("pointerleave", () => dica.esconder());
+        svg.appendChild(alvo);
+      });
+      caixa.appendChild(svg);
+      caixa.appendChild(tabelaDoGrafico([opcoes.coluna || "Período", opcoes.titulo], itens.map(i => [i.titulo || i.rotulo, opcoes.formato(i.valor)])));
+      return caixa;
+    }
+
+    // Barras horizontais (categorias com nomes compridos, ex.: tipos de consulta)
+    function graficoBarras(itens, opcoes) {
+      const caixa = document.createElement("div");
+      caixa.className = "grafico barras-h";
+      const maximo = Math.max(1, ...itens.map(i => i.valor));
+      itens.forEach(it => {
+        const linha = document.createElement("div");
+        linha.className = "barra-linha";
+        const nome = document.createElement("span");
+        nome.className = "barra-nome";
+        nome.textContent = it.rotulo;
+        const pista = document.createElement("span");
+        pista.className = "barra-pista";
+        const barra = document.createElement("span");
+        barra.className = "barra";
+        barra.style.width = (it.valor / maximo) * 100 + "%";
+        pista.appendChild(barra);
+        const valor = document.createElement("span");
+        valor.className = "barra-valor";
+        valor.textContent = opcoes.formato(it.valor);
+        linha.append(nome, pista, valor);
+        caixa.appendChild(linha);
+      });
+      return caixa;
+    }
+
+
+    /* =====================================================================
+       14. v7.6 – EVOLUÇÃO DO PACIENTE (medições)
+       ===================================================================== */
+
+    // IMC = peso (kg) / altura (m)²   – classificação da OMS
+    function calcularIMC(peso, alturaCm) {
+      if (!peso || !alturaCm) return null;
+      return Math.round((peso / Math.pow(alturaCm / 100, 2)) * 10) / 10;
+    }
+
+    function classeIMC(imc) {
+      if (!imc) return "";
+      if (imc < 18.5) return "Baixo peso";
+      if (imc < 25) return "Peso normal";
+      if (imc < 30) return "Excesso de peso";
+      if (imc < 35) return "Obesidade grau I";
+      if (imc < 40) return "Obesidade grau II";
+      return "Obesidade grau III";
+    }
+
+    function medicoesDe(p) {
+      return (p.medicoes || []).slice().sort((a, b) => a.data.localeCompare(b.data));
+    }
+
+    function ultimaAltura(p) {
+      const comAltura = medicoesDe(p).filter(m => m.altura);
+      return comAltura.length ? comAltura[comAltura.length - 1].altura : "";
+    }
+
+    function numeroOuNulo(valor) {
+      const n = parseFloat(String(valor).replace(",", "."));
+      return isNaN(n) ? null : n;
+    }
+
+    // Campos de medição (usados na consulta realizada e no registo avulso pelo consultório)
+    function camposMedicoes(p, comPeso) {
+      const bloco = document.createElement("div");
+      bloco.className = "bloco-modal";
+      bloco.innerHTML = "<strong>" + (comPeso ? "Medições" : "4. Medições (opcional)") + "</strong>" +
+        "<p class='detalhe'>Ficam na evolução do paciente, com gráfico.</p>";
+      const grelha = document.createElement("div");
+      grelha.className = "grelha-medicoes";
+      const criar = (rotulo, placeholder) => {
+        const i = document.createElement("input");
+        i.inputMode = "decimal";
+        i.placeholder = placeholder;
+        grelha.appendChild(campo(rotulo, i));
+        return i;
+      };
+      const peso = criar("Peso (kg)", "ex.: 82,5");
+      const altura = criar("Altura (cm)", "ex.: 165");
+      altura.value = ultimaAltura(p);
+      const cintura = criar("Perímetro abdominal (cm)", "ex.: 98");
+      const glicemia = criar("Glicemia (mg/dL)", "ex.: 110");
+      const sistolica = criar("Tensão máxima", "ex.: 130");
+      const diastolica = criar("Tensão mínima", "ex.: 85");
+      // v7.7: peso que o paciente quer alcançar (fica guardado no paciente)
+      const objetivo = criar("🎯 Peso objetivo (kg)", "ex.: 75");
+      if (p.objetivo) objetivo.value = String(p.objetivo.peso).replace(".", ",");
+      bloco.appendChild(grelha);
+      const imcTexto = document.createElement("p");
+      imcTexto.className = "detalhe";
+      bloco.appendChild(imcTexto);
+      const atualizar = () => {
+        const imc = calcularIMC(numeroOuNulo(peso.value), numeroOuNulo(altura.value));
+        imcTexto.innerHTML = imc ? "IMC: <strong>" + imc.toLocaleString("pt-PT") + "</strong> · " + classeIMC(imc) : "";
+      };
+      [peso, altura].forEach(i => i.addEventListener("input", atualizar));
+      atualizar();
+
+      const ler = () => ({
+        peso: numeroOuNulo(peso.value), altura: numeroOuNulo(altura.value), cintura: numeroOuNulo(cintura.value),
+        glicemia: numeroOuNulo(glicemia.value), sistolica: numeroOuNulo(sistolica.value), diastolica: numeroOuNulo(diastolica.value)
+      });
+      return {
+        bloco,
+        erro: () => {
+          const v = ler();
+          if (comPeso && !v.peso) return "Indique pelo menos o peso.";
+          if (v.peso && (v.peso < 2 || v.peso > 350)) return "Verifique o peso (kg).";
+          if (v.altura && (v.altura < 40 || v.altura > 230)) return "Verifique a altura (em centímetros).";
+          const obj = numeroOuNulo(objetivo.value);
+          if (obj !== null && (obj < 2 || obj > 350)) return "Verifique o peso objetivo (kg).";
+          return "";
+        },
+        temDados: () => Object.values(ler()).some(v => v !== null && v !== ultimaAltura(p)),
+        gravar: (consultaId, data) => {
+          const v = ler();
+          // v7.7: guarda ou atualiza o objetivo, se foi escrito ou mudou
+          const obj = numeroOuNulo(objetivo.value);
+          if (obj && (!p.objetivo || p.objetivo.peso !== obj)) {
+            p.objetivo = { peso: obj, prazo: p.objetivo ? p.objetivo.prazo : null, definidoEm: hojeTexto() };
+          }
+          if (!Object.entries(v).some(([k, x]) => x !== null && k !== "altura")) return;   // nada medido
+          if (!p.medicoes) p.medicoes = [];
+          p.medicoes.push(Object.assign({ id: novoId(), data: data || hojeTexto(), origem: "consultorio", consultaId: consultaId || null }, v));
+        }
+      };
+    }
+
+    // Registo avulso de medições pelo consultório (a partir da ficha)
+    function abrirRegistoMedicao(pacienteId) {
+      const p = dados.pacientes.find(x => x.id === pacienteId);
+      const med = camposMedicoes(p, true);
+      const data = document.createElement("input");
+      data.type = "date";
+      data.value = hojeTexto();
+      data.max = hojeTexto();
+      const corpo = document.createElement("div");
+      corpo.innerHTML = "<p><strong>" + escapar(p.nome + " " + p.apelido) + "</strong>" + textoProcesso(p) + "</p>";
+      corpo.appendChild(campo("Data", data));
+      corpo.appendChild(med.bloco);
+      const erro = document.createElement("p");
+      erro.className = "erro";
+      corpo.appendChild(erro);
+      abrirModal("Registar medição", corpo, [
+        { texto: "Cancelar", classe: "secundario" },
+        { texto: "Guardar", classe: "verde", acao: () => {
+          erro.textContent = med.erro();
+          if (erro.textContent) return false;
+          med.gravar(null, data.value);
+          guardarDados();
+          alertaSimples("Medição registada.");
+          setTimeout(() => abrirFichaPaciente(p.id), 50);
+        } }
+      ]);
+    }
+
+    // v7.7: peso para um IMC de 24,9 (limite do peso normal), como sugestão
+    function pesoParaIMC(alturaCm, imc) {
+      return alturaCm ? Math.round(imc * Math.pow(alturaCm / 100, 2) * 10) / 10 : null;
+    }
+
+    function abrirObjetivo(pacienteId) {
+      const p = dados.pacientes.find(x => x.id === pacienteId);
+      const corpo = document.createElement("div");
+      corpo.innerHTML = "<p><strong>" + escapar(p.nome + " " + p.apelido) + "</strong>" + textoProcesso(p) + "</p>";
+      const peso = document.createElement("input");
+      peso.inputMode = "decimal";
+      peso.placeholder = "ex.: 75";
+      if (p.objetivo) peso.value = String(p.objetivo.peso).replace(".", ",");
+      const prazo = document.createElement("input");
+      prazo.type = "date";
+      prazo.min = hojeTexto();
+      if (p.objetivo && p.objetivo.prazo) prazo.value = p.objetivo.prazo;
+      corpo.appendChild(campo("Peso objetivo (kg)", peso));
+      corpo.appendChild(campo("Data para alcançar (opcional)", prazo));
+      const altura = ultimaAltura(p);
+      const ajuda = document.createElement("p");
+      ajuda.className = "detalhe";
+      const sugestao = pesoParaIMC(altura, 24.9);
+      ajuda.textContent = sugestao ? "Referência: com " + altura + " cm, o peso normal vai até " + numeroCurto(sugestao) + " kg (IMC 24,9)."
+        : "Registe a altura numa medição para ver o peso de referência.";
+      corpo.appendChild(ajuda);
+      const erro = document.createElement("p");
+      erro.className = "erro";
+      corpo.appendChild(erro);
+      const botoes = [{ texto: "Cancelar", classe: "secundario" }];
+      if (p.objetivo) {
+        botoes.push({ texto: "Remover", classe: "vermelho", acao: () => {
+          delete p.objetivo; guardarDados(); setTimeout(() => abrirFichaPaciente(p.id), 50);
+        } });
+      }
+      botoes.push({ texto: "Guardar", classe: "verde", acao: () => {
+        const v = numeroOuNulo(peso.value);
+        if (!v || v < 2 || v > 350) { erro.textContent = "Escreva o peso objetivo em kg (ex.: 75)."; return false; }
+        p.objetivo = { peso: v, prazo: prazo.value || null, definidoEm: hojeTexto() };
+        guardarDados();
+        alertaSimples("Objetivo guardado.");
+        setTimeout(() => abrirFichaPaciente(p.id), 50);
+      } });
+      abrirModal("🎯 Objetivo de peso", corpo, botoes);
+    }
+
+    // v7.7: quanto do caminho até ao objetivo já foi feito (0 a 100%)
+    function progressoObjetivo(p) {
+      const comPeso = medicoesDe(p).filter(m => m.peso);
+      if (!p.objetivo || !comPeso.length) return null;
+      const inicial = comPeso[0].peso, atual = comPeso[comPeso.length - 1].peso, alvo = p.objetivo.peso;
+      const total = inicial - alvo;
+      const feito = total === 0 ? 100 : Math.round(((inicial - atual) / total) * 100);
+      return { inicial, atual, alvo, falta: Math.round((atual - alvo) * 10) / 10, percentagem: Math.max(0, Math.min(100, feito)) };
+    }
+
+    const METRICAS = {
+      peso: { titulo: "Peso", unidade: "kg" },
+      imc: { titulo: "IMC", unidade: "", referencia: { valor: 25, nome: "IMC 25" } },
+      cintura: { titulo: "Perímetro abdominal", unidade: "cm" },
+      glicemia: { titulo: "Glicemia", unidade: "mg/dL" }
+    };
+
+    function valorMetrica(p, m, chave) {
+      if (chave === "imc") return calcularIMC(m.peso, m.altura || ultimaAltura(p));
+      return m[chave];
+    }
+
+    // Bloco "Evolução": resumo, escolha da medida, gráfico e tabela completa
+    function blocoEvolucao(p, paraPaciente) {
+      const caixa = document.createElement("div");
+      caixa.className = "evolucao";
+      const lista = medicoesDe(p);
+      const comPeso = lista.filter(m => m.peso);
+      if (!lista.length) {
+        caixa.innerHTML = "<p class='detalhe'>" + (paraPaciente ? "Ainda não há registos. Registe o seu peso para começar."
+          : "Ainda não há medições. Registe-as na consulta realizada ou com o botão abaixo.") + "</p>";
+        return caixa;
+      }
+      // Resumo: peso inicial, atual e diferença
+      if (comPeso.length) {
+        const ini = comPeso[0], fim = comPeso[comPeso.length - 1];
+        const dif = Math.round((fim.peso - ini.peso) * 10) / 10;
+        const imc = calcularIMC(fim.peso, fim.altura || ultimaAltura(p));
+        const resumo = document.createElement("div");
+        resumo.className = "indicadores resumo-evolucao";
+        resumo.innerHTML =
+          '<div class="indicador"><strong>' + numeroCurto(ini.peso) + " kg</strong>Inicial (" + dataCurta(ini.data).slice(0, 5) + ")</div>" +
+          '<div class="indicador"><strong>' + numeroCurto(fim.peso) + " kg</strong>Atual (" + dataCurta(fim.data).slice(0, 5) + ")</div>" +
+          '<div class="indicador"><strong>' + (dif > 0 ? "+" : "") + numeroCurto(dif) + " kg</strong>" + (dif < 0 ? "Perdeu" : dif > 0 ? "Ganhou" : "Sem alteração") + "</div>" +
+          (imc ? '<div class="indicador"><strong>' + numeroCurto(imc) + "</strong>IMC · " + classeIMC(imc) + "</div>" : "");
+        caixa.appendChild(resumo);
+      }
+      // v7.7: objetivo de peso com barra de progresso
+      const prog = progressoObjetivo(p);
+      if (prog) {
+        const obj = document.createElement("div");
+        obj.className = "objetivo";
+        const alcancado = (prog.inicial >= prog.alvo && prog.atual <= prog.alvo) || (prog.inicial < prog.alvo && prog.atual >= prog.alvo);
+        obj.innerHTML = "<div class='objetivo-topo'><strong>🎯 Objetivo: " + numeroCurto(prog.alvo) + " kg</strong>" +
+          "<span>" + (alcancado ? "Alcançado! 🎉" : "Faltam " + numeroCurto(Math.abs(prog.falta)) + " kg") + "</span></div>" +
+          "<div class='objetivo-pista' role='progressbar' aria-valuemin='0' aria-valuemax='100' aria-valuenow='" + prog.percentagem + "'>" +
+          "<div class='objetivo-barra' style='width:" + prog.percentagem + "%'></div></div>" +
+          "<div class='detalhe'>" + prog.percentagem + "% do caminho feito" +
+          (p.objetivo.prazo ? " · prazo: " + dataBonita(p.objetivo.prazo) : "") + "</div>";
+        caixa.appendChild(obj);
+      } else if (!p.objetivo && paraPaciente) {
+        caixa.insertAdjacentHTML("beforeend", "<p class='detalhe'>🎯 A Dra. Yórica vai definir consigo o seu objetivo de peso.</p>");
+      }
+
+      // Escolher a medida a ver no gráfico (uma de cada vez: nunca dois eixos)
+      const escolha = document.createElement("select");
+      Object.entries(METRICAS).forEach(([k, mt]) => {
+        if (lista.some(m => valorMetrica(p, m, k))) {
+          const o = document.createElement("option");
+          o.value = k;
+          o.textContent = mt.titulo;
+          escolha.appendChild(o);
+        }
+      });
+      const zona = document.createElement("div");
+      const desenhar = () => {
+        const mt = METRICAS[escolha.value];
+        const pontos = lista.filter(m => valorMetrica(p, m, escolha.value)).map(m => ({
+          rotulo: dataCurta(m.data).slice(0, 5), valor: valorMetrica(p, m, escolha.value),
+          nota: m.origem === "paciente" ? "registo do paciente" : "consultório"
+        }));
+        zona.innerHTML = "";
+        // v7.7: no gráfico do peso, a linha tracejada é o objetivo
+        const referencia = escolha.value === "peso" && p.objetivo
+          ? { valor: p.objetivo.peso, nome: "Objetivo" } : mt.referencia;
+        zona.appendChild(graficoLinha(pontos, { titulo: mt.titulo, unidade: mt.unidade, referencia: referencia }));
+      };
+      escolha.addEventListener("change", desenhar);
+      if (escolha.options.length) {
+        caixa.appendChild(campo("Ver a evolução de", escolha));
+        caixa.appendChild(zona);
+        desenhar();
+      }
+      // Tabela completa (inclui a tensão arterial)
+      if (!paraPaciente) {
+        const t = document.createElement("table");
+        t.className = "tabela-medicoes";
+        t.innerHTML = '<tr><th>Data</th><th class="valor">Peso</th><th class="valor">IMC</th><th class="valor">Cint.</th><th class="valor">Glic.</th><th class="valor">Tensão</th></tr>';
+        lista.slice().reverse().forEach(m => {
+          const tr = document.createElement("tr");
+          const imc = calcularIMC(m.peso, m.altura || ultimaAltura(p));
+          [dataCurta(m.data).slice(0, 5) + (m.origem === "paciente" ? " 👤" : ""), m.peso ? numeroCurto(m.peso) : "–", imc ? numeroCurto(imc) : "–",
+           m.cintura ? numeroCurto(m.cintura) : "–", m.glicemia ? numeroCurto(m.glicemia) : "–",
+           m.sistolica && m.diastolica ? m.sistolica + "/" + m.diastolica : "–"].forEach((v, i) => {
+            const td = document.createElement("td");
+            td.textContent = v;
+            if (i > 0) td.className = "valor";
+            tr.appendChild(td);
+          });
+          t.appendChild(tr);
+        });
+        caixa.appendChild(t);
+        const nota = document.createElement("p");
+        nota.className = "detalhe";
+        nota.textContent = "👤 = registado pelo paciente na sua área.";
+        caixa.appendChild(nota);
+      }
+      return caixa;
+    }
+
+
+    /* =====================================================================
+       15. v7.6 – DIÁRIO DO PACIENTE (fotografias dos pratos, antes e depois)
+       As fotografias são reduzidas antes de guardar. Neste protótipo ficam no
+       navegador (espaço limitado); na Fase 2 ficam no servidor.
+       ===================================================================== */
+
+    const TIPOS_FOTO = ["Pequeno almoço", "Lanche da manhã", "Almoço", "Lanche da tarde", "Jantar", "Ceia", "Antes", "Depois", "Outra"];
+
+    // Reduz a fotografia (máx. 800 px) e devolve-a em JPEG
+    function reduzirFoto(ficheiro) {
+      return new Promise((resolver, rejeitar) => {
+        const leitor = new FileReader();
+        leitor.onerror = rejeitar;
+        leitor.onload = () => {
+          const img = new Image();
+          img.onerror = rejeitar;
+          img.onload = () => {
+            const escala = Math.min(1, 800 / Math.max(img.width, img.height));
+            const c = document.createElement("canvas");
+            c.width = Math.round(img.width * escala);
+            c.height = Math.round(img.height * escala);
+            c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+            resolver(c.toDataURL("image/jpeg", 0.7));
+          };
+          img.src = leitor.result;
+        };
+        leitor.readAsDataURL(ficheiro);
+      });
+    }
+
+    function fotosDe(pacienteId, soPartilhadas) {
+      return (dados.fotos || []).filter(f => f.pacienteId === pacienteId && (!soPartilhadas || f.partilhada))
+        .sort((a, b) => b.data.localeCompare(a.data) || b.criadaEm - a.criadaEm);
+    }
+
+    function abrirFoto(f, podeApagar, depois) {
+      const corpo = document.createElement("div");
+      const img = document.createElement("img");
+      img.src = f.imagem;
+      img.className = "foto-grande";
+      img.alt = f.tipo;
+      corpo.appendChild(img);
+      const info = document.createElement("p");
+      info.className = "detalhe";
+      info.textContent = f.tipo + " · " + dataCurta(f.data) + (f.partilhada ? " · partilhada com a Dra." : " · só para mim") + (f.nota ? " · " + f.nota : "");
+      corpo.appendChild(info);
+      const botoes = [{ texto: "Fechar", classe: "secundario" }];
+      if (podeApagar) {
+        botoes.push({ texto: f.partilhada ? "Deixar de partilhar" : "Partilhar com a Dra.", acao: () => {
+          f.partilhada = !f.partilhada; guardarDados(); if (depois) depois();
+        } });
+        botoes.push({ texto: "Apagar", classe: "vermelho", acao: () => {
+          dados.fotos = dados.fotos.filter(x => x.id !== f.id); guardarDados(); if (depois) depois();
+        } });
+      }
+      abrirModal("Fotografia", corpo, botoes);
+    }
+
+    // Grelha de miniaturas + comparação "antes e depois"
+    function grelhaFotos(lista, podeApagar, depois) {
+      const caixa = document.createElement("div");
+      const antes = lista.filter(f => f.tipo === "Antes").pop();          // a mais antiga
+      const depoisF = lista.find(f => f.tipo === "Depois");                // a mais recente
+      if (antes && depoisF) {
+        const comp = document.createElement("div");
+        comp.className = "antes-depois";
+        [[antes, "Antes"], [depoisF, "Depois"]].forEach(([f, nome]) => {
+          const fig = document.createElement("figure");
+          const img = document.createElement("img");
+          img.src = f.imagem;
+          img.alt = nome;
+          const leg = document.createElement("figcaption");
+          leg.textContent = nome + " · " + dataCurta(f.data);
+          fig.append(img, leg);
+          comp.appendChild(fig);
+        });
+        caixa.appendChild(comp);
+      }
+      const grelha = document.createElement("div");
+      grelha.className = "grelha-fotos";
+      lista.forEach(f => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "miniatura";
+        const img = document.createElement("img");
+        img.src = f.imagem;
+        img.alt = f.tipo;
+        const leg = document.createElement("span");
+        leg.textContent = f.tipo + " · " + dataCurta(f.data).slice(0, 5) + (f.partilhada ? "" : " 🔒");
+        b.append(img, leg);
+        b.addEventListener("click", () => abrirFoto(f, podeApagar, depois));
+        grelha.appendChild(b);
+      });
+      caixa.appendChild(grelha);
+      return caixa;
+    }
+
+    // Janela para o paciente juntar uma fotografia
+    function abrirNovaFoto(p, depois) {
+      const corpo = document.createElement("div");
+      const ficheiro = document.createElement("input");
+      ficheiro.type = "file";
+      ficheiro.accept = "image/*";
+      const tipo = opcoesSelect(document.createElement("select"), TIPOS_FOTO);
+      const nota = document.createElement("input");
+      nota.placeholder = "Ex.: almoço em casa, sem açúcar";
+      nota.maxLength = 200;
+      const partilhar = document.createElement("input");
+      partilhar.type = "checkbox";
+      partilhar.checked = true;
+      const rotuloPartilhar = document.createElement("label");
+      rotuloPartilhar.append(partilhar, document.createTextNode(" Partilhar com a Dra. Yórica"));
+      const previa = document.createElement("img");
+      previa.className = "foto-grande";
+      previa.style.display = "none";
+      const erro = document.createElement("p");
+      erro.className = "erro";
+      corpo.append(campo("Fotografia", ficheiro), previa, campo("O que é", tipo), campo("Nota (opcional)", nota), rotuloPartilhar, erro);
+      corpo.insertAdjacentHTML("beforeend", "<p class='detalhe'>Sem partilha, a fotografia fica só para si (🔒).</p>");
+      let imagem = null;
+      ficheiro.addEventListener("change", async () => {
+        erro.textContent = "";
+        if (!ficheiro.files[0]) return;
+        try {
+          imagem = await reduzirFoto(ficheiro.files[0]);
+          previa.src = imagem;
+          previa.style.display = "block";
+        } catch (e) {
+          erro.textContent = "Não foi possível ler esta imagem.";
+        }
+      });
+      abrirModal("Juntar fotografia", corpo, [
+        { texto: "Cancelar", classe: "secundario" },
+        { texto: "Guardar", classe: "verde", acao: () => {
+          if (!imagem) { erro.textContent = "Escolha uma fotografia."; return false; }
+          if (!dados.fotos) dados.fotos = [];
+          const nova = { id: novoId(), pacienteId: p.id, data: hojeTexto(), criadaEm: Date.now(), tipo: tipo.value,
+                         nota: nota.value.trim(), partilhada: partilhar.checked, imagem: imagem };
+          dados.fotos.push(nova);
+          if (!guardarDados()) {
+            dados.fotos.pop();
+            erro.textContent = "Sem espaço no navegador para mais fotografias. Apague algumas (na versão final ficam no servidor).";
+            return false;
+          }
+          alertaSimples("Fotografia guardada.");
+          if (depois) depois();
+        } }
+      ]);
+    }
+
+    // Registo de peso pelo próprio paciente (check-in)
+    function abrirRegistoPesoPaciente(p, depois) {
+      const corpo = document.createElement("div");
+      const peso = document.createElement("input");
+      peso.inputMode = "decimal";
+      peso.placeholder = "ex.: 81,2";
+      const cintura = document.createElement("input");
+      cintura.inputMode = "decimal";
+      cintura.placeholder = "opcional";
+      const erro = document.createElement("p");
+      erro.className = "erro";
+      corpo.append(campo("O meu peso hoje (kg)", peso), campo("Perímetro abdominal (cm)", cintura), erro);
+      abrirModal("Registar o meu peso", corpo, [
+        { texto: "Cancelar", classe: "secundario" },
+        { texto: "Guardar", classe: "verde", acao: () => {
+          const v = numeroOuNulo(peso.value);
+          if (!v || v < 2 || v > 350) { erro.textContent = "Escreva o peso em kg (ex.: 81,2)."; return false; }
+          if (!p.medicoes) p.medicoes = [];
+          p.medicoes.push({ id: novoId(), data: hojeTexto(), origem: "paciente", peso: v, cintura: numeroOuNulo(cintura.value),
+                            altura: null, glicemia: null, sistolica: null, diastolica: null });
+          guardarDados();
+          alertaSimples("Peso registado. Continue assim!");
+          if (depois) depois();
+        } }
+      ]);
+    }
+
+
+    /* =====================================================================
+       16. v7.6 – PAINEL (DASHBOARD) DO CONSULTÓRIO
+       ===================================================================== */
+
+    function mesAnterior(aaaamm, n) {
+      const d = new Date(Number(aaaamm.slice(0, 4)), Number(aaaamm.slice(5, 7)) - 1 - n, 1, 12);
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+    }
+
+    const NOMES_MESES_CURTOS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+
+    function desenharPainel() {
+      const caixa = document.getElementById("conteudoPainel");
+      caixa.innerHTML = "";
+      const hoje = hojeTexto();
+      const mes = hoje.slice(0, 7);
+      const ha30 = somarDias(hoje, -30);
+
+      // ---- Números principais ----
+      const hojeConsultas = dados.consultas.filter(c => c.data === hoje && c.estado !== "cancelada");
+      const proximos7 = dados.consultas.filter(c => c.estado === "agendada" && c.data > hoje && c.data <= somarDias(hoje, 7));
+      const ultimos30 = dados.consultas.filter(c => c.data >= ha30 && c.data <= hoje && ["realizada", "ausente"].includes(c.estado));
+      const faltas = ultimos30.filter(c => c.estado === "ausente").length;
+      const taxaFaltas = ultimos30.length ? Math.round((faltas / ultimos30.length) * 100) : 0;
+      const receitaMes = receitas().filter(r => r.dataPagamento.slice(0, 7) === mes).reduce((t, r) => t + r.valor, 0);
+      const porEnviar = dados.planos.filter(pl => estadoEnvio(pl) === "por_enviar").length;
+      const aguardamExames = dados.consultas.filter(c => situacaoPos(c) === "exames").length;
+      const comPlanoAtivo = new Set(dados.planos.filter(pl => !pl.anulado && pl.inicio <= hoje && pl.fim > hoje).map(pl => pl.pacienteId)).size;
+
+      // Peso perdido por todos os pacientes (primeira medição → última)
+      let perdaTotal = 0;
+      const progresso = [];
+      dados.pacientes.forEach(p => {
+        const comPeso = medicoesDe(p).filter(m => m.peso);
+        if (comPeso.length < 2) return;
+        const dif = Math.round((comPeso[comPeso.length - 1].peso - comPeso[0].peso) * 10) / 10;
+        if (dif < 0) perdaTotal += -dif;
+        progresso.push({ p, dif });
+      });
+
+      const tiles = document.createElement("div");
+      tiles.className = "indicadores painel-numeros";
+      const tile = (valor, legenda, acao) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "indicador";
+        b.innerHTML = "<strong>" + valor + "</strong>";
+        b.appendChild(document.createTextNode(legenda));
+        if (acao) b.addEventListener("click", acao); else b.disabled = true;
+        tiles.appendChild(b);
+      };
+      tile(hojeConsultas.length, "Consultas hoje", () => { mostrarSub("subAgenda"); document.getElementById("filtroData").value = "hoje"; desenharAgenda(); });
+      tile(proximos7.length, "Próximos 7 dias", () => { mostrarSub("subAgenda"); document.getElementById("filtroData").value = "proximas"; desenharAgenda(); });
+      tile(taxaFaltas + "%", "Faltas (30 dias)", () => { mostrarSub("subAgenda"); document.getElementById("filtroData").value = "todas"; document.getElementById("filtroEstado").value = "ausente"; desenharAgenda(); });
+      tile(formatarMT(receitaMes), "Recebido este mês", () => { mostrarSub("subDashboard"); document.querySelector('.separador[data-parte="relPagamentos"]').click(); });
+      tile(porEnviar, "Planos por enviar", () => { mostrarSub("subAcompanhamento"); document.getElementById("filtroEstadoPlano").value = "por_enviar"; desenharListaPlanos(); });
+      tile(aguardamExames, "Aguardam exames", () => { mostrarSub("subAgenda"); document.getElementById("filtroData").value = "todas"; document.getElementById("filtroEstado").value = "realizada"; desenharAgenda(); });
+      tile(comPlanoAtivo, "Pacientes com plano ativo");
+      tile(numeroCurto(perdaTotal) + " kg", "Peso perdido pelos pacientes");
+      caixa.appendChild(tiles);
+
+      const cartao = (titulo, subtitulo, conteudo) => {
+        const c = document.createElement("div");
+        c.className = "cartao";
+        c.innerHTML = "<h3>" + titulo + "</h3>" + (subtitulo ? "<p class='detalhe'>" + subtitulo + "</p>" : "");
+        c.appendChild(conteudo);
+        caixa.appendChild(c);
+      };
+
+      // ---- Receita dos últimos 6 meses ----
+      const meses = [5, 4, 3, 2, 1, 0].map(n => mesAnterior(mes, n));
+      const rec = receitas();
+      cartao("Receita por mês", "Consultas + planos pagos, últimos 6 meses", graficoColunas(meses.map(m => ({
+        rotulo: NOMES_MESES_CURTOS[Number(m.slice(5, 7)) - 1],
+        titulo: NOMES_MESES_CURTOS[Number(m.slice(5, 7)) - 1] + " " + m.slice(0, 4),
+        valor: rec.filter(r => r.dataPagamento.slice(0, 7) === m).reduce((t, r) => t + r.valor, 0)
+      })), { titulo: "Receita", coluna: "Mês", formato: formatarMT, curto: v => numeroCurto(v) }));
+
+      // ---- Consultas realizadas por semana (8 semanas) ----
+      const semanaAtual = inicioSemana(hoje);
+      const semanas = [7, 6, 5, 4, 3, 2, 1, 0].map(n => somarDias(semanaAtual, -7 * n));
+      cartao("Consultas realizadas por semana", "Últimas 8 semanas", graficoColunas(semanas.map(s => ({
+        rotulo: dataCurta(s).slice(0, 5),
+        titulo: "Semana de " + dataCurta(s),
+        valor: dados.consultas.filter(c => c.estado === "realizada" && c.data >= s && c.data <= somarDias(s, 6)).length
+      })), { titulo: "Consultas", coluna: "Semana", formato: v => v + (v === 1 ? " consulta" : " consultas") }));
+
+      // ---- Consultas por tipo ----
+      cartao("Consultas por tipo", "Todas as marcações (exceto canceladas)", graficoBarras(TIPOS_CONSULTA.map(t => ({
+        rotulo: t.nome,
+        valor: dados.consultas.filter(c => c.tipo === t.nome && c.estado !== "cancelada").length
+      })).sort((a, b) => b.valor - a.valor), { formato: v => String(v) }));
+
+      // ---- Evolução dos pacientes ----
+      const lista = document.createElement("div");
+      if (!progresso.length) {
+        lista.innerHTML = "<p class='detalhe'>Ainda não há pacientes com 2 ou mais pesagens.</p>";
+      } else {
+        progresso.sort((a, b) => a.dif - b.dif).slice(0, 6).forEach(({ p, dif }) => {
+          const l = document.createElement("div");
+          l.className = "linha linha-progresso";
+          const prog = progressoObjetivo(p);                       // v7.7
+          l.innerHTML = linkFicha(p) + '<span class="' + (dif < 0 ? "perdeu" : "ganhou") + '">' + (dif > 0 ? "+" : "") + numeroCurto(dif) + " kg" +
+            (prog ? '<br><span class="detalhe">' + prog.percentagem + "% do objetivo</span>" : "") + "</span>";
+          lista.appendChild(l);
+        });
+      }
+      cartao("Evolução dos pacientes", "Diferença de peso desde a primeira medição. Toque no nome para ver o gráfico.", lista);
     }
 
 
