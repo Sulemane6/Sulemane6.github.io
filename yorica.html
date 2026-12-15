@@ -7,7 +7,9 @@
 
   <!--
     =====================================================================
-    PROTÓTIPO – VERSÃO 7.8
+    PROTÓTIPO – VERSÃO 7.9
+    v7.9: anexar um plano em PDF feito fora da plataforma (máx. 2 MB neste protótipo);
+    o paciente vê o PDF na sua área com marca de água. (A ilustração do prato foi retirada a pedido da Dra.)
     v7.8: "Sugerir cardápio" no editor do plano (base de refeições equilibradas com alimentos
     locais; preferências: vegetariano, sem lactose, controlo da glicemia, económico); a sugestão
     fica "por rever" e não pode ser enviada antes de a Dra. a rever.
@@ -481,6 +483,7 @@
     .plano-refeicao { font-weight: bold; font-size: 0.8rem; }
     .plano-dia ul, .plano-recomendacoes ul { margin: 2px 0; padding-left: 18px; }
     .plano-recomendacoes { border: 1px solid #111; padding: 8px; margin-bottom: 14px; }
+    .folha-pdf { width: 100%; height: 75vh; border: none; background-color: #fff; }
     .plano-rodape { border-top: 2px solid #111; text-align: center; font-family: "Times New Roman", serif; font-size: 0.8rem; padding-top: 6px; margin-top: 18px; }
     .vazio { color: #999; }
 
@@ -2888,7 +2891,7 @@
     // Se não estiver, pede uma mensagem (obrigatória) a explicar como foi enviado.
     function confirmarEnvioPlano(pl, depois) {
       // v7.8: não deixa enviar uma sugestão automática sem a Dra. a rever
-      if (temConteudo(pl) && pl.conteudo.sugestaoAutomatica) {
+      if (sugestaoPorRever(pl)) {
         abrirModal("Cardápio por rever",
           "<p class='aviso'>✨ Este cardápio foi sugerido automaticamente e ainda não foi revisto.</p>" +
           "<p>Abra o plano, ajuste o que for preciso e toque em <strong>\"Revi o cardápio\"</strong> antes de o enviar.</p>",
@@ -2963,19 +2966,33 @@
 
         // v7.4: escrever ou ver o plano (layout do consultório)
         if (!pl.anulado) {
+          const tag = document.createElement("div");
           if (!temConteudo(pl)) {
-            const tag = document.createElement("div");
-            tag.innerHTML = '<span class="etiqueta pendente">Plano por escrever</span>';
-            div.appendChild(tag);
-          } else if (pl.conteudo.sugestaoAutomatica) {
-            const tag = document.createElement("div");
+            tag.innerHTML = '<span class="etiqueta pendente">Plano por escrever ou anexar</span>';
+          } else if (temAnexo(pl)) {
+            tag.innerHTML = '<span class="etiqueta envio-enviado">📎 PDF anexado</span> <span class="detalhe">' + escapar(pl.anexo.nome) + "</span>";   // v7.9
+          } else if (sugestaoPorRever(pl)) {
             tag.innerHTML = '<span class="etiqueta pendente">✨ Sugestão por rever</span>';      // v7.8
-            div.appendChild(tag);
           }
-          div.appendChild(criarBotao(temConteudo(pl) ? "✍️ Editar plano" : "✍️ Escrever plano", "botao pequeno", () => abrirEditorPlano(pl)));
-          if (temConteudo(pl)) {
+          if (tag.innerHTML) div.appendChild(tag);
+
+          if (temAnexo(pl)) {
+            // v7.9: plano em PDF – abrir, substituir ou remover
+            div.appendChild(criarBotao("📄 Abrir PDF", "botao pequeno", () => abrirPdfNovoSeparador(pl)));
             div.appendChild(document.createTextNode(" "));
-            div.appendChild(criarBotao("📄 Ver / imprimir", "botao pequeno secundario", () => abrirFolhaPlano(pl, "consultorio")));
+            div.appendChild(criarBotao("Substituir PDF", "botao pequeno secundario", () => escolherPdf(pl)));
+            div.appendChild(document.createTextNode(" "));
+            div.appendChild(criarBotao("Remover PDF", "botao pequeno secundario", () => {
+              delete pl.anexo; guardarDados(); desenharListaPlanos(); alertaSimples("PDF removido.");
+            }));
+          } else {
+            div.appendChild(criarBotao(temEscrito(pl) ? "✍️ Editar plano" : "✍️ Escrever plano", "botao pequeno", () => abrirEditorPlano(pl)));
+            if (temEscrito(pl)) {
+              div.appendChild(document.createTextNode(" "));
+              div.appendChild(criarBotao("📄 Ver / imprimir", "botao pequeno secundario", () => abrirFolhaPlano(pl, "consultorio")));
+            }
+            div.appendChild(document.createTextNode(" "));
+            div.appendChild(criarBotao("📎 Anexar PDF", "botao pequeno secundario", () => escolherPdf(pl)));   // v7.9
           }
           div.appendChild(document.createElement("br"));
         }
@@ -4059,8 +4076,103 @@
       };
     }
 
-    function temConteudo(pl) {
+    // v7.9: plano escrito na plataforma
+    function temEscrito(pl) {
       return Boolean(pl.conteudo && pl.conteudo.dias && pl.conteudo.dias.some(d => REFEICOES.some(r => (d[r] || "").trim())));
+    }
+
+    // v7.9: plano em PDF anexado (feito fora da plataforma)
+    function temAnexo(pl) {
+      return Boolean(pl.anexo && pl.anexo.dados);
+    }
+
+    // O plano existe se foi escrito OU se tem um PDF anexado
+    function temConteudo(pl) {
+      return temEscrito(pl) || temAnexo(pl);
+    }
+
+    // Sugestão automática ainda por rever (só conta se o paciente não tiver um PDF anexado)
+    function sugestaoPorRever(pl) {
+      return !temAnexo(pl) && Boolean(pl.conteudo && pl.conteudo.sugestaoAutomatica);
+    }
+
+
+    /* ---------- v7.9: anexar um plano em PDF feito fora da plataforma ----------
+       O PDF fica guardado no navegador (máx. 2 MB). Na Fase 2 fica no servidor.  */
+    const TAMANHO_MAX_PDF = 2 * 1024 * 1024;
+
+    function escolherPdf(pl) {
+      const entrada = document.createElement("input");
+      entrada.type = "file";
+      entrada.accept = "application/pdf,.pdf";
+      entrada.addEventListener("change", () => {
+        const f = entrada.files[0];
+        if (!f) return;
+        if (f.type !== "application/pdf" && !f.name.toLowerCase().endsWith(".pdf")) {
+          abrirModal("Ficheiro não aceite", "<p>Escolha um ficheiro em PDF.</p>");
+          return;
+        }
+        if (f.size > TAMANHO_MAX_PDF) {
+          abrirModal("PDF demasiado grande", "<p>O PDF tem " + (f.size / 1048576).toFixed(1).replace(".", ",") +
+            " MB. Neste protótipo o máximo é 2 MB.</p><p class='detalhe'>Dica: guarde o PDF com qualidade de imagem mais baixa " +
+            "ou use \"Comprimir PDF\" no seu programa. Na versão final (com servidor) não há este limite.</p>");
+          return;
+        }
+        const leitor = new FileReader();
+        leitor.onload = () => {
+          const anterior = pl.anexo;
+          pl.anexo = { nome: f.name, tamanho: f.size, dados: leitor.result, anexadoEm: hojeTexto() };
+          if (!guardarDados()) {
+            pl.anexo = anterior;
+            abrirModal("Sem espaço", "<p>Não há espaço no navegador para este PDF. Remova PDFs ou fotografias antigas.</p>" +
+              "<p class='detalhe'>Na versão final (com servidor) não há este limite.</p>");
+            return;
+          }
+          desenharListaPlanos();
+          alertaSimples("PDF anexado ao plano.");
+        };
+        leitor.readAsDataURL(f);
+      });
+      entrada.click();
+    }
+
+    // Converte o PDF guardado num endereço temporário que o navegador consegue abrir
+    function urlDoPdf(pl) {
+      const base64 = pl.anexo.dados.split(",")[1];
+      const bytes = Uint8Array.from(atob(base64), ch => ch.charCodeAt(0));
+      return URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+    }
+
+    // Consultório: abre o PDF num separador novo (para ver, imprimir ou enviar)
+    function abrirPdfNovoSeparador(pl) {
+      window.open(urlDoPdf(pl), "_blank", "noopener");
+    }
+
+    // Paciente: mostra o PDF dentro da plataforma, com marca de água por cima
+    function abrirFolhaPdf(pl) {
+      const p = dados.pacientes.find(x => x.id === pl.pacienteId);
+      const papel = document.getElementById("folhaPapel");
+      papel.innerHTML = "";
+      const quadro = document.createElement("iframe");
+      quadro.className = "folha-pdf";
+      quadro.title = "O meu plano alimentar";
+      quadro.src = urlDoPdf(pl) + "#toolbar=0&navpanes=0";
+      papel.appendChild(quadro);
+      const alternativa = document.createElement("p");
+      alternativa.className = "detalhe";
+      alternativa.textContent = "Se o plano não aparecer completo neste telemóvel, toque em \"Abrir em ecrã inteiro\".";
+      papel.appendChild(alternativa);
+      papel.appendChild(criarBotao("Abrir em ecrã inteiro", "botao pequeno secundario", () => abrirPdfNovoSeparador(pl)));
+      document.body.classList.add("folha-paciente");
+      const marca = document.getElementById("folhaMarcaAgua");
+      const texto = escapar(p.nome + " " + p.apelido + " · " + (p.processo || ""));
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200">' +
+        '<text x="160" y="100" text-anchor="middle" transform="rotate(-30 160 100)" ' +
+        'font-family="Arial" font-size="16" font-weight="bold" fill="rgba(194,65,12,0.18)">' + texto + "</text></svg>";
+      marca.style.backgroundImage = 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")';
+      document.getElementById("botaoImprimirPlano").style.display = "none";
+      document.getElementById("avisoFolhaPaciente").style.display = "block";
+      document.getElementById("folhaPlano").style.display = "block";
     }
 
     // ---------- Editor do plano ----------
@@ -4386,7 +4498,7 @@
       let enviadas = 0;
       mensagensDeHoje().forEach(m => {
         if (!mensagemNaHora(m)) return;
-        if (m.planoEnvio && (!temConteudo(m.planoEnvio) || m.planoEnvio.conteudo.sugestaoAutomatica)) return;   // só planos escritos e revistos
+        if (m.planoEnvio && (!temConteudo(m.planoEnvio) || sugestaoPorRever(m.planoEnvio))) return;   // só planos prontos e revistos
         if (m.planoEnvio) marcarPlanoEnviado(m.planoEnvio);
         else if (m.plano) m.plano.alertaEnviado = true;
         else m.consulta.lembretes[m.chave] = true;
@@ -4609,7 +4721,8 @@
             dataBonita(pl.envioPrevisto) + "</span>";
         } else if (envio === "enviado" && temConteudo(pl)) {
           linha.innerHTML += '<span class="etiqueta envio-enviado">Disponível</span><br>';
-          linha.appendChild(criarBotao("📄 Ver o meu plano", "botao pequeno", () => abrirFolhaPlano(pl, "paciente")));
+          linha.appendChild(criarBotao("📄 Ver o meu plano", "botao pequeno",
+            () => temAnexo(pl) ? abrirFolhaPdf(pl) : abrirFolhaPlano(pl, "paciente")));     // v7.9
         } else {
           linha.innerHTML += '<span class="etiqueta envio-enviado">Enviado</span>';
         }
