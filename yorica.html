@@ -7,7 +7,13 @@
 
   <!--
     =====================================================================
-    PROTÓTIPO – VERSÃO 7.2
+    PROTÓTIPO – VERSÃO 7.4
+    v7.4: plano alimentar escrito no sistema com o layout do consultório (imprimir/PDF);
+    MODO DEMONSTRAÇÃO (simulação da Fase 2): login do paciente e "A minha área" com o plano
+    e marca de água, código por SMS simulado, caixa de saída automática e pagamento simulado.
+    v7.3: observações depois da consulta; "Aguarda resultados de exames"; consulta de resultados
+    com ou sem custo; encerrar consulta; data prevista e estado de envio do plano
+    (por enviar / enviado / cancelado), só depois de pago; planos a enviar em "Mensagens de hoje".
     v7.2: número de processo do paciente, obrigatório na primeira consulta realizada (sugerido: YOR-0001...).
     v7.1: os botões "Marcar" da página de apresentação já trazem o tipo de consulta escolhido.
     v7: avança sozinho entre passos, janela com o que falta, consultório marca em nome
@@ -248,6 +254,18 @@
     }
 
     .etiqueta.pendente { background-color: var(--dourado); }
+    /* v7.3: estados do envio e da situação depois da consulta */
+    .etiqueta.envio-por_enviar { background-color: var(--laranja); }
+    .etiqueta.envio-enviado { background-color: var(--verde); }
+    .etiqueta.envio-cancelado { background-color: var(--cinza); }
+    .etiqueta.envio-aguarda_pagamento { background-color: var(--dourado); }
+    .etiqueta.situacao-plano { background-color: var(--verde); }
+    .etiqueta.situacao-exames { background-color: #7c3aed; }
+    .etiqueta.situacao-resultados_marcados { background-color: #0e7490; }
+    .etiqueta.situacao-resultados_vistos { background-color: #0e7490; }
+    .etiqueta.situacao-sem_acompanhamento,
+    .etiqueta.situacao-encerrada,
+    .etiqueta.situacao-por_registar { background-color: var(--cinza); }
     .etiqueta.processo { background-color: var(--castanho); font-weight: normal; }   /* v7.2 */
     .etiqueta.anulado { background-color: var(--cinza); }
 
@@ -312,6 +330,88 @@
       color: var(--castanho);
       cursor: pointer;
       width: 100%;
+    }
+
+    /* ---------- v7.4: MODO DEMONSTRAÇÃO ---------- */
+    #faixaDemo {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: repeating-linear-gradient(45deg, #7c3aed, #7c3aed 12px, #6d28d9 12px, #6d28d9 24px);
+      color: #fff;
+      text-align: center;
+      font-weight: bold;
+      font-size: 0.8rem;
+      padding: 6px 10px;
+    }
+    body.modo-demo nav#menu { top: 30px; }
+
+    .telemovel-simulado {
+      background-color: #111827;
+      border-radius: 18px;
+      padding: 10px;
+      margin: 10px 0;
+      color: #fff;
+    }
+    .telemovel-topo { font-size: 0.75rem; opacity: 0.8; margin-bottom: 6px; }
+    .telemovel-sms { background-color: #374151; border-radius: 12px; padding: 10px; font-size: 0.95rem; }
+
+    /* ---------- v7.4: FOLHA DO PLANO (layout do modelo do consultório) ---------- */
+    #folhaPlano {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background-color: #e7e5e4;
+      overflow-y: auto;
+      padding: 10px;
+    }
+    .folha-barra { display: flex; gap: 8px; justify-content: space-between; max-width: 800px; margin: 0 auto 10px; }
+    .folha-barra .botao { margin-top: 0; }
+    .folha-papel-caixa { position: relative; max-width: 800px; margin: 0 auto; overflow: hidden; }
+    #folhaPapel {
+      background-color: #fff;
+      color: #111;
+      padding: 24px 18px;
+      font-family: Calibri, Arial, sans-serif;
+      font-size: 0.95rem;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+    }
+    /* Marca de água: imagem com o nome e o nº de processo, repetida por cima de toda a folha */
+    #folhaMarcaAgua {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background-repeat: repeat;
+    }
+    body.folha-paciente #folhaPapel { user-select: none; -webkit-user-select: none; }
+    .plano-cabecalho { display: flex; align-items: center; gap: 12px; border-bottom: 2px solid #111; padding-bottom: 8px; }
+    .plano-cabecalho img { width: 46px; height: auto; }
+    .plano-marca { font-family: Arial, sans-serif; font-weight: 900; font-size: 1.35rem; color: #16a34a; letter-spacing: 0.5px; }
+    .plano-servicos { font-family: "Times New Roman", serif; font-weight: bold; font-size: 0.72rem; }
+    .plano-dados { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.85rem; }
+    .plano-dados th, .plano-dados td { border: 1px solid #111; padding: 4px 6px; text-align: left; }
+    .plano-dados th { background-color: #fef9c3; white-space: nowrap; }
+    .plano-titulo { text-align: center; color: #111; font-size: 1.1rem; margin: 10px 0; }
+    .plano-titulo small { font-style: italic; font-size: 0.95rem; }
+    .plano-dia { width: 100%; border-collapse: collapse; margin-bottom: 14px; page-break-inside: avoid; }
+    .plano-dia th, .plano-dia td { border: 1px solid #111; padding: 4px 8px; vertical-align: middle; text-align: left; }
+    .plano-dia th { background-color: #ffff00; font-size: 0.95rem; }
+    .plano-dia-n { width: 32%; font-size: 0.8rem !important; }
+    .plano-refeicao { font-weight: bold; font-size: 0.8rem; }
+    .plano-dia ul, .plano-recomendacoes ul { margin: 2px 0; padding-left: 18px; }
+    .plano-recomendacoes { border: 1px solid #111; padding: 8px; margin-bottom: 14px; }
+    .plano-rodape { border-top: 2px solid #111; text-align: center; font-family: "Times New Roman", serif; font-size: 0.8rem; padding-top: 6px; margin-top: 18px; }
+    .vazio { color: #999; }
+
+    @media print {
+      /* Consultório: imprime só a folha do plano */
+      body.a-imprimir-plano > *:not(#folhaPlano) { display: none !important; }
+      body.a-imprimir-plano #folhaPlano { position: static; background: #fff; padding: 0; overflow: visible; }
+      body.a-imprimir-plano .folha-barra, body.a-imprimir-plano #avisoFolhaPaciente { display: none !important; }
+      body.a-imprimir-plano #folhaPapel { box-shadow: none; }
+      /* Paciente: não imprime o plano (dificulta a cópia) */
+      body.folha-paciente * { display: none !important; }
     }
 
     /* ---------- v7: ESTILOS NOVOS ---------- */
@@ -561,6 +661,9 @@
 </head>
 <body>
 
+  <!-- v7.4: faixa do modo demonstração (só aparece quando está ligado) -->
+  <div id="faixaDemo" style="display:none">🎭 MODO DEMONSTRAÇÃO · SIMULAÇÃO · SMS, WhatsApp e pagamentos não são reais</div>
+
   <!-- ================= CABEÇALHO ================= -->
   <header>
     <h1>Dra. YORICA</h1>
@@ -572,6 +675,7 @@
   <nav id="menu">
     <button data-vista="vistaAgendar" class="ativo">Agendar consulta</button>
     <button data-vista="vistaMinhas">As minhas consultas</button>
+    <button data-vista="vistaArea" style="display:none">A minha área 👤</button>
     <button data-vista="vistaConsultorio">Consultório 🔒</button>
   </nav>
 
@@ -678,6 +782,23 @@
       <div id="listaMinhas"></div>
     </section>
 
+    <!-- ========== v7.4: A MINHA ÁREA (login do paciente, modo demonstração) ========== -->
+    <section id="vistaArea" class="vista">
+      <div id="areaLogin" class="cartao">
+        <h2>A minha área</h2>
+        <p class="detalhe">Entre com o número de telemóvel e a sua password para ver as suas consultas e o seu plano alimentar.</p>
+        <label for="campoTelefoneLogin">Número de telemóvel</label>
+        <input id="campoTelefoneLogin" type="tel" placeholder="84 123 4567" autocomplete="tel">
+        <label for="campoSenhaLogin">Password</label>
+        <input id="campoSenhaLogin" type="password" autocomplete="current-password">
+        <p class="erro" id="erroLogin"></p>
+        <button class="botao" id="botaoEntrarArea">Entrar</button>
+        <button class="botao secundario" id="botaoCriarSenha">Criar ou recuperar password</button>
+        <p class="detalhe">Primeira vez? Toque em "Criar ou recuperar password". Vai receber um código por SMS.</p>
+      </div>
+      <div id="areaPaciente" style="display:none"></div>
+    </section>
+
     <!-- ========== VISTA 3: CONSULTÓRIO (área reservada) ========== -->
     <section id="vistaConsultorio" class="vista">
 
@@ -693,11 +814,14 @@
 
       <!-- Conteúdo do consultório (só depois do PIN) -->
       <div id="areaConsultorio" style="display:none">
+        <!-- v7.4: liga/desliga as simulações da Fase 2 -->
+        <button class="botao secundario largo" id="botaoModoDemo" style="margin-top:0">🎭 Modo demonstração</button>
         <nav id="menuConsultorio">
           <button data-sub="subAgenda" class="ativo">Consultas agendadas</button>
           <button data-sub="subMensagens">Mensagens de hoje</button>
           <button data-sub="subAcompanhamento">Acompanhamento</button>
           <button data-sub="subDashboard">Relatório</button>
+          <button data-sub="subCaixaSaida" style="display:none">Caixa de saída 📤</button>
           <button id="botaoAgendarConsultorio">+ Agendar para paciente</button>
         </nav>
 
@@ -738,7 +862,15 @@
         <div id="subMensagens" class="sub" style="display:none">
           <h2>Mensagens a enviar hoje</h2>
           <p class="detalhe">Toque em "Abrir WhatsApp" e depois em Enviar. Marque como enviada para tirar da lista.</p>
+          <p class="aviso" id="notaDemoMensagens" style="display:none">🎭 Modo demonstração: estas mensagens saem sozinhas à hora indicada e passam para a "Caixa de saída".</p>
           <div class="cartao" id="listaMensagens"></div>
+        </div>
+
+        <!-- v7.4: Sub-vista: caixa de saída (mensagens enviadas automaticamente, simulação) -->
+        <div id="subCaixaSaida" class="sub" style="display:none">
+          <h2>Caixa de saída</h2>
+          <p class="detalhe">Simulação: mensagens que o sistema "enviou" sozinho (SMS e WhatsApp).</p>
+          <div class="cartao" id="listaCaixaSaida"></div>
         </div>
 
         <!-- Sub-vista: acompanhamento (plano alimentar) -->
@@ -775,6 +907,12 @@
               <input id="campoCodigoTransacao" type="text" placeholder="Ex.: 9AB12CD3EF">
             </div>
 
+            <!-- v7.3: o plano só se envia depois de pago -->
+            <div id="blocoEnvioPlano">
+              <label for="campoEnvioPlano">Data prevista de envio do plano</label>
+              <input id="campoEnvioPlano" type="date">
+            </div>
+
             <p><strong>Valor: <span id="valorPlano"></span></strong></p>
             <p class="detalhe" id="fimPlano"></p>
             <p class="erro" id="erroPlano"></p>
@@ -790,6 +928,18 @@
           </div>
 
           <h3>Planos registados</h3>
+          <!-- v7.3: consultar os planos pelo estado -->
+          <div class="cartao">
+            <label for="filtroEstadoPlano">Estado do plano</label>
+            <select id="filtroEstadoPlano">
+              <option value="">Todos</option>
+              <option value="por_enviar">Por enviar</option>
+              <option value="enviado">Enviados</option>
+              <option value="cancelado">Cancelados</option>
+              <option value="aguarda_pagamento">Aguardam pagamento</option>
+            </select>
+            <p class="detalhe" id="contagemPlanos"></p>
+          </div>
           <div class="cartao" id="listaPlanos"></div>
         </div>
 
@@ -831,6 +981,13 @@
           <div class="cartao" id="detalhePagamentos" style="display:none; margin-top:10px"></div>
 
           <!-- v7: consultas (2.500 MT) e planos separados -->
+          <!-- v7.3: estado dos planos (as linhas abrem a lista) -->
+          <h3>Estado dos planos</h3>
+          <div class="cartao">
+            <table id="tabelaEnvio"></table>
+            <div id="detalheEnvio" style="display:none; margin-top:12px"></div>
+          </div>
+
           <h3>Consultas e planos</h3>
           <div class="cartao">
             <table id="tabelaOrigem"></table>
@@ -886,6 +1043,19 @@
       <h3 id="modalTitulo"></h3>
       <div id="modalCorpo"></div>
       <div id="modalBotoes" class="modal-botoes"></div>
+    </div>
+  </div>
+
+  <!-- v7.4: folha do plano alimentar (layout do consultório) -->
+  <div id="folhaPlano" style="display:none">
+    <div class="folha-barra">
+      <button class="botao pequeno secundario" id="botaoFecharPlano">✕ Fechar</button>
+      <button class="botao pequeno" id="botaoImprimirPlano">🖨️ Imprimir / guardar PDF</button>
+    </div>
+    <p class="aviso" id="avisoFolhaPaciente" style="display:none">Este plano é pessoal e está identificado com o seu nome e número de processo.</p>
+    <div class="folha-papel-caixa">
+      <div id="folhaMarcaAgua"></div>
+      <div id="folhaPapel"></div>
     </div>
   </div>
 
@@ -1118,6 +1288,7 @@
       document.querySelectorAll("#menu button").forEach(b => {
         b.classList.toggle("ativo", b.dataset.vista === id);
       });
+      if (id === "vistaArea") desenharArea();          // v7.4
       window.scrollTo(0, 0);
     }
 
@@ -1416,6 +1587,8 @@
       document.getElementById("tituloDados").textContent = peloConsultorio ? "3. Dados do paciente" : "3. Os seus dados";
       limparPacienteEscolhido();
       limparErros();
+      smsConfirmadoPara = null;          // v7.4
+      setTimeout(preencherComSessao, 0); // v7.4: paciente com sessão iniciada
       desenharTipos();
       desenharDatas();
     }
@@ -1490,6 +1663,15 @@
         return;
       }
 
+      // v7.4 (simulação): confirmar o número com um código por SMS antes de gravar
+      if (demoAtivo() && marcacao.origem === "paciente" && smsConfirmadoPara !== telefone) {
+        pedirCodigoSMS(telefone, "para confirmar a marcação", () => {
+          smsConfirmadoPara = telefone;
+          document.getElementById("botaoMarcar").click();
+        });
+        return;
+      }
+
       // Se o número já existe, reaproveita o paciente (e atualiza os dados)
       let paciente = dados.pacientes.find(p => p.telefone === telefone);
       if (paciente) {
@@ -1513,12 +1695,24 @@
         origem: marcacao.origem,
         mensagem: document.getElementById("campoMensagem").value.trim(),   // v2
         reagendamentos: 0,                                                 // v2
+        consultaAnteriorId: marcacao.resultadosDe || null,                 // v7.3: consulta de resultados
+        semCusto: Boolean(marcacao.resultadosDe && marcacao.semCusto),     // v7.3
         criadaEm: hojeTexto()
       };
       dados.consultas.push(consulta);
+      // v7.3: a consulta que aguardava exames fica ligada à consulta de resultados
+      if (marcacao.resultadosDe) {
+        const anterior = dados.consultas.find(x => x.id === marcacao.resultadosDe);
+        if (anterior) {
+          anterior.posConsulta = "resultados_marcados";
+          anterior.consultaResultadosId = consulta.id;
+        }
+      }
       guardarDados();
       mostrarConfirmacao(consulta, paciente, "nova");
     });
+
+    let smsConfirmadoPara = null;   // v7.4: número já confirmado por SMS nesta marcação
 
     // v7: janela com a lista do que falta preencher
     function mostrarEmFalta(lista) {
@@ -1686,6 +1880,7 @@
       if (id === "subMensagens") desenharMensagens();
       if (id === "subAcompanhamento") desenharAcompanhamento();
       if (id === "subDashboard") desenharDashboard();
+      if (id === "subCaixaSaida") desenharCaixaSaida();   // v7.4
     }
 
     document.querySelectorAll("#menuConsultorio button[data-sub]").forEach(b => {
@@ -1796,30 +1991,48 @@
           }
         }
 
-        // v7: depois da consulta realizada mostra o pagamento e o acompanhamento
+        // v7/v7.3: depois da consulta realizada mostra o pagamento e a situação
         if (c.estado === "realizada") {
           const resumo = document.createElement("div");
           resumo.className = "detalhe";
-          resumo.innerHTML = c.pagamento
-            ? "💰 Consulta paga: " + formatarMT(c.pagamento.valor) + " (" + c.pagamento.metodo + ")"
+          resumo.innerHTML = c.semCusto ? "💰 Consulta de resultados sem custo"
+            : c.pagamento ? "💰 Consulta paga: " + formatarMT(c.pagamento.valor) + " (" + c.pagamento.metodo + ")"
             : "💰 Pagamento da consulta não registado";
           div.appendChild(resumo);
 
+          const situacao = situacaoPos(c);
+          const etiqueta = document.createElement("div");
+          etiqueta.innerHTML = '<span class="etiqueta situacao-' + situacao + '">' + NOMES_SITUACAO[situacao] + "</span>" +
+            (situacao === "resultados_marcados" ? textoConsultaResultados(c) : "");
+          div.appendChild(etiqueta);
+
+          // Última observação
+          if (c.observacoes && c.observacoes.length) {
+            const ultima = c.observacoes[c.observacoes.length - 1];
+            const nota = document.createElement("div");
+            nota.className = "mensagem-paciente";
+            nota.textContent = "📝 " + ultima.texto;
+            div.appendChild(nota);
+          }
+
+          const irParaPlano = () => {
+            mostrarSub("subAcompanhamento");
+            document.getElementById("campoConsultaPlano").value = c.id;
+            atualizarResumoPlano();
+          };
           const plano = planoDaConsulta(c);
           if (plano) {
             div.appendChild(criarBotao("Ver plano " + plano.periodo.toLowerCase() + (plano.anulado ? " (anulado)" : ""), "botao pequeno secundario",
               () => abrirFichaPaciente(c.pacienteId)));
-          } else {
-            if (c.acompanhamento === "nao") {
-              const sem = document.createElement("div");
-              sem.innerHTML = '<span class="etiqueta cancelada">Consulta sem acompanhamento</span>';
-              div.appendChild(sem);
-            }
-            div.appendChild(criarBotao("Registar plano alimentar", "botao pequeno", () => {
-              mostrarSub("subAcompanhamento");
-              document.getElementById("campoConsultaPlano").value = c.id;
-              atualizarResumoPlano();
-            }));
+          } else if (situacao === "exames") {
+            // v7.3: resultados chegaram -> plano; ou marcar consulta de resultados; ou encerrar
+            div.appendChild(criarBotao("Registar plano", "botao pequeno", irParaPlano));
+            div.appendChild(document.createTextNode(" "));
+            div.appendChild(criarBotao("Marcar consulta de resultados", "botao pequeno secundario", () => abrirJanelaResultados(c)));
+            div.appendChild(document.createTextNode(" "));
+            div.appendChild(criarBotao("Encerrar", "botao pequeno vermelho", () => abrirJanelaEncerrar(c)));
+          } else if (situacao === "sem_acompanhamento" || situacao === "por_registar") {
+            div.appendChild(criarBotao("Registar plano alimentar", "botao pequeno", irParaPlano));
           }
         }
         caixa.appendChild(div);
@@ -1854,11 +2067,146 @@
       return caixa;
     }
 
+    /* ---------- v7.3: situação depois da consulta ----------
+       plano               -> tem plano alimentar
+       exames              -> aguarda resultados de exames
+       resultados_marcados -> já tem consulta de resultados marcada
+       resultados_vistos   -> os resultados foram vistos noutra consulta
+       sem_acompanhamento  -> não precisa de plano nem de exames
+       encerrada           -> encerrada (ex.: o paciente não regressou)        */
+    function situacaoPos(c) {
+      if (c.estado !== "realizada") return null;
+      if (planoDaConsulta(c)) return "plano";
+      if (c.posConsulta === "resultados_marcados") {
+        // Se a consulta de resultados foi cancelada ou o paciente faltou, volta a "aguarda exames"
+        const seguinte = dados.consultas.find(x => x.id === c.consultaResultadosId);
+        if (!seguinte || seguinte.estado === "cancelada" || seguinte.estado === "ausente") return "exames";
+        if (seguinte.estado === "realizada") return "resultados_vistos";
+        return "resultados_marcados";
+      }
+      if (c.posConsulta) return c.posConsulta;
+      return c.acompanhamento === "nao" ? "sem_acompanhamento" : "por_registar";   // consultas antigas
+    }
+
+    const NOMES_SITUACAO = {
+      plano: "Com plano alimentar",
+      exames: "Aguarda resultados de exames",
+      resultados_marcados: "Consulta de resultados marcada",
+      resultados_vistos: "Resultados vistos",
+      sem_acompanhamento: "Sem acompanhamento",
+      encerrada: "Encerrada",
+      por_registar: "Acompanhamento por registar"
+    };
+
+    // Junta uma observação (com data) à consulta
+    function juntarObservacao(c, texto) {
+      texto = (texto || "").trim();
+      if (!texto) return;
+      if (!c.observacoes) c.observacoes = [];
+      c.observacoes.push({ data: hojeTexto(), texto: texto });
+    }
+
+    function caixaObservacoes(rotulo) {
+      const area = document.createElement("textarea");
+      area.rows = 3;
+      area.maxLength = 1000;
+      area.placeholder = "Ex.: pedidos exames de sangue; voltar com resultados dentro de 2 semanas...";
+      const bloco = document.createElement("div");
+      bloco.className = "bloco-modal";
+      bloco.appendChild(campo(rotulo || "Observações (opcional)", area));
+      return { bloco, area };
+    }
+
+    // Campos do plano (usados na janela "Consulta realizada")
+    function camposPlano(pacienteId) {
+      const caixa = document.createElement("div");
+      const periodo = opcoesSelect(document.createElement("select"), PLANOS, pl => pl.nome + " – " + formatarMT(pl.valor));
+      const inicio = document.createElement("input");
+      inicio.type = "date";
+      inicio.value = hojeTexto();
+      const pagamento = opcoesSelect(document.createElement("select"), ["Pago agora", "Pendente (paga depois)"]);
+      const metodo = opcoesSelect(document.createElement("select"), METODOS_PAGAMENTO);
+      const codigo = document.createElement("input");
+      codigo.placeholder = "Código da transação (do SMS)";
+      const caixaCodigo = campo("Código da transação do plano", codigo);
+      const envio = document.createElement("input");          // v7.3: data prevista de envio (só se pago)
+      envio.type = "date";
+      envio.value = somarDias(hojeTexto(), 2);
+      const caixaEnvio = campo("Data prevista de envio do plano", envio);
+      const resumo = document.createElement("p");
+      resumo.className = "detalhe";
+      caixa.appendChild(campo("Período", periodo));
+      caixa.appendChild(campo("Data de início", inicio));
+      caixa.appendChild(campo("Pagamento do plano", pagamento));
+      caixa.appendChild(campo("Forma de pagamento do plano", metodo));
+      caixa.appendChild(caixaCodigo);
+      caixa.appendChild(caixaEnvio);
+      caixa.appendChild(resumo);
+
+      // Se já houver um plano ativo, pergunta se é para o anular
+      const ativos = planosAtivosDe(pacienteId);
+      const anular = document.createElement("input");
+      anular.type = "checkbox";
+      if (ativos.length) {
+        const aviso = document.createElement("label");
+        aviso.className = "aviso";
+        aviso.style.display = "block";
+        aviso.appendChild(anular);
+        aviso.appendChild(document.createTextNode(" Anular o plano " + ativos[ativos.length - 1].periodo.toLowerCase() +
+          " ativo (até " + dataBonita(ativos[ativos.length - 1].fim) + ")"));
+        caixa.appendChild(aviso);
+      }
+
+      const atualizar = () => {
+        const pl = PLANOS.find(x => x.nome === periodo.value);
+        const pago = pagamento.value === "Pago agora";
+        caixaCodigo.style.display = pago && metodo.value !== "Numerário" ? "block" : "none";
+        caixaEnvio.style.display = pago ? "block" : "none";       // só se envia depois de pago
+        resumo.textContent = "Valor: " + formatarMT(pl.valor) +
+          (inicio.value ? " · termina em " + dataBonita(somarDias(inicio.value, pl.dias)) : "") +
+          (pago ? "" : " · a data de envio indica-se quando o plano for pago");
+      };
+      [periodo, inicio, pagamento, metodo].forEach(el => el.addEventListener("change", atualizar));
+      atualizar();
+
+      return {
+        caixa,
+        erroDe: () => (!inicio.value ? "Indique a data de início do plano."
+          : pagamento.value === "Pago agora" && !envio.value ? "Indique a data prevista de envio do plano." : ""),
+        gravar: c => {
+          if (anular.checked) planosAtivosDe(c.pacienteId).forEach(pl => (pl.anulado = true));
+          const pago = pagamento.value === "Pago agora";
+          dados.planos.push(criarPlano({
+            consulta: c, periodo: periodo.value, inicio: inicio.value, pago: pago, metodo: metodo.value,
+            codigo: pago && metodo.value !== "Numerário" ? codigo.value.trim() : "",
+            envioPrevisto: pago ? envio.value : null
+          }));
+        }
+      };
+    }
+
+    // Botões Sim / Não
+    function escolhaSimNao(aoEscolher) {
+      const caixa = document.createElement("div");
+      caixa.className = "escolha";
+      const sim = criarBotao("Sim", "", () => marcar(true));
+      const nao = criarBotao("Não", "", () => marcar(false));
+      function marcar(valor) {
+        sim.className = valor ? "escolhido" : "";
+        nao.className = valor ? "" : "escolhido";
+        aoEscolher(valor);
+      }
+      caixa.appendChild(sim);
+      caixa.appendChild(nao);
+      return caixa;
+    }
+
     function abrirJanelaRealizada(c) {
       const p = dados.pacientes.find(x => x.id === c.pacienteId);
       const corpo = document.createElement("div");
       corpo.innerHTML = "<p><strong>" + escapar(p.nome + " " + p.apelido) + "</strong><br>" +
-        '<span class="detalhe">' + c.tipo + " · " + dataBonita(c.data) + " às " + horaBonita(c.hora) + "</span></p>";
+        '<span class="detalhe">' + c.tipo + " · " + dataBonita(c.data) + " às " + horaBonita(c.hora) +
+        (c.consultaAnteriorId ? " · consulta de resultados" : "") + "</span></p>";
 
       // v7.2: número de processo (obrigatório). Se o paciente já tiver, só se mostra.
       const blocoProcesso = document.createElement("div");
@@ -1877,92 +2225,61 @@
       }
       corpo.appendChild(blocoProcesso);
 
-      // 1) Pagamento da consulta
+      // 1) Pagamento da consulta (ou "sem custo", nas consultas de resultados combinadas assim)
       const blocoConsulta = document.createElement("div");
       blocoConsulta.className = "bloco-modal";
-      blocoConsulta.innerHTML = "<strong>1. Pagamento da consulta: " + formatarMT(PRECO_CONSULTA) + "</strong>";
       const metodoConsulta = opcoesSelect(document.createElement("select"), METODOS_PAGAMENTO);
       const codigoConsulta = document.createElement("input");
-      codigoConsulta.placeholder = "Código da transação (do SMS)";
-      const caixaCodigoConsulta = campo("Código da transação", codigoConsulta);
-      blocoConsulta.appendChild(campo("Forma de pagamento", metodoConsulta));
-      blocoConsulta.appendChild(caixaCodigoConsulta);
-      const mostrarCodigoConsulta = () =>
-        (caixaCodigoConsulta.style.display = metodoConsulta.value === "Numerário" ? "none" : "block");
-      metodoConsulta.addEventListener("change", mostrarCodigoConsulta);
-      mostrarCodigoConsulta();
+      if (c.semCusto) {
+        blocoConsulta.innerHTML = "<strong>1. Consulta de resultados sem custo</strong>" +
+          "<p class='detalhe'>Não há pagamento a registar.</p>";
+      } else {
+        blocoConsulta.innerHTML = "<strong>1. Pagamento da consulta: " + formatarMT(PRECO_CONSULTA) + "</strong>";
+        codigoConsulta.placeholder = "Código da transação (do SMS)";
+        const caixaCodigoConsulta = campo("Código da transação", codigoConsulta);
+        blocoConsulta.appendChild(campo("Forma de pagamento", metodoConsulta));
+        blocoConsulta.appendChild(caixaCodigoConsulta);
+        const mostrarCodigo = () =>
+          (caixaCodigoConsulta.style.display = metodoConsulta.value === "Numerário" ? "none" : "block");
+        metodoConsulta.addEventListener("change", mostrarCodigo);
+        mostrarCodigo();
+      }
       corpo.appendChild(blocoConsulta);
 
-      // 2) Tem acompanhamento?
+      // 2) Tem plano alimentar?  Se não: aguarda resultados de exames?
       const blocoAcomp = document.createElement("div");
       blocoAcomp.className = "bloco-modal";
       blocoAcomp.innerHTML = "<strong>2. Tem acompanhamento (plano alimentar)?</strong>";
-      const escolha = document.createElement("div");
-      escolha.className = "escolha";
-      let temAcompanhamento = null;
-      const botaoSim = criarBotao("Sim", "", () => escolher(true));
-      const botaoNao = criarBotao("Não", "", () => escolher(false));
-      escolha.appendChild(botaoSim);
-      escolha.appendChild(botaoNao);
-      blocoAcomp.appendChild(escolha);
+      let temPlano = null;
+      let aguardaExames = null;
+      const plano = camposPlano(c.pacienteId);
+      plano.caixa.style.display = "none";
+
+      const perguntaExames = document.createElement("div");
+      perguntaExames.style.display = "none";
+      perguntaExames.innerHTML = "<p><strong>Aguarda resultados de exames médicos?</strong></p>";
+      perguntaExames.appendChild(escolhaSimNao(v => { aguardaExames = v; erro.textContent = ""; }));
+      const notaExames = document.createElement("p");
+      notaExames.className = "detalhe";
+      notaExames.textContent = "Sim: a consulta fica \"Aguarda resultados de exames\". Não: fica sem acompanhamento.";
+      perguntaExames.appendChild(notaExames);
+
+      blocoAcomp.appendChild(escolhaSimNao(v => {
+        temPlano = v;
+        erro.textContent = "";
+        plano.caixa.style.display = v ? "block" : "none";
+        perguntaExames.style.display = v ? "none" : "block";
+      }));
       const erro = document.createElement("p");
       erro.className = "erro";
       blocoAcomp.appendChild(erro);
-
-      // Campos do plano (só aparecem se "Sim")
-      const blocoPlano = document.createElement("div");
-      blocoPlano.style.display = "none";
-      const periodo = opcoesSelect(document.createElement("select"), PLANOS, pl => pl.nome + " – " + formatarMT(pl.valor));
-      const inicio = document.createElement("input");
-      inicio.type = "date";
-      inicio.value = hojeTexto();
-      const pagamentoPlano = opcoesSelect(document.createElement("select"), ["Pago agora", "Pendente (paga depois)"]);
-      const metodoPlano = opcoesSelect(document.createElement("select"), METODOS_PAGAMENTO);
-      const codigoPlano = document.createElement("input");
-      codigoPlano.placeholder = "Código da transação (do SMS)";
-      const caixaCodigoPlano = campo("Código da transação do plano", codigoPlano);
-      const resumoPlano = document.createElement("p");
-      resumoPlano.className = "detalhe";
-      blocoPlano.appendChild(campo("Período", periodo));
-      blocoPlano.appendChild(campo("Data de início", inicio));
-      blocoPlano.appendChild(campo("Pagamento do plano", pagamentoPlano));
-      blocoPlano.appendChild(campo("Forma de pagamento do plano", metodoPlano));
-      blocoPlano.appendChild(caixaCodigoPlano);
-      blocoPlano.appendChild(resumoPlano);
-
-      // Se já houver um plano ativo, pergunta se é para o anular
-      const ativos = planosAtivosDe(c.pacienteId);
-      const anularAnterior = document.createElement("input");
-      anularAnterior.type = "checkbox";
-      if (ativos.length) {
-        const aviso = document.createElement("label");
-        aviso.className = "aviso";
-        aviso.style.display = "block";
-        aviso.appendChild(anularAnterior);
-        aviso.appendChild(document.createTextNode(" Anular o plano " + ativos[ativos.length - 1].periodo.toLowerCase() +
-          " ativo (até " + dataBonita(ativos[ativos.length - 1].fim) + ")"));
-        blocoPlano.appendChild(aviso);
-      }
-      blocoAcomp.appendChild(blocoPlano);
+      blocoAcomp.appendChild(plano.caixa);
+      blocoAcomp.appendChild(perguntaExames);
       corpo.appendChild(blocoAcomp);
 
-      const atualizarPlano = () => {
-        const pl = PLANOS.find(x => x.nome === periodo.value);
-        const pago = pagamentoPlano.value === "Pago agora";
-        caixaCodigoPlano.style.display = pago && metodoPlano.value !== "Numerário" ? "block" : "none";
-        resumoPlano.textContent = "Valor: " + formatarMT(pl.valor) +
-          (inicio.value ? " · termina em " + dataBonita(somarDias(inicio.value, pl.dias)) : "");
-      };
-      [periodo, inicio, pagamentoPlano, metodoPlano].forEach(el => el.addEventListener("change", atualizarPlano));
-      atualizarPlano();
-
-      function escolher(sim) {
-        temAcompanhamento = sim;
-        erro.textContent = "";
-        botaoSim.className = sim ? "escolhido" : "";
-        botaoNao.className = sim ? "" : "escolhido";
-        blocoPlano.style.display = sim ? "block" : "none";
-      }
+      // 3) Observações (sempre)
+      const obs = caixaObservacoes("3. Observações (opcional)");
+      corpo.appendChild(obs.bloco);
 
       abrirModal("Consulta realizada", corpo, [
         { texto: "Cancelar", classe: "secundario" },
@@ -1977,40 +2294,97 @@
               return false;
             }
           }
-          if (temAcompanhamento === null) {
-            erro.textContent = "Indique se a consulta tem acompanhamento.";
-            return false;                                 // não fecha a janela
-          }
-          if (temAcompanhamento && !inicio.value) {
-            erro.textContent = "Indique a data de início do plano.";
-            return false;
-          }
+          if (temPlano === null) { erro.textContent = "Indique se a consulta tem acompanhamento."; return false; }
+          if (temPlano && plano.erroDe()) { erro.textContent = plano.erroDe(); return false; }
+          if (!temPlano && aguardaExames === null) { erro.textContent = "Indique se aguarda resultados de exames."; return false; }
+
           p.processo = numeroProcesso;                    // v7.2
           c.estado = "realizada";
-          c.pagamento = {
+          c.pagamento = c.semCusto ? null : {
             valor: PRECO_CONSULTA,
             metodo: metodoConsulta.value,
             codigoTransacao: metodoConsulta.value === "Numerário" ? "" : codigoConsulta.value.trim(),
             dataPagamento: hojeTexto()
           };
-          c.acompanhamento = temAcompanhamento ? "sim" : "nao";
-          if (temAcompanhamento) {
-            if (anularAnterior.checked) planosAtivosDe(c.pacienteId).forEach(pl => (pl.anulado = true));
-            const pago = pagamentoPlano.value === "Pago agora";
-            dados.planos.push(criarPlano({
-              consulta: c, periodo: periodo.value, inicio: inicio.value, pago: pago,
-              metodo: metodoPlano.value, codigo: pago && metodoPlano.value !== "Numerário" ? codigoPlano.value.trim() : ""
-            }));
-          }
+          c.acompanhamento = temPlano ? "sim" : "nao";
+          c.posConsulta = temPlano ? "plano" : aguardaExames ? "exames" : "sem_acompanhamento";
+          juntarObservacao(c, obs.area.value);
+          if (temPlano) plano.gravar(c);
           guardarDados();
           desenharAgenda();
-          alertaSimples(temAcompanhamento ? "Consulta realizada e plano registado." : "Consulta realizada, sem acompanhamento.");
+          alertaSimples(temPlano ? "Consulta realizada e plano registado."
+            : aguardaExames ? "Consulta realizada: aguarda resultados de exames." : "Consulta realizada, sem acompanhamento.");
+        } }
+      ]);
+    }
+
+    // v7.3: encerrar uma consulta que aguarda exames (ex.: o paciente não regressou)
+    function abrirJanelaEncerrar(c) {
+      const obs = caixaObservacoes("Motivo / observações (opcional)");
+      obs.area.placeholder = "Ex.: o paciente não regressou com os resultados.";
+      const corpo = document.createElement("div");
+      corpo.innerHTML = "<p>A consulta deixa de aparecer como \"Aguarda resultados de exames\".</p>";
+      corpo.appendChild(obs.bloco);
+      abrirModal("Encerrar consulta", corpo, [
+        { texto: "Cancelar", classe: "secundario" },
+        { texto: "Encerrar", classe: "vermelho", acao: () => {
+          c.posConsulta = "encerrada";
+          juntarObservacao(c, obs.area.value || "Encerrada sem regresso do paciente.");
+          guardarDados();
+          desenharAgenda();
+          alertaSimples("Consulta encerrada.");
+        } }
+      ]);
+    }
+
+    // v7.3: marcar a consulta de resultados (com ou sem custo)
+    function abrirJanelaResultados(c) {
+      let semCusto = null;
+      const corpo = document.createElement("div");
+      corpo.innerHTML = "<p><strong>A consulta de resultados tem custo?</strong></p>";
+      const escolha = document.createElement("div");
+      escolha.className = "escolha";
+      const comCusto = criarBotao("Com custo (" + formatarMT(PRECO_CONSULTA) + ")", "", () => marcar(false));
+      const gratis = criarBotao("Sem custo", "", () => marcar(true));
+      function marcar(valor) {
+        semCusto = valor;
+        erro.textContent = "";
+        comCusto.className = valor ? "" : "escolhido";
+        gratis.className = valor ? "escolhido" : "";
+      }
+      escolha.appendChild(comCusto);
+      escolha.appendChild(gratis);
+      corpo.appendChild(escolha);
+      const erro = document.createElement("p");
+      erro.className = "erro";
+      corpo.appendChild(erro);
+      const obs = caixaObservacoes();
+      obs.area.placeholder = "Ex.: trazer análises ao sangue e à urina.";
+      corpo.appendChild(obs.bloco);
+      abrirModal("Marcar consulta de resultados", corpo, [
+        { texto: "Cancelar", classe: "secundario" },
+        { texto: "Escolher data", classe: "verde", acao: () => {
+          if (semCusto === null) { erro.textContent = "Indique se a consulta tem custo."; return false; }
+          juntarObservacao(c, obs.area.value);
+          guardarDados();
+          // Abre a marcação já com o paciente e o tipo de consulta escolhidos
+          const p = dados.pacientes.find(x => x.id === c.pacienteId);
+          mostrarVista("vistaAgendar");
+          iniciarMarcacao(null, "consultorio");
+          marcacao.resultadosDe = c.id;
+          marcacao.semCusto = semCusto;
+          marcacao.tipo = c.tipo;
+          desenharTipos();
+          escolherPaciente(p);
+          document.getElementById("tituloMarcacao").textContent =
+            "Consulta de resultados " + (semCusto ? "(sem custo)" : "(" + formatarMT(PRECO_CONSULTA) + ")");
+          rolarPara("cartaoData");
         } }
       ]);
     }
 
     // v7: plano ligado a uma consulta realizada
-    function criarPlano({ consulta, periodo, inicio, pago, metodo, codigo }) {
+    function criarPlano({ consulta, periodo, inicio, pago, metodo, codigo, envioPrevisto }) {
       const plano = PLANOS.find(p => p.nome === periodo);
       return {
         id: novoId(),
@@ -2026,7 +2400,10 @@
         referencia: gerarReferencia(),
         codigoTransacao: codigo || "",
         anulado: false,
-        alertaEnviado: false
+        alertaEnviado: false,
+        envioPrevisto: pago ? (envioPrevisto || somarDias(hojeTexto(), 2)) : null,   // v7.3
+        enviado: false,                                                             // v7.3
+        dataEnvio: null
       };
     }
 
@@ -2037,11 +2414,19 @@
       return daConsulta.find(pl => !pl.anulado) || daConsulta[daConsulta.length - 1];
     }
 
-    // v7: consultas realizadas que ainda não têm plano
+    // v7/v7.3: consultas realizadas que ainda podem receber um plano
+    // (não entram as encerradas nem as que passaram para uma consulta de resultados)
     function consultasSemPlano() {
       return dados.consultas
-        .filter(c => c.estado === "realizada" && !planoDaConsulta(c))
+        .filter(c => ["exames", "sem_acompanhamento", "por_registar"].includes(situacaoPos(c)))
         .sort((a, b) => b.data.localeCompare(a.data));
+    }
+
+    // v7.3: " para seg, 21/12/2026 às 10:00"
+    function textoConsultaResultados(c) {
+      const seguinte = dados.consultas.find(x => x.id === c.consultaResultadosId);
+      return seguinte ? ' <span class="detalhe">para ' + dataBonita(seguinte.data) + " às " + horaBonita(seguinte.hora) +
+        (seguinte.semCusto ? " (sem custo)" : "") + "</span>" : "";
     }
 
     document.getElementById("filtroData").addEventListener("change", desenharAgenda);
@@ -2099,6 +2484,19 @@
         }
       });
 
+      // v7.3: d) Planos pagos com envio previsto para hoje ou já atrasados
+      dados.planos.forEach(pl => {
+        if (estadoEnvio(pl) === "por_enviar" && pl.envioPrevisto <= hoje) {
+          const p = dados.pacientes.find(x => x.id === pl.pacienteId);
+          lista.push({
+            planoEnvio: pl, paciente: p, hora: pl.envioPrevisto < hoje ? "atrasado desde " + dataBonita(pl.envioPrevisto) : "Hoje",
+            titulo: "Enviar plano alimentar " + pl.periodo.toLowerCase(),
+            texto: "Olá " + p.nome + ", segue o seu plano alimentar " + pl.periodo.toLowerCase() +
+                   " preparado pela Dra. Yórica. Qualquer dúvida, estamos ao dispor."
+          });
+        }
+      });
+
       // c) Fim do plano alimentar: alerta para marcar nova consulta
       dados.planos.forEach(pl => {
         if (pl.fim <= hoje && !pl.alertaEnviado && !pl.anulado) {
@@ -2137,7 +2535,8 @@
         div.appendChild(document.createTextNode(" "));
 
         div.appendChild(criarBotao("Marcar como enviada", "botao pequeno secundario", () => {
-          if (m.plano) m.plano.alertaEnviado = true;
+          if (m.planoEnvio) marcarPlanoEnviado(m.planoEnvio);        // v7.3
+          else if (m.plano) m.plano.alertaEnviado = true;
           else m.consulta.lembretes[m.chave] = true;
           guardarDados();
           desenharMensagens();
@@ -2228,6 +2627,10 @@
       const metodo = document.getElementById("campoMetodo").value;
       document.getElementById("blocoCodigoTransacao").style.display =
         pago && metodo !== "Numerário" ? "block" : "none";
+      // v7.3: data prevista de envio (só quando o plano está pago)
+      document.getElementById("blocoEnvioPlano").style.display = pago ? "block" : "none";
+      const campoEnvio = document.getElementById("campoEnvioPlano");
+      if (!campoEnvio.value) campoEnvio.value = somarDias(hojeTexto(), 2);
     }
     document.getElementById("campoPagamento").addEventListener("change", atualizarCampoCodigo);
     document.getElementById("campoMetodo").addEventListener("change", atualizarCampoCodigo);
@@ -2255,7 +2658,8 @@
         inicio: inicio,
         pago: pago,
         metodo: metodo,
-        codigo: pago && metodo !== "Numerário" ? document.getElementById("campoCodigoTransacao").value.trim() : ""
+        codigo: pago && metodo !== "Numerário" ? document.getElementById("campoCodigoTransacao").value.trim() : "",
+        envioPrevisto: pago ? document.getElementById("campoEnvioPlano").value : null      // v7.3
       });
     }
 
@@ -2282,7 +2686,10 @@
       dados.planos.push(novo);
       // v7: a consulta passa a ter acompanhamento
       const consulta = dados.consultas.find(c => c.id === novo.consultaId);
-      if (consulta) consulta.acompanhamento = "sim";
+      if (consulta) {
+        consulta.acompanhamento = "sim";
+        consulta.posConsulta = "plano";        // v7.3
+      }
       guardarDados();
       desenharAcompanhamento();
       alertaSimples(novo.pago ? "Plano registado e pago." : "Plano registado com pagamento pendente.");
@@ -2333,19 +2740,49 @@
       document.getElementById("avisoPlanoExistente").style.display = "none";
     });
 
+    /* ---------- v7.3: estado do envio do plano ----------
+       aguarda_pagamento -> ainda não foi pago (não se pode enviar)
+       por_enviar        -> pago, à espera de ser enviado
+       enviado           -> já foi enviado ao paciente
+       cancelado         -> plano anulado                                   */
+    function estadoEnvio(pl) {
+      if (pl.anulado) return "cancelado";
+      if (!planoPago(pl)) return "aguarda_pagamento";
+      return pl.enviado ? "enviado" : "por_enviar";
+    }
+
+    const NOMES_ENVIO = {
+      aguarda_pagamento: "Aguarda pagamento",
+      por_enviar: "Por enviar",
+      enviado: "Enviado",
+      cancelado: "Cancelado"
+    };
+
+    function marcarPlanoEnviado(pl) {
+      pl.enviado = true;
+      pl.dataEnvio = hojeTexto();
+      guardarDados();
+    }
+
     function desenharListaPlanos() {
       const caixa = document.getElementById("listaPlanos");
-      const lista = dados.planos.slice().sort((a, b) => b.inicio.localeCompare(a.inicio));
-      caixa.innerHTML = lista.length ? "" : "Ainda não há planos registados.";
+      const filtro = document.getElementById("filtroEstadoPlano").value;
+      const lista = dados.planos
+        .filter(pl => !filtro || estadoEnvio(pl) === filtro)
+        .sort((a, b) => b.inicio.localeCompare(a.inicio));
+      document.getElementById("contagemPlanos").textContent = lista.length + " plano(s).";
+      caixa.innerHTML = lista.length ? "" : "Não há planos para mostrar.";
       lista.forEach(pl => {
-        let estado = pl.fim > hojeTexto() ? ["realizada", "Ativo"] : ["cancelada", "Terminado"];
-        if (pl.anulado) estado = ["anulado", "Anulado"];
+        const envio = estadoEnvio(pl);
+        const ativo = !pl.anulado && pl.fim > hojeTexto();
+        const atrasado = envio === "por_enviar" && pl.envioPrevisto && pl.envioPrevisto < hojeTexto();
         const div = document.createElement("div");
         div.className = "linha";
         div.innerHTML =
           '<span class="link-ficha" data-ficha="' + pl.pacienteId + '">' + escapar(nomePaciente(pl.pacienteId)) + "</span> " +
-          '<span class="etiqueta ' + estado[0] + '">' + estado[1] + "</span> " +
-          (planoPendente(pl) ? '<span class="etiqueta pendente">Pagamento pendente</span>' : "") +
+          '<span class="etiqueta envio-' + envio + '">' + NOMES_ENVIO[envio] + "</span> " +
+          (atrasado ? '<span class="etiqueta ausente">Envio atrasado</span> ' : "") +
+          (!pl.anulado ? '<span class="etiqueta ' + (ativo ? "realizada" : "cancelada") + '">' + (ativo ? "Ativo" : "Terminado") + "</span>" : "") +
           // v7: planos antigos, registados antes de a consulta ser obrigatória
           (!pl.consultaId ? ' <span class="etiqueta cancelada">Sem consulta associada</span>' : "") +
           "<br>" +
@@ -2356,7 +2793,56 @@
           "<br>" + (pl.metodo || "Forma não indicada") +
           (pl.referencia ? " · Ref. " + pl.referencia : "") +
           (pl.codigoTransacao ? " · Transação " + escapar(pl.codigoTransacao) : "") +
+          // v7.3: datas do envio
+          (envio === "por_enviar" ? "<br>Envio previsto: " + (pl.envioPrevisto ? dataBonita(pl.envioPrevisto) : "por definir") : "") +
+          (envio === "enviado" ? "<br>Enviado em " + dataBonita(pl.dataEnvio) : "") +
           "</span><br>";
+
+        // v7.4: escrever ou ver o plano (layout do consultório)
+        if (!pl.anulado) {
+          if (!temConteudo(pl)) {
+            const tag = document.createElement("div");
+            tag.innerHTML = '<span class="etiqueta pendente">Plano por escrever</span>';
+            div.appendChild(tag);
+          }
+          div.appendChild(criarBotao(temConteudo(pl) ? "✍️ Editar plano" : "✍️ Escrever plano", "botao pequeno", () => abrirEditorPlano(pl)));
+          if (temConteudo(pl)) {
+            div.appendChild(document.createTextNode(" "));
+            div.appendChild(criarBotao("📄 Ver / imprimir", "botao pequeno secundario", () => abrirFolhaPlano(pl, "consultorio")));
+          }
+          div.appendChild(document.createElement("br"));
+        }
+
+        // v7.3: plano pago e por enviar – alterar a data prevista e marcar como enviado
+        if (envio === "por_enviar") {
+          const p = dados.pacientes.find(x => x.id === pl.pacienteId);
+          const link = document.createElement("a");
+          link.className = "botao pequeno verde";
+          link.target = "_blank";
+          link.rel = "noopener";
+          link.href = linkWhatsApp(p.telefone, "Olá " + p.nome + ", segue o seu plano alimentar " + pl.periodo.toLowerCase() +
+            " preparado pela Dra. Yórica. Qualquer dúvida, estamos ao dispor.");
+          link.textContent = "Enviar pelo WhatsApp";
+          div.appendChild(link);
+          div.appendChild(document.createTextNode(" "));
+          div.appendChild(criarBotao("Marcar como enviado", "botao pequeno", () => {
+            marcarPlanoEnviado(pl);
+            desenharListaPlanos();
+            alertaSimples("Plano marcado como enviado.");
+          }));
+          const novaData = document.createElement("input");
+          novaData.type = "date";
+          novaData.value = pl.envioPrevisto || "";
+          novaData.style.marginTop = "8px";
+          novaData.title = "Alterar a data prevista de envio";
+          novaData.addEventListener("change", () => {
+            if (!novaData.value) return;
+            pl.envioPrevisto = novaData.value;
+            guardarDados();
+            desenharListaPlanos();
+          });
+          div.appendChild(campo("Alterar data prevista de envio", novaData));
+        }
 
         // v3: plano pendente – enviar instruções e registar o pagamento
         if (planoPendente(pl)) {
@@ -2375,37 +2861,39 @@
             formulario.style.display = formulario.style.display === "none" ? "block" : "none";
           }));
 
-          // Pequeno formulário escondido: forma de pagamento + código da transação
+          // Pequeno formulário escondido: forma de pagamento, código da transação e data de envio
           const formulario = document.createElement("div");
           formulario.className = "aviso";
           formulario.style.display = "none";
-          const sel = document.createElement("select");
-          METODOS_PAGAMENTO.forEach(m => {
-            const o = document.createElement("option");
-            o.value = m;
-            o.textContent = m;
-            sel.appendChild(o);
-          });
+          const sel = opcoesSelect(document.createElement("select"), METODOS_PAGAMENTO);
           sel.value = pl.metodo || METODOS_PAGAMENTO[0];
           const cod = document.createElement("input");
           cod.placeholder = "Código da transação (se houver)";
           cod.style.marginTop = "8px";
+          const envioData = document.createElement("input");      // v7.3
+          envioData.type = "date";
+          envioData.value = somarDias(hojeTexto(), 2);
           formulario.appendChild(sel);
           formulario.appendChild(cod);
+          formulario.appendChild(campo("Data prevista de envio do plano", envioData));
           formulario.appendChild(criarBotao("Confirmar pagamento", "botao pequeno verde", () => {
             pl.pago = true;
             pl.dataPagamento = hojeTexto();
             pl.metodo = sel.value;
             pl.codigoTransacao = cod.value.trim();
+            pl.envioPrevisto = envioData.value || somarDias(hojeTexto(), 2);
+            pl.enviado = false;
             guardarDados();
             desenharListaPlanos();
-            alertaSimples("Pagamento registado.");
+            alertaSimples("Pagamento registado. Plano por enviar.");
           }));
           div.appendChild(formulario);
         }
         caixa.appendChild(div);
       });
     }
+
+    document.getElementById("filtroEstadoPlano").addEventListener("change", desenharListaPlanos);
 
     // Pequeno aviso que desaparece sozinho (em vez de alert(), que bloqueia a página)
     function alertaSimples(texto) {
@@ -2465,7 +2953,9 @@
         indicador(conta("ausente"), "Faltou (não compareceu)", "consultas", "ausente") +
         // v2: consultas que mudaram de data ou hora pelo menos uma vez
         indicador(consultas.filter(c => c.reagendamentos > 0).length, "Reagendadas", "consultas", "reagendadas") +
-        indicador(consultas.length, "Total de marcações", "consultas", "todas");
+        indicador(consultas.length, "Total de marcações", "consultas", "todas") +
+        // v7.3: consultas realizadas à espera dos resultados de exames
+        indicador(consultas.filter(c => situacaoPos(c) === "exames").length, "Aguardam exames", "consultas", "exames");
 
       // v7: resumo por tipo de consulta (as linhas abrem a lista)
       let html = '<tr><th>Tipo</th><th class="valor">Total</th><th class="valor">Realizadas</th></tr>';
@@ -2495,6 +2985,15 @@
       // v4: volta a mostrar a lista que estava aberta (os toques são ligados no fim desta função)
       desenharDetalhe("consultas");
       desenharDetalhe("pagamentos");
+
+      // v7.3: planos por estado de envio
+      html = '<tr><th>Estado</th><th class="valor">Planos</th><th class="valor">Valor</th></tr>';
+      ["por_enviar", "enviado", "aguarda_pagamento", "cancelado"].forEach(e => {
+        const doEstado = dados.planos.filter(pl => estadoEnvio(pl) === e);
+        html += linhaClicavel("envio", e) + "<td>" + NOMES_ENVIO[e] + ' ›</td><td class="valor">' + doEstado.length +
+                '</td><td class="valor">' + formatarMT(doEstado.reduce((t, pl) => t + pl.valor, 0)) + "</td></tr>";
+      });
+      document.getElementById("tabelaEnvio").innerHTML = html;
 
       // v7: consultas e planos separados, e o total
       const totalConsultas = soma(r => r.origem === "Consulta");
@@ -2553,7 +3052,7 @@
 
       // v5: liga os toques nas linhas das tabelas e reabre a lista que estava aberta
       ligarIndicadores();
-      ["tipo", "origem", "paciente", "metodo", "mes"].forEach(desenharDetalhe);
+      ["envio", "tipo", "origem", "paciente", "metodo", "mes"].forEach(desenharDetalhe);
     }
 
     // v7: mudar o tipo de consulta atualiza o relatório
@@ -2644,13 +3143,14 @@
 
     // Que lista está aberta em cada grupo (null = nenhuma)
     // v5: também para as tabelas (paciente, forma de pagamento e mês)
-    const relatorioAberto = { consultas: null, pagamentos: null, tipo: null, origem: null, paciente: null, metodo: null, mes: null };
+    const relatorioAberto = { consultas: null, pagamentos: null, envio: null, tipo: null, origem: null, paciente: null, metodo: null, mes: null };
 
     // Onde aparece a lista de cada grupo
     const CAIXA_DETALHE = {
       consultas: "detalheConsultas",
       pagamentos: "detalhePagamentos",
       tipo: "detalheTipo",          // v7
+      envio: "detalheEnvio",        // v7.3
       origem: "detalheOrigem",      // v7
       paciente: "detalhePaciente",
       metodo: "detalheMetodo",
@@ -2664,6 +3164,7 @@
       cancelada: c => c.estado === "cancelada",
       ausente: c => c.estado === "ausente",
       reagendadas: c => c.reagendamentos > 0,
+      exames: c => situacaoPos(c) === "exames",          // v7.3
       todas: () => true
     };
 
@@ -2673,6 +3174,7 @@
       cancelada: "Consultas canceladas",
       ausente: "Pacientes que faltaram",
       reagendadas: "Consultas reagendadas",
+      exames: "Aguardam resultados de exames",
       todas: "Todas as marcações"
     };
 
@@ -2723,6 +3225,7 @@
       if (grupo === "consultas") desenharDetalheConsultas(caixa, chave);
       if (grupo === "pagamentos") desenharDetalhePagamentos(caixa, chave);
       if (grupo === "paciente") desenharDetalhePaciente(caixa, chave);
+      if (grupo === "envio") desenharListaPlanosRelatorio(caixa, chave);      // v7.3
       // v7: consultas de um tipo (todas, com qualquer estado)
       if (grupo === "tipo") desenharTabelaConsultas(caixa, "Consultas de " + chave,
         dados.consultas.filter(c => c.tipo === chave));
@@ -2784,9 +3287,15 @@
           if (c.pagamento) extra += "<br><span class='detalhe'>Paga: " + formatarMT(c.pagamento.valor) + " · " + c.pagamento.metodo + "</span>";
           if (c.estado === "realizada") {
             const plano = planoDaConsulta(c);
+            const situacao = situacaoPos(c);
             extra += "<br><span class='detalhe'>" + (plano ? "Plano " + plano.periodo.toLowerCase() + (plano.anulado ? " (anulado)" : "")
-              : c.acompanhamento === "nao" ? "Sem acompanhamento" : "Acompanhamento por registar") + "</span>";
+              : NOMES_SITUACAO[situacao]) + "</span>";
+            if (c.semCusto) extra += "<br><span class='detalhe'>Consulta de resultados sem custo</span>";
           }
+          // v7.3: todas as observações, com data
+          (c.observacoes || []).forEach(o => {
+            extra += "<br><span class='detalhe'>📝 " + o.data.slice(8, 10) + "/" + o.data.slice(5, 7) + ": " + escapar(o.texto) + "</span>";
+          });
           if (c.mensagem) extra += "<br><span class='detalhe'>💬 " + escapar(c.mensagem) + "</span>";
           html += "<tr><td>" + c.data.slice(8, 10) + "/" + c.data.slice(5, 7) + "/" + c.data.slice(2, 4) + " " + horaBonita(c.hora) +
             "</td><td>" + c.tipo + " " + '<span class="etiqueta ' + c.estado + '">' + NOMES_ESTADO[c.estado] + "</span>" + extra + "</td></tr>";
@@ -2801,6 +3310,10 @@
           let situacao = planoPago(pl) ? "Pago em " + dataBonita(pl.dataPagamento) + "<br>" + (pl.metodo || "") : "";
           if (planoPendente(pl)) situacao = '<span class="etiqueta pendente">Por pagar</span>';
           if (pl.anulado) situacao = '<span class="etiqueta anulado">Anulado</span>';
+          // v7.3: estado do envio
+          const envio = estadoEnvio(pl);
+          if (envio === "por_enviar") situacao += '<br><span class="etiqueta envio-por_enviar">Por enviar</span>';
+          if (envio === "enviado") situacao += '<br><span class="etiqueta envio-enviado">Enviado ' + pl.dataEnvio.slice(8, 10) + "/" + pl.dataEnvio.slice(5, 7) + "</span>";
           html += "<tr><td>" + pl.periodo + "<br><span class='detalhe'>" + dataBonita(pl.inicio) + " até " + dataBonita(pl.fim) +
             (pl.referencia ? " · " + pl.referencia : "") + "</span></td>" +
             "<td><span class='detalhe'>" + situacao + "</span></td>" +
@@ -2809,6 +3322,23 @@
         html += "</table>";
       }
       caixa.innerHTML = html;
+    }
+
+    // v7.3: planos de um estado de envio; cada linha abre a ficha do paciente
+    function desenharListaPlanosRelatorio(caixa, estado) {
+      const lista = dados.planos.filter(pl => estadoEnvio(pl) === estado).sort((a, b) => b.inicio.localeCompare(a.inicio));
+      let html = "<h3>Planos: " + NOMES_ENVIO[estado].toLowerCase() + " (" + lista.length + ")</h3>";
+      if (!lista.length) { caixa.innerHTML = html + "<p>Não há registos.</p>"; return; }
+      html += '<table><tr><th>Paciente</th><th>Plano</th><th class="valor">Valor</th></tr>';
+      lista.forEach(pl => {
+        const info = estado === "por_enviar" ? "Envio previsto: " + (pl.envioPrevisto ? dataBonita(pl.envioPrevisto) : "por definir")
+          : estado === "enviado" ? "Enviado em " + dataBonita(pl.dataEnvio)
+          : estado === "aguarda_pagamento" ? "Ref. " + (pl.referencia || "") : "Anulado";
+        html += '<tr class="linha-ficha" data-ficha="' + pl.pacienteId + '"><td>' + escapar(nomePaciente(pl.pacienteId)) + "</td>" +
+          "<td>" + pl.periodo + "<br><span class='detalhe'>" + info + "</span></td>" +
+          '<td class="valor">' + formatarMT(pl.valor) + "</td></tr>";
+      });
+      caixa.innerHTML = html + "</table>";
     }
 
     // v7: tabela de consultas em que cada linha abre a ficha do paciente
@@ -2904,7 +3434,8 @@
       criar(ps[1], "Rotina", dCarlos, 10, "realizada", { pagamento: paga("Transferência bancária", "TRF884500", dCarlos), acompanhamento: "sim" });
       criar(ps[2], "Melhorar a alimentação", dFatima, 11, "realizada", { pagamento: paga("Numerário", "", dFatima), acompanhamento: "sim" });
       criar(ps[3], "Perda de Peso", dJoao, 14, "realizada", { pagamento: paga("M-Pesa", "5ZP9KA2C7D", dJoao), acompanhamento: "sim" });
-      criar(ps[1], "Consulta Geral", diaUtilAtras(5), 13, "realizada", { pagamento: paga("Numerário", "", diaUtilAtras(5)), acompanhamento: "nao" });
+      criar(ps[1], "Consulta Geral", diaUtilAtras(5), 13, "realizada", { pagamento: paga("Numerário", "", diaUtilAtras(5)), acompanhamento: "nao",
+        posConsulta: "exames", observacoes: [{ data: diaUtilAtras(5), texto: "Pedidas análises ao sangue (glicemia e colesterol)." }] });
       // Outros estados
       criar(ps[1], "Rotina", diaUtilAtras(8), 10, "ausente");
       criar(ps[2], "Consulta Geral", diaUtilAtras(4), 11, "cancelada");
@@ -2923,10 +3454,22 @@
         if (pago) novo.dataPagamento = data;
         dados.planos.push(novo);
       };
+      // v7.3: estados de envio variados
+      const enviarPlano = (p, data, envioPrevisto, enviado) => {
+        const pl = dados.planos.find(x => x.pacienteId === p.id && x.inicio === data);
+        if (!pl) return;
+        pl.envioPrevisto = envioPrevisto;
+        pl.enviado = enviado;
+        pl.dataEnvio = enviado ? envioPrevisto : null;
+      };
       plano(ps[0], dAna, "Mensal", true, "M-Pesa", "9XK3TE7Q1A");
       plano(ps[1], dCarlos, "Semestral", true, "Transferência bancária", "TRF884512");
       plano(ps[2], dFatima, "Semanal", true, "Numerário");
       plano(ps[3], dJoao, "Trimestral", false, "M-Pesa");      // pagamento pendente
+      enviarPlano(ps[0], dAna, somarDias(dAna, 2), true);       // enviado
+      enviarPlano(ps[1], dCarlos, somarDias(dCarlos, 1), true); // enviado
+      enviarPlano(ps[2], dFatima, somarDias(hoje, -1), false);  // por enviar, atrasado
+      dados.consultas.forEach(c => { if (c.estado === "realizada" && planoDaConsulta(c)) c.posConsulta = "plano"; });
       guardarDados();
       desenharDashboard();
       alertaSimples("Dados de exemplo carregados (inventados).");
@@ -3025,10 +3568,571 @@
 
 
     /* =====================================================================
+       11. v7.4 – PLANO ALIMENTAR ESCRITO NO SISTEMA (layout do consultório)
+       ===================================================================== */
+
+    const MARCA_PLANO = "DESAFIO FAZ ACONTECER";
+    const SERVICOS_PLANO = "• Tratamento Nutricional Personalizado • Consultoria e Assessoria • Dieta Individual";
+    const RODAPE_PLANO = "Dra. Yórica Machavane – Médica de Clínica Geral, Pós-graduanda em NMI";
+    const REFEICOES = ["Pequeno almoço", "Lanche da manhã", "Almoço", "Lanche da tarde", "Jantar", "Ceia"];
+
+    // Logótipo das cerejas, tirado do modelo enviado pelo consultório
+    const LOGO_PLANO = "data:image/jpeg;base64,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";
+
+    // Modelo "Desafio 10 dias" (do documento do consultório). Cada linha é um ponto da lista.
+    const MODELO_DESAFIO = [
+      ["Omelete com 2 ovos\nEspinafre\nQueijo", "10 amêndoas ou castanhas", "Salada de alface\nTomate\nPepino\nFrango grelhado", "1 maçã", "Salmão grelhado com brócolos, couve-flor e salada grega", "Chá"],
+      ["Iogurte grego com morangos\nSementes de chia", "", "Salada de rúcula, tomate, feijão verde, atum e uma batata cozida", "1 rodela de ananás", "Bife grelhado com espargos e cogumelos", "10 castanhas"],
+      ["Shake de proteína com leite de amêndoas\nMorangos", "1 fatia de fiambre com pão integral", "Peito de frango com salada de alface, cenoura e tomate", "1 laranja", "Omelete com claras de ovos, queijo e espinafre", "Chá verde"],
+      ["Ovos mexidos com espinafre e abacate", "1 punhado de nozes", "Salada de camarão grelhado com alface, tomate e abobrinha", "1 fatia de queijo branco", "Filé de peixe grelhado com refogado de feijão e pimento", "Chá"],
+      ["Omelete com queijo, cogumelos e espinafre", "10 castanhas", "Salada de camarão com alface, rúcula e tomate", "1 maçã", "Frango grelhado com brócolos, couve-flor e mandioca", "Chá de hortelã"],
+      ["Iogurte grego com nozes picadas e framboesas", "1 fatia de queijo branco", "Filé de salmão grelhado com salada de rúcula, tomate e abacate", "Meia chávena de morangos", "Omelete com cogumelos, espinafre e queijo", "Chá de camomila"],
+      ["Omelete com queijo e espinafre + chá verde", "1 laranja", "Salada de atum com alface, tomate, pepino e azeitonas + azeite", "Mix de castanhas", "Bife grelhado com legumes ao vapor (brócolos, couve-flor e cenoura)", ""],
+      ["Omelete com legumes (espinafre, tomate, cebola) + chá verde", "1 banana maçã", "Salada com frango grelhado, alface, pepino, tomate e azeitonas + azeite", "Iogurte natural com frutos vermelhos", "Filé de peixe com legumes no forno (abóbora, pimento e cenoura)", ""],
+      ["Iogurte natural com morangos e nozes picadas", "1 laranja", "Salada de atum com folhas verdes, tomate, pepino e azeitonas + azeite", "Castanhas", "Sopa de legumes com carne (cenoura, abóbora, frango) + chá de camomila", ""],
+      ["Panquecas low carb (farinha de amêndoas e ovos)", "1 maçã", "Frango grelhado com legumes refogados (brócolos, couve-flor e cenoura)", "Fatia de ananás", "Salada de camarão com folhas verdes, tomate, abacate e azeitonas + azeite", ""]
+    ];
+
+    function diaVazio() {
+      const dia = {};
+      REFEICOES.forEach(r => (dia[r] = ""));
+      return dia;
+    }
+
+    function conteudoDoModelo() {
+      return {
+        titulo: "DESAFIO 10 DIAS",
+        subtitulo: "Sugestão de Cardápio",
+        dias: MODELO_DESAFIO.map(linhas => {
+          const dia = {};
+          REFEICOES.forEach((r, i) => (dia[r] = linhas[i]));
+          return dia;
+        }),
+        recomendacoes: ""
+      };
+    }
+
+    function temConteudo(pl) {
+      return Boolean(pl.conteudo && pl.conteudo.dias && pl.conteudo.dias.some(d => REFEICOES.some(r => (d[r] || "").trim())));
+    }
+
+    // ---------- Editor do plano ----------
+    function abrirEditorPlano(pl) {
+      const p = dados.pacientes.find(x => x.id === pl.pacienteId);
+      let conteudo = pl.conteudo ? JSON.parse(JSON.stringify(pl.conteudo)) : {
+        titulo: "PLANO ALIMENTAR " + pl.periodo.toUpperCase(),
+        subtitulo: "Sugestão de Cardápio",
+        dias: [diaVazio()],
+        recomendacoes: ""
+      };
+
+      const corpo = document.createElement("div");
+      corpo.innerHTML = "<p><strong>" + escapar(p.nome + " " + p.apelido) + "</strong>" + textoProcesso(p) + "<br>" +
+        "<span class='detalhe'>Plano " + pl.periodo.toLowerCase() + " · " + dataBonita(pl.inicio) + " até " + dataBonita(pl.fim) +
+        "<br>Escreva um alimento por linha: cada linha vira um ponto da lista.</span></p>";
+
+      const titulo = document.createElement("input");
+      const subtitulo = document.createElement("input");
+      corpo.appendChild(campo("Título", titulo));
+      corpo.appendChild(campo("Subtítulo", subtitulo));
+
+      const caixaDias = document.createElement("div");
+      corpo.appendChild(caixaDias);
+
+      const recomendacoes = document.createElement("textarea");
+      recomendacoes.rows = 3;
+      recomendacoes.placeholder = "Ex.: beber 2 litros de água por dia; evitar açúcar e refrigerantes...";
+
+      // Lê o que está escrito no ecrã para o objeto "conteudo"
+      function lerEcra() {
+        conteudo.titulo = titulo.value.trim();
+        conteudo.subtitulo = subtitulo.value.trim();
+        conteudo.recomendacoes = recomendacoes.value.trim();
+        caixaDias.querySelectorAll("textarea[data-dia]").forEach(t => {
+          conteudo.dias[Number(t.dataset.dia)][t.dataset.refeicao] = t.value;
+        });
+      }
+
+      function desenhar() {
+        titulo.value = conteudo.titulo;
+        subtitulo.value = conteudo.subtitulo;
+        recomendacoes.value = conteudo.recomendacoes || "";
+        caixaDias.innerHTML = "";
+        conteudo.dias.forEach((dia, i) => {
+          const bloco = document.createElement("details");
+          bloco.className = "bloco-modal";
+          bloco.open = i === conteudo.dias.length - 1;
+          bloco.innerHTML = "<summary><strong>DIA " + (i + 1) + "</strong></summary>";
+          REFEICOES.forEach(r => {
+            const t = document.createElement("textarea");
+            t.rows = 2;
+            t.dataset.dia = i;
+            t.dataset.refeicao = r;
+            t.value = dia[r] || "";
+            bloco.appendChild(campo(r, t));
+          });
+          caixaDias.appendChild(bloco);
+        });
+        const acoes = document.createElement("div");
+        acoes.className = "modal-botoes";
+        acoes.appendChild(criarBotao("+ Acrescentar dia", "botao pequeno secundario", () => {
+          lerEcra(); conteudo.dias.push(diaVazio()); desenhar();
+        }));
+        if (conteudo.dias.length > 1) {
+          acoes.appendChild(criarBotao("− Retirar último dia", "botao pequeno secundario", () => {
+            lerEcra(); conteudo.dias.pop(); desenhar();
+          }));
+        }
+        acoes.appendChild(criarBotao("Usar o modelo Desafio 10 dias", "botao pequeno secundario", () => {
+          conteudo = conteudoDoModelo(); desenhar();
+        }));
+        caixaDias.appendChild(acoes);
+      }
+      desenhar();
+      corpo.appendChild(campo("Recomendações gerais (opcional)", recomendacoes));
+
+      const guardar = () => {
+        lerEcra();
+        pl.conteudo = conteudo;
+        pl.conteudoAtualizado = hojeTexto();
+        guardarDados();
+        desenharListaPlanos();
+      };
+      abrirModal("Escrever plano alimentar", corpo, [
+        { texto: "Cancelar", classe: "secundario" },
+        { texto: "Guardar", acao: () => { guardar(); alertaSimples("Plano guardado."); } },
+        { texto: "Guardar e ver", classe: "verde", acao: () => { guardar(); setTimeout(() => abrirFolhaPlano(pl, "consultorio"), 50); } }
+      ]);
+    }
+
+    // ---------- Documento do plano (layout do consultório) ----------
+    function htmlDocumentoPlano(pl) {
+      const p = dados.pacientes.find(x => x.id === pl.pacienteId);
+      const c = pl.conteudo || { titulo: "", subtitulo: "", dias: [] };
+      const lista = texto => {
+        const linhas = (texto || "").split("\n").map(l => l.trim()).filter(Boolean);
+        return linhas.length ? "<ul>" + linhas.map(l => "<li>" + escapar(l) + "</li>").join("") + "</ul>" : "<span class='vazio'>—</span>";
+      };
+      let html =
+        '<div class="plano-cabecalho">' +
+          '<img src="' + LOGO_PLANO + '" alt="">' +
+          '<div><div class="plano-marca">' + MARCA_PLANO + "</div>" +
+          '<div class="plano-servicos">' + SERVICOS_PLANO + "</div></div>" +
+        "</div>" +
+        // Dados do paciente (acrescentados ao modelo)
+        '<table class="plano-dados">' +
+          "<tr><th>Paciente</th><td>" + escapar(p.nome + " " + p.apelido) + "</td><th>Nº de processo</th><td>" + escapar(p.processo || "—") + "</td></tr>" +
+          "<tr><th>Idade</th><td>" + idade(p.nascimento) + " anos</td><th>Plano</th><td>" + pl.periodo + "</td></tr>" +
+          "<tr><th>Válido</th><td>" + dataCurta(pl.inicio) + " a " + dataCurta(pl.fim) + "</td><th>Referência</th><td>" + (pl.referencia || "—") + "</td></tr>" +
+        "</table>" +
+        '<h2 class="plano-titulo">' + escapar(c.titulo || "") + "<br><small>" + escapar(c.subtitulo || "") + "</small></h2>";
+      c.dias.forEach((dia, i) => {
+        const refeicoes = REFEICOES.filter(r => (dia[r] || "").trim());
+        if (!refeicoes.length) return;
+        html += '<table class="plano-dia"><tr><th class="plano-dia-n">DIA ' + (i + 1) + "</th><th>Refeições</th></tr>" +
+          refeicoes.map(r => "<tr><td class='plano-refeicao'>" + r + ":</td><td>" + lista(dia[r]) + "</td></tr>").join("") + "</table>";
+      });
+      if (c.recomendacoes) {
+        html += '<div class="plano-recomendacoes"><strong>Recomendações</strong>' + lista(c.recomendacoes) + "</div>";
+      }
+      html += '<div class="plano-rodape"><strong>' + RODAPE_PLANO.split(" – ")[0] + "</strong> – " +
+              RODAPE_PLANO.split(" – ").slice(1).join(" – ") + "<br>Emitido em " + dataCurta(pl.conteudoAtualizado || hojeTexto()) + "</div>";
+      return html;
+    }
+
+    function dataCurta(texto) {
+      return texto ? texto.slice(8, 10) + "/" + texto.slice(5, 7) + "/" + texto.slice(0, 4) : "";
+    }
+
+    // modo "consultorio": com botão de imprimir/PDF; modo "paciente": marca de água e sem descarregar
+    function abrirFolhaPlano(pl, modo) {
+      const p = dados.pacientes.find(x => x.id === pl.pacienteId);
+      const folha = document.getElementById("folhaPlano");
+      const papel = document.getElementById("folhaPapel");
+      papel.innerHTML = htmlDocumentoPlano(pl);
+      document.body.classList.toggle("folha-paciente", modo === "paciente");
+
+      // Marca de água com o nome e o nº de processo (só na vista do paciente)
+      const marca = document.getElementById("folhaMarcaAgua");
+      marca.style.backgroundImage = "none";
+      if (modo === "paciente") {
+        const texto = escapar(p.nome + " " + p.apelido + " · " + (p.processo || ""));
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200">' +
+          '<text x="160" y="100" text-anchor="middle" transform="rotate(-30 160 100)" ' +
+          'font-family="Arial" font-size="16" font-weight="bold" fill="rgba(194,65,12,0.18)">' + texto + "</text></svg>";
+        marca.style.backgroundImage = 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")';
+      }
+      document.getElementById("botaoImprimirPlano").style.display = modo === "consultorio" ? "inline-block" : "none";
+      document.getElementById("avisoFolhaPaciente").style.display = modo === "paciente" ? "block" : "none";
+      folha.style.display = "block";
+      folha.scrollTop = 0;
+    }
+
+    document.getElementById("botaoFecharPlano").addEventListener("click", () => {
+      document.getElementById("folhaPlano").style.display = "none";
+      document.body.classList.remove("folha-paciente");
+    });
+
+    document.getElementById("botaoImprimirPlano").addEventListener("click", () => {
+      document.body.classList.add("a-imprimir-plano");
+      window.print();
+      document.body.classList.remove("a-imprimir-plano");
+    });
+
+    // Na vista do paciente: sem menu do botão direito nem copiar (dificulta, não impede)
+    ["contextmenu", "copy"].forEach(evento => {
+      document.getElementById("folhaPlano").addEventListener(evento, e => {
+        if (document.body.classList.contains("folha-paciente")) e.preventDefault();
+      });
+    });
+
+
+    /* =====================================================================
+       12. v7.4 – MODO DEMONSTRAÇÃO (simulação da Fase 2)
+       Tudo o que está aqui é SIMULADO: não há SMS, WhatsApp nem M-Pesa
+       verdadeiros, e só funciona no mesmo aparelho e navegador.
+       ===================================================================== */
+
+    const CHAVE_DEMO = "yorica_demo";
+    const CHAVE_SESSAO = "yorica_sessao";
+
+    function demoAtivo() {
+      try { return localStorage.getItem(CHAVE_DEMO) === "1"; } catch (e) { return false; }
+    }
+
+    function aplicarModoDemo() {
+      const ativo = demoAtivo();
+      document.body.classList.toggle("modo-demo", ativo);
+      document.getElementById("faixaDemo").style.display = ativo ? "block" : "none";
+      document.querySelector('#menu button[data-vista="vistaArea"]').style.display = ativo ? "" : "none";
+      document.querySelector('#menu button[data-vista="vistaMinhas"]').style.display = ativo ? "none" : "";
+      document.querySelector('#menuConsultorio button[data-sub="subCaixaSaida"]').style.display = ativo ? "" : "none";
+      document.getElementById("botaoModoDemo").textContent =
+        "🎭 Modo demonstração: " + (ativo ? "LIGADO (tocar para desligar)" : "desligado (tocar para ligar)");
+      document.getElementById("notaDemoMensagens").style.display = ativo ? "block" : "none";
+    }
+
+    document.getElementById("botaoModoDemo").addEventListener("click", () => {
+      try { localStorage.setItem(CHAVE_DEMO, demoAtivo() ? "0" : "1"); } catch (e) { /* sem armazenamento */ }
+      aplicarModoDemo();
+      if (demoAtivo()) processarEnviosAutomaticos();
+      alertaSimples(demoAtivo() ? "Modo demonstração ligado." : "Modo demonstração desligado.");
+    });
+
+    // ---------- Código por SMS (simulado) ----------
+    // Mostra um "telemóvel simulado" com o código; chama aoConfirmar() quando o código está certo
+    function pedirCodigoSMS(telefone, motivo, aoConfirmar) {
+      let codigo = String(Math.floor(100000 + Math.random() * 900000));
+      const corpo = document.createElement("div");
+      corpo.innerHTML = "<p>Enviámos um código de 6 dígitos para <strong>" + telefoneBonito(telefone) + "</strong> " + motivo + ".</p>";
+      const telemovel = document.createElement("div");
+      telemovel.className = "telemovel-simulado";
+      const mostrar = () => {
+        telemovel.innerHTML = "<div class='telemovel-topo'>📱 Telemóvel simulado · SMS</div>" +
+          "<div class='telemovel-sms'><strong>Dra. Yórica</strong><br>O seu código de confirmação é <strong>" + codigo +
+          "</strong>. Não partilhe este código.</div>";
+      };
+      mostrar();
+      corpo.appendChild(telemovel);
+      const campoCodigo = document.createElement("input");
+      campoCodigo.inputMode = "numeric";
+      campoCodigo.maxLength = 6;
+      campoCodigo.placeholder = "000000";
+      corpo.appendChild(campo("Escreva o código recebido", campoCodigo));
+      const erro = document.createElement("p");
+      erro.className = "erro";
+      corpo.appendChild(erro);
+      registarSaida(telefone, "Código de confirmação (SMS)", "O seu código de confirmação é " + codigo + ".");
+      abrirModal("Confirmar o número de telemóvel", corpo, [
+        { texto: "Reenviar código", classe: "secundario", acao: () => {
+          codigo = String(Math.floor(100000 + Math.random() * 900000));
+          mostrar();
+          erro.textContent = "Novo código enviado.";
+          return false;
+        } },
+        { texto: "Confirmar", classe: "verde", acao: () => {
+          if (campoCodigo.value.trim() !== codigo) {
+            erro.textContent = "Código errado. Verifique o SMS e tente de novo.";
+            return false;
+          }
+          setTimeout(aoConfirmar, 50);
+        } }
+      ]);
+    }
+
+    // ---------- Caixa de saída: mensagens que "saem sozinhas" ----------
+    function registarSaida(telefone, titulo, texto) {
+      if (!dados.caixaSaida) dados.caixaSaida = [];
+      const agora = new Date();
+      dados.caixaSaida.push({
+        data: hojeTexto(),
+        hora: String(agora.getHours()).padStart(2, "0") + ":" + String(agora.getMinutes()).padStart(2, "0"),
+        telefone: telefone,
+        titulo: titulo,
+        texto: texto
+      });
+      guardarDados();
+    }
+
+    // Uma mensagem está na hora se a hora indicada já passou (ou se é "Hoje" / atrasada)
+    function mensagemNaHora(m) {
+      if (!/^\d\d:\d\d$/.test(m.hora)) return true;
+      const agora = new Date();
+      const minutos = agora.getHours() * 60 + agora.getMinutes();
+      return minutos >= Number(m.hora.slice(0, 2)) * 60 + Number(m.hora.slice(3));
+    }
+
+    function processarEnviosAutomaticos() {
+      if (!demoAtivo()) return;
+      let enviadas = 0;
+      mensagensDeHoje().forEach(m => {
+        if (!mensagemNaHora(m)) return;
+        if (m.planoEnvio && !temConteudo(m.planoEnvio)) return;     // só envia planos já escritos
+        if (m.planoEnvio) marcarPlanoEnviado(m.planoEnvio);
+        else if (m.plano) m.plano.alertaEnviado = true;
+        else m.consulta.lembretes[m.chave] = true;
+        registarSaida(m.paciente.telefone, m.titulo, m.texto);
+        enviadas++;
+      });
+      if (enviadas) {
+        guardarDados();
+        const sub = estadoAtual().sub;
+        if (sub === "subMensagens") desenharMensagens();
+        if (sub === "subCaixaSaida") desenharCaixaSaida();
+      }
+    }
+
+    function desenharCaixaSaida() {
+      const caixa = document.getElementById("listaCaixaSaida");
+      const lista = (dados.caixaSaida || []).slice().reverse();
+      caixa.innerHTML = lista.length ? "" : "Ainda não saiu nenhuma mensagem.";
+      lista.forEach(m => {
+        const p = dados.pacientes.find(x => x.telefone === m.telefone);
+        const div = document.createElement("div");
+        div.className = "linha";
+        div.innerHTML = "<strong>" + escapar(m.titulo) + "</strong> <span class='detalhe'>" + dataCurta(m.data) + " " + m.hora + "</span><br>" +
+          (p ? linkFicha(p) + " · " : "") + telefoneBonito(m.telefone) +
+          "<br><span class='detalhe'>" + escapar(m.texto) + "</span>";
+        caixa.appendChild(div);
+      });
+    }
+
+    // ---------- Pagamento simulado ----------
+    function abrirPagamentoSimulado(pl, depois) {
+      const corpo = document.createElement("div");
+      corpo.innerHTML = "<p><strong>Plano " + pl.periodo.toLowerCase() + ": " + formatarMT(pl.valor) + "</strong><br>" +
+        "<span class='detalhe'>Referência " + (pl.referencia || "") + "</span></p>" +
+        "<p class='aviso'>Simulação: nenhum dinheiro é movimentado e não é pedido nenhum PIN.</p>";
+      const metodo = opcoesSelect(document.createElement("select"), METODOS_PAGAMENTO.filter(m => m !== "Numerário"));
+      corpo.appendChild(campo("Forma de pagamento", metodo));
+      abrirModal("Pagar plano (simulação)", corpo, [
+        { texto: "Cancelar", classe: "secundario" },
+        { texto: "Confirmar pagamento", classe: "verde", acao: () => {
+          pl.pago = true;
+          pl.dataPagamento = hojeTexto();
+          pl.metodo = metodo.value;
+          pl.codigoTransacao = "SIM-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+          pl.envioPrevisto = somarDias(hojeTexto(), 2);
+          pl.enviado = false;
+          const p = dados.pacientes.find(x => x.id === pl.pacienteId);
+          registarSaida(p.telefone, "Pagamento recebido",
+            "Olá " + p.nome + ", recebemos o pagamento de " + formatarMT(pl.valor) + " (ref. " + pl.referencia +
+            "). O seu plano será enviado até " + dataBonita(pl.envioPrevisto) + ".");
+          guardarDados();
+          alertaSimples("Pagamento confirmado (simulação).");
+          if (depois) depois();
+        } }
+      ]);
+    }
+
+    // ---------- Login do paciente e "A minha área" ----------
+    async function hashSenha(telefone, senha) {
+      const texto = "yorica:" + telefone + ":" + senha;
+      try {
+        const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto));
+        return [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, "0")).join("");
+      } catch (e) {
+        // Navegadores sem crypto.subtle: resumo simples (só para a simulação)
+        let h = 0;
+        for (const ch of texto) h = (h * 31 + ch.charCodeAt(0)) | 0;
+        return "s" + h;
+      }
+    }
+
+    // 4 dígitos, ou 8 caracteres com letras e números
+    function senhaValida(senha) {
+      return /^\d{4}$/.test(senha) || /^[A-Za-z0-9]{8}$/.test(senha);
+    }
+
+    function pacienteDaSessao() {
+      let id = null;
+      try { id = localStorage.getItem(CHAVE_SESSAO); } catch (e) { /* sem armazenamento */ }
+      return demoAtivo() && id ? dados.pacientes.find(p => p.id === id) || null : null;
+    }
+
+    function iniciarSessao(p) {
+      try { localStorage.setItem(CHAVE_SESSAO, p.id); } catch (e) { /* sem armazenamento */ }
+      desenharArea();
+    }
+
+    function terminarSessao() {
+      try { localStorage.removeItem(CHAVE_SESSAO); } catch (e) { /* sem armazenamento */ }
+      document.getElementById("campoSenhaLogin").value = "";
+      desenharArea();
+    }
+
+    document.getElementById("botaoEntrarArea").addEventListener("click", async () => {
+      const erro = document.getElementById("erroLogin");
+      erro.textContent = "";
+      const telefone = normalizarTelefone(document.getElementById("campoTelefoneLogin").value);
+      const senha = document.getElementById("campoSenhaLogin").value;
+      const p = telefone && dados.pacientes.find(x => x.telefone === telefone);
+      if (!p) { erro.textContent = "Não encontrámos este número. Marque primeiro uma consulta."; return; }
+      if (!p.senhaHash) { erro.textContent = "Ainda não criou a sua password. Toque em \"Criar ou recuperar password\"."; return; }
+      if (await hashSenha(telefone, senha) !== p.senhaHash) { erro.textContent = "Número ou password errados."; return; }
+      iniciarSessao(p);
+    });
+
+    // Criar (ou recuperar) a password: confirma o número com o código por SMS
+    document.getElementById("botaoCriarSenha").addEventListener("click", () => {
+      const erro = document.getElementById("erroLogin");
+      erro.textContent = "";
+      const telefone = normalizarTelefone(document.getElementById("campoTelefoneLogin").value);
+      const p = telefone && dados.pacientes.find(x => x.telefone === telefone);
+      if (!p) { erro.textContent = "Escreva o número com que marcou a consulta."; return; }
+      pedirCodigoSMS(telefone, "para criar a sua password", () => {
+        const corpo = document.createElement("div");
+        const s1 = document.createElement("input");
+        const s2 = document.createElement("input");
+        s1.type = s2.type = "password";
+        const erroSenha = document.createElement("p");
+        erroSenha.className = "erro";
+        corpo.innerHTML = "<p class='detalhe'>Use 4 dígitos (ex.: 4821) ou 8 letras e números (ex.: Saude026).</p>";
+        corpo.appendChild(campo("Nova password", s1));
+        corpo.appendChild(campo("Repetir a password", s2));
+        corpo.appendChild(erroSenha);
+        abrirModal("Criar password", corpo, [
+          { texto: "Guardar", classe: "verde", acao: () => {
+            if (!senhaValida(s1.value)) { erroSenha.textContent = "Use 4 dígitos ou 8 letras e números."; return false; }
+            if (s1.value !== s2.value) { erroSenha.textContent = "As passwords não são iguais."; return false; }
+            hashSenha(telefone, s1.value).then(h => {
+              p.senhaHash = h;            // guarda só o "hash", nunca a password
+              guardarDados();
+              iniciarSessao(p);
+              alertaSimples("Password criada. Bem-vindo(a)!");
+            });
+          } }
+        ]);
+      });
+    });
+
+    function desenharArea() {
+      const p = pacienteDaSessao();
+      document.getElementById("areaLogin").style.display = p ? "none" : "block";
+      const area = document.getElementById("areaPaciente");
+      area.style.display = p ? "block" : "none";
+      if (!p) return;
+      area.innerHTML = "";
+      const hoje = hojeTexto();
+
+      const topo = document.createElement("div");
+      topo.className = "cartao";
+      topo.innerHTML = "<h2>Bem-vindo(a), " + escapar(p.nome) + "!</h2>" +
+        "<p class='detalhe'>" + escapar(p.nome + " " + p.apelido) + " · " + telefoneBonito(p.telefone) +
+        (p.processo ? " · Processo " + escapar(p.processo) : "") + "</p>";
+      topo.appendChild(criarBotao("Marcar nova consulta", "botao", () => {
+        mostrarVista("vistaAgendar");
+        iniciarMarcacao(null, "paciente");
+      }));
+      topo.appendChild(document.createTextNode(" "));
+      topo.appendChild(criarBotao("Sair", "botao secundario", terminarSessao));
+      area.appendChild(topo);
+
+      // Próximas consultas
+      const minhas = dados.consultas
+        .filter(c => c.pacienteId === p.id && c.estado === "agendada" && c.data >= hoje)
+        .sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
+      const cartaoConsultas = document.createElement("div");
+      cartaoConsultas.className = "cartao";
+      cartaoConsultas.innerHTML = "<h3>As minhas próximas consultas</h3>" + (minhas.length ? "" : "<p>Não tem consultas marcadas.</p>");
+      minhas.forEach(c => {
+        const linha = document.createElement("div");
+        linha.className = "linha";
+        linha.innerHTML = "<strong>" + c.tipo + "</strong><br>" + dataBonita(c.data) + " às " + horaBonita(c.hora) + " " +
+          (c.confirmada ? '<span class="etiqueta confirmada">Presença confirmada</span>' : '<span class="etiqueta agendada">Por confirmar</span>') + "<br>";
+        if (!c.confirmada) {
+          const b = criarBotao("Confirmar presença", "botao pequeno verde", () => { c.confirmada = true; guardarDados(); desenharArea(); });
+          if (hoje < diaUtilAnterior(c.data)) { b.disabled = true; b.title = "Pode confirmar a partir de " + dataBonita(diaUtilAnterior(c.data)); }
+          linha.appendChild(b);
+          linha.appendChild(document.createTextNode(" "));
+        }
+        linha.appendChild(criarBotao("Alterar", "botao pequeno secundario", () => { mostrarVista("vistaAgendar"); iniciarMarcacao(c, "paciente"); }));
+        linha.appendChild(document.createTextNode(" "));
+        linha.appendChild(criarBotao("Cancelar", "botao pequeno vermelho", () => { c.estado = "cancelada"; guardarDados(); desenharArea(); }));
+        cartaoConsultas.appendChild(linha);
+      });
+      area.appendChild(cartaoConsultas);
+
+      // Os meus planos
+      const planos = dados.planos.filter(pl => pl.pacienteId === p.id && !pl.anulado).sort((a, b) => b.inicio.localeCompare(a.inicio));
+      const cartaoPlanos = document.createElement("div");
+      cartaoPlanos.className = "cartao";
+      cartaoPlanos.innerHTML = "<h3>Os meus planos alimentares</h3>" + (planos.length ? "" : "<p>Ainda não tem planos.</p>");
+      planos.forEach(pl => {
+        const envio = estadoEnvio(pl);
+        const linha = document.createElement("div");
+        linha.className = "linha";
+        linha.innerHTML = "<strong>Plano " + pl.periodo.toLowerCase() + "</strong> · " + formatarMT(pl.valor) + "<br>" +
+          "<span class='detalhe'>" + dataBonita(pl.inicio) + " até " + dataBonita(pl.fim) + "</span><br>";
+        if (envio === "aguarda_pagamento") {
+          linha.innerHTML += '<span class="etiqueta pendente">Por pagar</span> <span class="detalhe">Ref. ' + (pl.referencia || "") + "</span><br>";
+          linha.appendChild(criarBotao("Pagar agora (simulação)", "botao pequeno verde", () => abrirPagamentoSimulado(pl, desenharArea)));
+        } else if (envio === "por_enviar") {
+          linha.innerHTML += '<span class="etiqueta envio-por_enviar">Pago · em preparação</span> <span class="detalhe">disponível até ' +
+            dataBonita(pl.envioPrevisto) + "</span>";
+        } else if (envio === "enviado" && temConteudo(pl)) {
+          linha.innerHTML += '<span class="etiqueta envio-enviado">Disponível</span><br>';
+          linha.appendChild(criarBotao("📄 Ver o meu plano", "botao pequeno", () => abrirFolhaPlano(pl, "paciente")));
+        } else {
+          linha.innerHTML += '<span class="etiqueta envio-enviado">Enviado</span>';
+        }
+        cartaoPlanos.appendChild(linha);
+      });
+      area.appendChild(cartaoPlanos);
+
+      // Histórico
+      const historicoConsultas = dados.consultas.filter(c => c.pacienteId === p.id && c.estado !== "agendada")
+        .sort((a, b) => b.data.localeCompare(a.data));
+      if (historicoConsultas.length) {
+        const cartaoHist = document.createElement("div");
+        cartaoHist.className = "cartao";
+        cartaoHist.innerHTML = "<h3>Histórico</h3>" + historicoConsultas.map(c =>
+          "<div class='linha'>" + dataBonita(c.data) + " · " + c.tipo + ' <span class="etiqueta ' + c.estado + '">' + NOMES_ESTADO[c.estado] + "</span></div>").join("");
+        area.appendChild(cartaoHist);
+      }
+    }
+
+    // Marcar estando ligado: os dados do paciente já vêm preenchidos
+    function preencherComSessao() {
+      const p = pacienteDaSessao();
+      if (!p || marcacao.origem !== "paciente" || marcacao.idEmEdicao) return;
+      document.getElementById("campoNome").value = p.nome;
+      document.getElementById("campoApelido").value = p.apelido;
+      document.getElementById("campoTelefone").value = p.telefone.slice(3);
+      document.getElementById("campoNascimento").value = p.nascimento;
+    }
+
+
+    /* =====================================================================
        10. ARRANQUE DO SITE
        ===================================================================== */
     carregarDados();
     iniciarMarcacao(null, "paciente");
+
+    // v7.4: modo demonstração e envios automáticos (a cada 30 segundos, com a página aberta)
+    aplicarModoDemo();
+    processarEnviosAutomaticos();
+    setInterval(processarEnviosAutomaticos, 30000);
 
     // v7.1: se veio da página de apresentação com um tipo escolhido
     // (ex.: yorica.html?tipo=Perda%20de%20Peso), esse tipo fica já marcado
