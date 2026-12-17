@@ -7,7 +7,12 @@
 
   <!--
     =====================================================================
-    PROTÓTIPO – VERSÃO 7.9
+    PROTÓTIPO – VERSÃO 8.0
+    v8.0: "O meu dia" (check-in diário: plano ✅/🟡/❌ por dia, refeições, atividade, água, sono, disposição,
+    comentários que ficam gravados), dia de pesagem semanal (quarta por defeito), corrigir o peso,
+    mensagem do objetivo, "O que funciona para si", resposta da Dra., sequência 🔥 e menu "Pacientes".
+    v7.10: "Enviar pelo WhatsApp" do plano prepara um PDF (o escrito é convertido; o anexado vai tal como está)
+    e usa a partilha do telemóvel; no computador descarrega o PDF e abre a conversa do paciente.
     v7.9: anexar um plano em PDF feito fora da plataforma (máx. 2 MB neste protótipo);
     o paciente vê o PDF na sua área com marca de água. (A ilustração do prato foi retirada a pedido da Dra.)
     v7.8: "Sugerir cardápio" no editor do plano (base de refeições equilibradas com alimentos
@@ -467,6 +472,25 @@
       background-repeat: repeat;
     }
     body.folha-paciente #folhaPapel { user-select: none; -webkit-user-select: none; }
+    /* v8.0: o meu dia, check-in, comentários e análise */
+    .escolhas { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .escolhas .escolha { margin-top: 4px; }
+    .escolhas .escolha.selecionada { background-color: var(--terracota); color: var(--branco); }
+    .contador-agua { display: flex; align-items: center; gap: 12px; }
+    .contador-agua button { min-width: 44px; margin-top: 0; }
+    .comentario { background-color: var(--creme); border-left: 4px solid var(--dourado); padding: 6px 10px; margin: 6px 0; border-radius: 6px; font-size: 0.9rem; }
+    .comentario.comentario-dra { border-left-color: var(--verde); background-color: #f0fdf4; }
+    .sequencia { font-size: 1.05rem; margin: 4px 0 8px; }
+    .mensagem-objetivo { margin-top: 8px; font-size: 0.92rem; }
+    .mensagem-objetivo p { margin: 4px 0; }
+    .analise ul { padding-left: 18px; margin: 6px 0; }
+    .analise li { margin-bottom: 6px; }
+    .linha-registo { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--areia); flex-wrap: wrap; }
+    .linha-registo button { margin-top: 0; }
+    #listaPacientes .linha { cursor: pointer; }
+    /* v7.10: folha usada para gerar o PDF enviado pelo WhatsApp (largura de A4) */
+    .papel-pdf { width: 720px; background: #fff; color: #111; padding: 8px 4px; font-family: Calibri, Arial, sans-serif; font-size: 15px; }
+    .papel-pdf .plano-dia { margin-top: 6px; }   /* evita um risco da tabela seguinte no fundo da página */
     .plano-cabecalho { display: flex; align-items: center; gap: 12px; border-bottom: 2px solid #111; padding-bottom: 8px; }
     .plano-cabecalho img { width: 46px; height: auto; }
     .plano-marca { font-family: Arial, sans-serif; font-weight: 900; font-size: 1.35rem; color: #16a34a; letter-spacing: 0.5px; }
@@ -901,6 +925,7 @@
         <button class="botao secundario largo" id="botaoModoDemo" style="margin-top:0">🎭 Modo demonstração</button>
         <nav id="menuConsultorio">
           <button data-sub="subPainel" class="ativo">Painel 📊</button>
+          <button data-sub="subPacientes">Pacientes 👥</button>
           <button data-sub="subAgenda">Consultas agendadas</button>
           <button data-sub="subMensagens">Mensagens de hoje</button>
           <button data-sub="subAcompanhamento">Acompanhamento</button>
@@ -915,6 +940,24 @@
           <h2>Painel</h2>
           <p class="detalhe">Resumo do consultório. Toque num número para ver os registos.</p>
           <div id="conteudoPainel"></div>
+        </div>
+
+        <!-- v8.0: lista de pacientes com evolução, check-ins e alertas -->
+        <div id="subPacientes" class="sub" style="display:none">
+          <h2>Pacientes</h2>
+          <div class="cartao">
+            <label for="pesquisaPacientes">Pesquisar</label>
+            <input id="pesquisaPacientes" type="search" placeholder="Nome, apelido, telemóvel ou nº de processo">
+            <label for="filtroPacientes">Mostrar</label>
+            <select id="filtroPacientes">
+              <option value="">Todos os pacientes</option>
+              <option value="plano">Com plano em curso</option>
+              <option value="alertas">Com alertas ⚠️</option>
+            </select>
+            <p class="detalhe" id="contagemPacientes"></p>
+            <p class="detalhe">Toque num paciente para abrir a ficha: evolução, objetivo, check-ins, comentários e diário.</p>
+          </div>
+          <div class="cartao" id="listaPacientes"></div>
         </div>
 
         <div id="subAgenda" class="sub" style="display:none">
@@ -1976,6 +2019,7 @@
       if (id === "subDashboard") desenharDashboard();
       if (id === "subCaixaSaida") desenharCaixaSaida();   // v7.4
       if (id === "subPainel") desenharPainel();            // v7.6
+      if (id === "subPacientes") desenharPacientes();      // v8.0
     }
 
     document.querySelectorAll("#menuConsultorio button[data-sub]").forEach(b => {
@@ -3000,14 +3044,8 @@
         // v7.3: plano pago e por enviar – alterar a data prevista e marcar como enviado
         if (envio === "por_enviar") {
           const p = dados.pacientes.find(x => x.id === pl.pacienteId);
-          const link = document.createElement("a");
-          link.className = "botao pequeno verde";
-          link.target = "_blank";
-          link.rel = "noopener";
-          link.href = linkWhatsApp(p.telefone, "Olá " + p.nome + ", segue o seu plano alimentar " + pl.periodo.toLowerCase() +
-            " preparado pela Dra. Yórica. Qualquer dúvida, estamos ao dispor.");
-          link.textContent = "Enviar pelo WhatsApp";
-          div.appendChild(link);
+          // v7.10: envia o plano em PDF (o link wa.me só consegue levar texto)
+          div.appendChild(criarBotao("📤 Enviar pelo WhatsApp", "botao pequeno verde", () => enviarPlanoWhatsApp(pl)));
           div.appendChild(document.createTextNode(" "));
           div.appendChild(criarBotao("Marcar como enviado", "botao pequeno", () => {
             confirmarEnvioPlano(pl, () => {          // v7.5: avisa se o plano ainda não foi escrito
@@ -3465,6 +3503,7 @@
         (porPagar ? ' · <span class="etiqueta pendente">Por pagar: ' + formatarMT(porPagar) + "</span>" : "") + "</p>" +
         // v7.6: lugares para a evolução e para o diário (preenchidos a seguir)
         "<h4>📈 Evolução</h4><div class='ficha-evolucao'></div>" +
+        "<h4>🗓️ Check-in e registo do plano</h4><div class='ficha-checkin'></div>" +      // v8.0
         "<h4>📷 Diário partilhado pelo paciente</h4><div class='ficha-diario'></div>";
 
       html += "<p><strong>Consultas (" + consultas.length + ")</strong></p>";
@@ -3518,6 +3557,7 @@
       zonaEvolucao.appendChild(document.createTextNode(" "));
       zonaEvolucao.appendChild(criarBotao(p.objetivo ? "🎯 Alterar objetivo" : "🎯 Definir objetivo", "botao pequeno secundario",
         () => abrirObjetivo(p.id)));                    // v7.7
+      caixa.querySelector(".ficha-checkin").appendChild(blocoCheckinFicha(p));      // v8.0
       // v7.6: fotografias que o paciente partilhou (as privadas não aparecem)
       const partilhadas = fotosDe(p.id, true);
       const zonaDiario = caixa.querySelector(".ficha-diario");
@@ -3687,6 +3727,36 @@
       // v7.7: objetivos de peso
       if (!ps[0].objetivo) ps[0].objetivo = { peso: 75, prazo: somarDias(hoje, 120), definidoEm: somarDias(hoje, -70) };
       if (!ps[1].objetivo) ps[1].objetivo = { peso: 90, prazo: null, definidoEm: somarDias(hoje, -60) };
+
+      // v8.0: plano escrito da Ana e check-ins inventados (para mostrar "O meu dia" e a análise)
+      const planoAna = dados.planos.find(x => x.pacienteId === ps[0].id && x.inicio === dAna);
+      if (planoAna && !planoAna.conteudo) { planoAna.conteudo = conteudoDoModelo(); planoAna.conteudoAtualizado = dAna; }
+      const gerarCheckins = (p, desde, escolherEstado) => {
+        if (checkinsDe(p.id).length) return;
+        if (!dados.checkins) dados.checkins = [];
+        for (let d = desde, i = 0; d < hoje; d = somarDias(d, 1), i++) {
+          const pl = planoAtivoEm(p.id, d);
+          if (!pl) continue;
+          const dia = diaSemana(d), fds = dia === 0 || dia === 6;
+          const sono = fds ? 7.5 : (i % 4 === 1 ? 5 : 7);
+          const estado = escolherEstado(d, i, fds, sono);
+          const refeicoes = Object.fromEntries(refeicoesDoDia(pl, d).map((r, k) =>
+            [r, estado === "cumpri" || (estado === "parte" && r !== "Lanche da tarde" && k % 2 === 0)]));
+          dados.checkins.push({
+            id: novoId(), pacienteId: p.id, planoId: pl.id, data: d, estado, refeicoes,
+            atividade: [1, 3, 5].includes(dia) ? { tipo: "Caminhada", minutos: 30 } : { tipo: "Nenhuma", minutos: 0 },
+            agua: fds ? 5 : 8, sono, disposicao: estado === "nao" ? "mal" : estado === "parte" ? "normal" : "bem",
+            comentarios: [], criadoEm: d, atualizadoEm: d
+          });
+        }
+      };
+      gerarCheckins(ps[0], somarDias(hoje, -20), (d, i, fds, sono) => fds ? (i % 2 ? "nao" : "parte") : sono < 6 ? "parte" : "cumpri");
+      gerarCheckins(ps[1], somarDias(hoje, -7), (d, i) => i >= 4 ? "nao" : "cumpri");
+      const sabadoAna = checkinsDe(ps[0].id).filter(c => c.estado === "nao").pop();
+      if (sabadoAna && !sabadoAna.comentarios.length) {
+        sabadoAna.comentarios.push({ id: novoId(), autor: "paciente", texto: "Festa de aniversário da minha irmã: comi bolo e bebi refrigerante.", em: sabadoAna.data });
+        sabadoAna.comentarios.push({ id: novoId(), autor: "dra", texto: "Acontece! Na próxima festa escolha uma fatia pequena e beba água entre as bebidas.", em: somarDias(sabadoAna.data, 1) });
+      }
       guardarDados();
       desenharDashboard();
       alertaSimples("Dados de exemplo carregados (inventados).");
@@ -4379,6 +4449,137 @@
       folha.scrollTop = 0;
     }
 
+    /* ---------- v7.10: enviar o plano em PDF pelo WhatsApp ----------
+       O link wa.me só leva TEXTO; não consegue anexar ficheiros.
+       Por isso o sistema prepara um PDF do plano e usa a "partilha" do telemóvel
+       (navigator.share): abre a lista de apps, escolhe-se o WhatsApp e o contacto.
+       No computador (sem partilha de ficheiros) o PDF é descarregado e abre-se
+       a conversa do paciente; aí anexa-se o ficheiro com o clipe 📎. */
+    const URL_HTML2PDF = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
+    let promessaHtml2pdf = null;
+
+    // Carrega (uma só vez) a biblioteca que transforma HTML em PDF
+    function carregarHtml2pdf() {
+      if (window.html2pdf) return Promise.resolve();
+      if (!promessaHtml2pdf) {
+        promessaHtml2pdf = new Promise((resolver, rejeitar) => {
+          const s = document.createElement("script");
+          s.src = URL_HTML2PDF;
+          s.onload = () => resolver();
+          s.onerror = () => { promessaHtml2pdf = null; rejeitar(new Error("sem internet")); };
+          document.head.appendChild(s);
+        });
+      }
+      return promessaHtml2pdf;
+    }
+
+    // Nome do ficheiro: Plano_alimentar_Ana_Mussa_Mensal.pdf (sem acentos nem espaços)
+    function nomeFicheiroPlano(pl) {
+      const p = dados.pacientes.find(x => x.id === pl.pacienteId);
+      const base = ("Plano alimentar " + p.nome + " " + p.apelido + " " + pl.periodo)
+        .normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "_");
+      return base + ".pdf";
+    }
+
+    // Devolve o PDF do plano: o anexado (tal como está) ou um gerado a partir do plano escrito
+    async function pdfDoPlano(pl) {
+      if (temAnexo(pl)) {
+        const base64 = pl.anexo.dados.split(",")[1];
+        const bytes = Uint8Array.from(atob(base64), ch => ch.charCodeAt(0));
+        return new Blob([bytes], { type: "application/pdf" });
+      }
+      await carregarHtml2pdf();
+      const folha = document.createElement("div");
+      folha.className = "papel-pdf";
+      folha.innerHTML = htmlDocumentoPlano(pl);
+      return await html2pdf().set({
+        margin: [10, 10, 12, 10],                       // milímetros: cima, direita, baixo, esquerda
+        image: { type: "jpeg", quality: 0.92 },
+        html2canvas: { scale: 2, backgroundColor: "#ffffff", scrollX: 0, scrollY: 0 },   // scroll 0: evita página em branco
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+        pagebreak: { mode: ["css"], avoid: ["tr", ".plano-cabecalho", ".plano-dados", ".plano-titulo", ".plano-recomendacoes"] }
+      }).from(folha).outputPdf("blob");
+    }
+
+    function mensagemEnvioPlano(pl) {
+      const p = dados.pacientes.find(x => x.id === pl.pacienteId);
+      return "Olá " + p.nome + ", segue o seu plano alimentar " + pl.periodo.toLowerCase() +
+        " preparado pela Dra. Yórica. Qualquer dúvida, estamos ao dispor.";
+    }
+
+    function descarregarFicheiro(blob, nome) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = nome;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 60000);   // dá tempo ao navegador para guardar
+    }
+
+    function enviarPlanoWhatsApp(pl) {
+      const p = dados.pacientes.find(x => x.id === pl.pacienteId);
+      // Sem plano escrito nem PDF: não há ficheiro para enviar
+      if (!temConteudo(pl)) {
+        abrirModal("Plano por escrever",
+          "<p class='aviso'>⚠️ Este plano ainda não foi escrito nem tem PDF anexado, por isso não há ficheiro para enviar.</p>" +
+          "<p>Escreva o plano ou anexe o PDF primeiro.</p>",
+          [{ texto: "Fechar", classe: "secundario" },
+           { texto: "📎 Anexar PDF", classe: "secundario", acao: () => { setTimeout(() => escolherPdf(pl), 50); } },
+           { texto: "✍️ Escrever plano", acao: () => { setTimeout(() => abrirEditorPlano(pl), 50); } }]);
+        return;
+      }
+      // v7.8: uma sugestão automática tem de ser revista antes de sair do consultório
+      if (sugestaoPorRever(pl)) { confirmarEnvioPlano(pl); return; }
+
+      abrirModal("Enviar plano pelo WhatsApp", "<p>⏳ A preparar o PDF do plano…</p>", []);
+      pdfDoPlano(pl).then(blob => {
+        const nome = nomeFicheiroPlano(pl);
+        const ficheiro = new File([blob], nome, { type: "application/pdf" });
+        const mensagem = mensagemEnvioPlano(pl);
+        const podePartilhar = !!(navigator.canShare && navigator.canShare({ files: [ficheiro] }));
+
+        const corpo = document.createElement("div");
+        corpo.innerHTML = "<p>✅ PDF pronto: <strong>" + escapar(nome) + "</strong> (" + Math.max(1, Math.round(blob.size / 1024)) + " KB)</p>" +
+          "<p><strong>" + escapar(p.nome + " " + p.apelido) + "</strong> · " + escapar(p.telefone) + "</p>" +
+          (podePartilhar
+            ? "<ol class='detalhe'><li>Toque em <strong>Partilhar PDF</strong>.</li><li>Escolha o <strong>WhatsApp</strong>.</li>" +
+              "<li>Escolha o contacto do paciente e envie.</li></ol>" +
+              "<p class='detalhe'>Se a mensagem de texto não aparecer junto do PDF, toque depois em \"Enviar só a mensagem\".</p>"
+            : "<ol class='detalhe'><li>Toque em <strong>Descarregar PDF</strong>.</li><li>Toque em <strong>Abrir conversa</strong> (abre o WhatsApp do paciente com a mensagem).</li>" +
+              "<li>Na conversa, toque no clipe 📎, escolha o PDF descarregado e envie.</li></ol>");
+
+        const linhaBotoes = document.createElement("div");
+        linhaBotoes.className = "modal-botoes";
+        if (podePartilhar) {
+          linhaBotoes.appendChild(criarBotao("📤 Partilhar PDF", "botao verde", () => {
+            navigator.share({ files: [ficheiro], title: nome, text: mensagem }).catch(() => {});
+          }));
+        } else {
+          linhaBotoes.appendChild(criarBotao("⬇️ Descarregar PDF", "botao verde", () => descarregarFicheiro(blob, nome)));
+        }
+        const link = document.createElement("a");
+        link.className = "botao secundario";
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.href = linkWhatsApp(p.telefone, mensagem);
+        link.textContent = podePartilhar ? "Enviar só a mensagem" : "Abrir conversa";
+        linhaBotoes.appendChild(link);
+        corpo.appendChild(linhaBotoes);
+
+        abrirModal("Enviar plano pelo WhatsApp", corpo, [
+          { texto: "Fechar", classe: "secundario" },
+          { texto: "✔ Já enviei: marcar como enviado", acao: () => {
+            setTimeout(() => confirmarEnvioPlano(pl, () => { desenharListaPlanos(); alertaSimples("Plano marcado como enviado."); }), 50);
+          } }
+        ]);
+      }).catch(() => {
+        abrirModal("Não foi possível preparar o PDF",
+          "<p class='aviso'>⚠️ Não foi possível criar o PDF. Verifique a ligação à internet e tente de novo.</p>" +
+          "<p class='detalhe'>Alternativa: abra \"📄 Ver / imprimir\" e escolha \"Guardar como PDF\"; depois anexe-o na conversa do WhatsApp.</p>",
+          [{ texto: "Fechar", classe: "secundario" }, { texto: "Tentar de novo", acao: () => { setTimeout(() => enviarPlanoWhatsApp(pl), 50); } }]);
+      });
+    }
+
     document.getElementById("botaoFecharPlano").addEventListener("click", () => {
       document.getElementById("folhaPlano").style.display = "none";
       document.body.classList.remove("folha-paciente");
@@ -4659,13 +4860,24 @@
       topo.appendChild(criarBotao("Sair", "botao secundario", terminarSessao));
       area.appendChild(topo);
 
+      // v8.0: o meu dia (check-in, pesagem semanal, sequência e resposta da Dra.)
+      area.appendChild(cartaoMeuDia(p, desenharArea));
+
       // v7.6: a minha evolução (gráfico + registo semanal do peso)
       const cartaoEvolucao = document.createElement("div");
       cartaoEvolucao.className = "cartao";
       cartaoEvolucao.innerHTML = "<h3>📈 A minha evolução</h3>";
       cartaoEvolucao.appendChild(blocoEvolucao(p, true));
       cartaoEvolucao.appendChild(criarBotao("+ Registar o meu peso", "botao", () => abrirRegistoPesoPaciente(p, desenharArea)));
+      if (medicoesDe(p).some(m => m.peso)) cartaoEvolucao.appendChild(listaMeusPesos(p, desenharArea));   // v8.0: corrigir
       area.appendChild(cartaoEvolucao);
+
+      // v8.0: o que funciona para si (análise da rotina)
+      const cartaoAnalise = document.createElement("div");
+      cartaoAnalise.className = "cartao";
+      cartaoAnalise.innerHTML = "<h3>💡 O que funciona para si</h3>";
+      cartaoAnalise.appendChild(blocoAnalise(p, true));
+      area.appendChild(cartaoAnalise);
 
       // v7.6: o meu diário (fotografias dos pratos, antes e depois)
       const cartaoDiario = document.createElement("div");
@@ -4724,7 +4936,12 @@
           linha.appendChild(criarBotao("📄 Ver o meu plano", "botao pequeno",
             () => temAnexo(pl) ? abrirFolhaPdf(pl) : abrirFolhaPlano(pl, "paciente")));     // v7.9
         } else {
-          linha.innerHTML += '<span class="etiqueta envio-enviado">Enviado</span>';
+          linha.innerHTML += '<span class="etiqueta envio-enviado">Enviado</span><br>';
+        }
+        // v8.0: registo do plano, dia a dia (cumpri / em parte / não cumpri + comentários)
+        if (envio === "enviado" && pl.inicio <= hoje) {
+          linha.appendChild(document.createTextNode(" "));
+          linha.appendChild(criarBotao("🗓️ Registo do plano", "botao pequeno verde", () => abrirRegistoPlano(p, pl, false)));
         }
         cartaoPlanos.appendChild(linha);
       });
@@ -5226,7 +5443,8 @@
           "<div class='objetivo-pista' role='progressbar' aria-valuemin='0' aria-valuemax='100' aria-valuenow='" + prog.percentagem + "'>" +
           "<div class='objetivo-barra' style='width:" + prog.percentagem + "%'></div></div>" +
           "<div class='detalhe'>" + prog.percentagem + "% do caminho feito" +
-          (p.objetivo.prazo ? " · prazo: " + dataBonita(p.objetivo.prazo) : "") + "</div>";
+          (p.objetivo.prazo ? " · prazo: " + dataBonita(p.objetivo.prazo) : "") + "</div>" +
+          mensagemObjetivo(p);                               // v8.0
         caixa.appendChild(obj);
       } else if (!p.objetivo && paraPaciente) {
         caixa.insertAdjacentHTML("beforeend", "<p class='detalhe'>🎯 A Dra. Yórica vai definir consigo o seu objetivo de peso.</p>");
@@ -5269,7 +5487,7 @@
         lista.slice().reverse().forEach(m => {
           const tr = document.createElement("tr");
           const imc = calcularIMC(m.peso, m.altura || ultimaAltura(p));
-          [dataCurta(m.data).slice(0, 5) + (m.origem === "paciente" ? " 👤" : ""), m.peso ? numeroCurto(m.peso) : "–", imc ? numeroCurto(imc) : "–",
+          [dataCurta(m.data).slice(0, 5) + (m.origem === "paciente" ? " 👤" : "") + (m.correcoes && m.correcoes.length ? " ✏️" : ""), m.peso ? numeroCurto(m.peso) : "–", imc ? numeroCurto(imc) : "–",
            m.cintura ? numeroCurto(m.cintura) : "–", m.glicemia ? numeroCurto(m.glicemia) : "–",
            m.sistolica && m.diastolica ? m.sistolica + "/" + m.diastolica : "–"].forEach((v, i) => {
             const td = document.createElement("td");
@@ -5282,7 +5500,9 @@
         caixa.appendChild(t);
         const nota = document.createElement("p");
         nota.className = "detalhe";
-        nota.textContent = "👤 = registado pelo paciente na sua área.";
+        nota.textContent = "👤 = registado pelo paciente na sua área · ✏️ = corrigido pelo paciente (valor anterior: " +
+          (lista.filter(m => m.correcoes && m.correcoes.length).map(m => dataCurta(m.data).slice(0, 5) + " era " +
+            numeroCurto(m.correcoes[0].pesoAnterior) + " kg").join(", ") || "nenhum") + ").";
         caixa.appendChild(nota);
       }
       return caixa;
@@ -5440,8 +5660,15 @@
     }
 
     // Registo de peso pelo próprio paciente (check-in)
-    function abrirRegistoPesoPaciente(p, depois) {
+    function abrirRegistoPesoPaciente(p, depois, dataInicial) {
       const corpo = document.createElement("div");
+      // v8.0: data do registo (por defeito hoje; pode ser o dia de pesagem em falta)
+      const data = document.createElement("input");
+      data.type = "date";
+      data.max = hojeTexto();
+      data.value = dataInicial || hojeTexto();
+      corpo.insertAdjacentHTML("beforeend", "<p class='detalhe'>⚖️ Pese-se ao " + NOMES_DIA_SEMANA[diaPesagemDe(p)] +
+        ", de manhã, depois de ir à casa de banho e antes de comer, sempre na mesma balança.</p>");
       const peso = document.createElement("input");
       peso.inputMode = "decimal";
       peso.placeholder = "ex.: 81,2";
@@ -5450,14 +5677,15 @@
       cintura.placeholder = "opcional";
       const erro = document.createElement("p");
       erro.className = "erro";
-      corpo.append(campo("O meu peso hoje (kg)", peso), campo("Perímetro abdominal (cm)", cintura), erro);
+      corpo.append(campo("Data", data), campo("O meu peso (kg)", peso), campo("Perímetro abdominal (cm)", cintura), erro);
       abrirModal("Registar o meu peso", corpo, [
         { texto: "Cancelar", classe: "secundario" },
         { texto: "Guardar", classe: "verde", acao: () => {
           const v = numeroOuNulo(peso.value);
           if (!v || v < 2 || v > 350) { erro.textContent = "Escreva o peso em kg (ex.: 81,2)."; return false; }
           if (!p.medicoes) p.medicoes = [];
-          p.medicoes.push({ id: novoId(), data: hojeTexto(), origem: "paciente", peso: v, cintura: numeroOuNulo(cintura.value),
+          if (!data.value || data.value > hojeTexto()) { erro.textContent = "Escolha uma data até hoje."; return false; }
+          p.medicoes.push({ id: novoId(), data: data.value, origem: "paciente", peso: v, cintura: numeroOuNulo(cintura.value),
                             altura: null, glicemia: null, sistolica: null, diastolica: null });
           guardarDados();
           alertaSimples("Peso registado. Continue assim!");
@@ -5465,6 +5693,627 @@
         } }
       ]);
     }
+
+
+    /* =====================================================================
+       17. v8.0 – O MEU DIA: CHECK-IN DIÁRIO, REGISTO DO PLANO,
+           DIA DE PESAGEM E "O QUE FUNCIONA PARA SI"
+       O paciente regista cada dia do plano (cumpri / em parte / não cumpri),
+       as refeições, a atividade, a água, o sono e a disposição. Os comentários
+       ficam gravados para sempre (não se apagam). A Dra. pode responder.
+       A análise usa regras simples (Fase 2: IA), sempre como observação.
+       ===================================================================== */
+
+    const ESTADOS_DIA = {
+      cumpri: { icone: "✅", nome: "Cumpri", pontos: 1 },
+      parte:  { icone: "🟡", nome: "Cumpri em parte", pontos: 0.5 },
+      nao:    { icone: "❌", nome: "Não cumpri", pontos: 0 }
+    };
+    const ATIVIDADES = ["Nenhuma", "Caminhada", "Corrida", "Ginásio", "Dança", "Futebol", "Bicicleta", "Natação", "Outra"];
+    const DISPOSICOES = { bem: "🙂 Bem", normal: "😐 Normal", mal: "🙁 Em baixo" };
+    const NOMES_DIA_SEMANA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+    const DIA_PESAGEM_PADRAO = 3;          // 3 = quarta-feira (0 = domingo)
+    const META_AGUA_COPOS = 8;             // 8 copos de 250 ml ≈ 2 litros
+    const META_ATIVIDADE_SEMANA = 150;     // minutos por semana (referência da OMS)
+
+    function diaSemana(texto) { return paraData(texto).getDay(); }
+    function diasEntre(a, b) { return Math.round((paraData(b) - paraData(a)) / 86400000); }
+    function percentagem(v) { return Math.round(v * 100) + "%"; }
+    function kg(v) { return numeroCurto(Math.round(Math.abs(v) * 10) / 10) + " kg"; }
+
+    function checkinsDe(pacienteId) {
+      return (dados.checkins || []).filter(c => c.pacienteId === pacienteId).sort((a, b) => a.data.localeCompare(b.data));
+    }
+    function checkinDoDia(pacienteId, data) {
+      return (dados.checkins || []).find(c => c.pacienteId === pacienteId && c.data === data);
+    }
+
+    // Plano que o paciente está a seguir numa data (enviado e dentro da validade)
+    function planoAtivoEm(pacienteId, data) {
+      return dados.planos.find(pl => pl.pacienteId === pacienteId && !pl.anulado && estadoEnvio(pl) === "enviado" &&
+        pl.inicio <= data && data <= pl.fim);
+    }
+
+    // Que dia do plano corresponde a uma data (o cardápio repete-se em ciclo)
+    function diaDoPlano(pl, data) {
+      const i = diasEntre(pl.inicio, data);
+      const dias = pl.conteudo && pl.conteudo.dias && pl.conteudo.dias.length ? pl.conteudo.dias : null;
+      return { numero: dias ? (i % dias.length) + 1 : i + 1, refeicoes: dias ? dias[i % dias.length] : null };
+    }
+
+    // Refeições a assinalar nesse dia: as do plano escrito, ou as habituais (plano em PDF)
+    function refeicoesDoDia(pl, data) {
+      const d = pl ? diaDoPlano(pl, data) : null;
+      if (d && d.refeicoes) return REFEICOES.filter(r => (d.refeicoes[r] || "").trim());
+      return REFEICOES;
+    }
+
+    // Dias seguidos com check-in (conta a partir de hoje ou de ontem)
+    function sequenciaCheckins(pacienteId) {
+      const datas = new Set(checkinsDe(pacienteId).map(c => c.data));
+      let dia = hojeTexto();
+      if (!datas.has(dia)) dia = somarDias(dia, -1);
+      let n = 0;
+      while (datas.has(dia)) { n++; dia = somarDias(dia, -1); }
+      return n;
+    }
+
+    // Percentagem do plano cumprido num conjunto de check-ins (só os que têm estado)
+    function adesao(lista) {
+      const comEstado = lista.filter(c => c.estado);
+      if (!comEstado.length) return null;
+      return comEstado.reduce((t, c) => t + ESTADOS_DIA[c.estado].pontos, 0) / comEstado.length;
+    }
+
+    // ---------- Dia de pesagem ----------
+    function diaPesagemDe(p) { return p.diaPesagem === undefined || p.diaPesagem === null ? DIA_PESAGEM_PADRAO : p.diaPesagem; }
+
+    function ultimoDiaPesagem(p, hoje) {
+      let d = hoje;
+      while (diaSemana(d) !== diaPesagemDe(p)) d = somarDias(d, -1);
+      return d;
+    }
+
+    // Situação da pesagem semanal: "hoje", "feita", "em falta" (com a data) ou nada
+    function situacaoPesagem(p) {
+      const hoje = hojeTexto();
+      const comPeso = medicoesDe(p).filter(m => m.peso);
+      const ativo = planoAtivoEm(p.id, hoje);
+      if (!ativo) return null;                       // só durante um plano em curso
+      const dia = ultimoDiaPesagem(p, hoje);
+      const pesouDesde = comPeso.some(m => m.data >= dia);
+      const nome = NOMES_DIA_SEMANA[diaPesagemDe(p)];
+      if (dia === hoje) return pesouDesde ? { tipo: "feita", texto: "⚖️ Pesagem de hoje registada." }
+        : { tipo: "hoje", data: hoje, texto: "⚖️ Hoje é dia de pesagem." };
+      if (pesouDesde) return { tipo: "feita", texto: "⚖️ Pesagem de " + nome + " registada. Próxima: " + dataBonita(somarDias(dia, 7)) + "." };
+      // Só conta como "em falta" se o plano já tinha começado nesse dia
+      if (ativo.inicio > dia) return null;
+      return { tipo: "falta", data: dia, texto: "⚖️ Pesagem de " + nome + " (" + dataCurta(dia).slice(0, 5) + ") em falta." };
+    }
+
+    // ---------- Mensagem do objetivo ----------
+    function mensagemObjetivo(p) {
+      const prog = progressoObjetivo(p);
+      if (!prog) return "";
+      const comPeso = medicoesDe(p).filter(m => m.peso);
+      const perder = prog.inicial >= prog.alvo;               // objetivo de perder (ou de ganhar) peso
+      const alcancado = perder ? prog.atual <= prog.alvo : prog.atual >= prog.alvo;
+      const linhas = [];
+      if (alcancado) {
+        linhas.push("🎉 <strong>Alcançou o objetivo de " + kg(prog.alvo) + "!</strong> Fale com a Dra. Yórica sobre a fase de manutenção.");
+      } else {
+        const falta = Math.abs(prog.atual - prog.alvo);
+        linhas.push("Faltam <strong>" + kg(falta) + "</strong> para " + (perder ? "chegar aos " : "subir até aos ") + kg(prog.alvo) + ".");
+        const feito = perder ? prog.inicial - prog.atual : prog.atual - prog.inicial;
+        if (feito > 0) linhas.push("Já " + (perder ? "perdeu " : "ganhou ") + kg(feito) + " desde " + dataBonita(comPeso[0].data).slice(5) + " 👏");
+        const prazo = p.objetivo.prazo, hoje = hojeTexto();
+        if (prazo && prazo > hoje) {
+          const semanas = Math.max(1, diasEntre(hoje, prazo) / 7);
+          const ritmo = falta / semanas;
+          linhas.push("Para chegar lá até " + dataCurta(prazo) + ": cerca de <strong>" + numeroCurto(Math.round(ritmo * 10) / 10) + " kg por semana</strong>." +
+            (ritmo > 1 ? " É um ritmo exigente: a Dra. pode ajustar o prazo." : ""));
+        } else if (prazo) {
+          linhas.push("O prazo (" + dataCurta(prazo) + ") já passou: combine um novo prazo com a Dra.");
+        }
+      }
+      if (comPeso.length >= 2) {
+        const dif = Math.round((comPeso[comPeso.length - 1].peso - comPeso[comPeso.length - 2].peso) * 10) / 10;
+        const bom = perder ? dif < 0 : dif > 0;
+        if (dif !== 0) linhas.push("Desde a pesagem anterior: " + (dif > 0 ? "+" : "−") + kg(dif) + (bom ? " 💪"
+          : ". Acontece; veja em \"O que funciona para si\" o que pode ajustar."));
+      }
+      return "<div class='mensagem-objetivo'>" + linhas.map(l => "<p>" + l + "</p>").join("") + "</div>";
+    }
+
+    // ---------- Corrigir um peso registado pelo paciente (só corrigir, não apagar) ----------
+    function abrirCorrigirPeso(p, m, depois) {
+      const corpo = document.createElement("div");
+      corpo.innerHTML = "<p class='detalhe'>Registo de " + dataBonita(m.data) + ". A correção fica anotada (com o valor anterior).</p>";
+      const peso = document.createElement("input");
+      peso.inputMode = "decimal";
+      peso.value = String(m.peso).replace(".", ",");
+      const cintura = document.createElement("input");
+      cintura.inputMode = "decimal";
+      cintura.placeholder = "opcional";
+      if (m.cintura) cintura.value = String(m.cintura).replace(".", ",");
+      const erro = document.createElement("p");
+      erro.className = "erro";
+      corpo.append(campo("Peso (kg)", peso), campo("Perímetro abdominal (cm)", cintura), erro);
+      abrirModal("✏️ Corrigir registo", corpo, [
+        { texto: "Cancelar", classe: "secundario" },
+        { texto: "Guardar correção", classe: "verde", acao: () => {
+          const v = numeroOuNulo(peso.value);
+          if (!v || v < 2 || v > 350) { erro.textContent = "Escreva o peso em kg (ex.: 81,2)."; return false; }
+          const c = numeroOuNulo(cintura.value);
+          if (v === m.peso && c === m.cintura) return;          // nada mudou
+          if (!m.correcoes) m.correcoes = [];
+          m.correcoes.push({ em: hojeTexto(), pesoAnterior: m.peso, cinturaAnterior: m.cintura });
+          m.peso = v;
+          m.cintura = c;
+          guardarDados();
+          alertaSimples("Registo corrigido.");
+          if (depois) depois();
+        } }
+      ]);
+    }
+
+    // Lista dos registos de peso do paciente, com "Corrigir" nos que ele próprio fez
+    function listaMeusPesos(p, depois) {
+      const det = document.createElement("details");
+      det.className = "tabela-grafico";
+      det.innerHTML = "<summary>Os meus registos de peso</summary>";
+      medicoesDe(p).filter(m => m.peso).reverse().forEach(m => {
+        const linha = document.createElement("div");
+        linha.className = "linha-registo";
+        linha.innerHTML = "<span>" + dataCurta(m.data) + " · <strong>" + numeroCurto(m.peso) + " kg</strong>" +
+          (m.cintura ? " · cintura " + numeroCurto(m.cintura) + " cm" : "") +
+          (m.correcoes && m.correcoes.length ? " <span class='detalhe'>✏️ corrigido</span>" : "") +
+          (m.origem === "paciente" ? "" : " <span class='detalhe'>(consultório)</span>") + "</span>";
+        if (m.origem === "paciente") linha.appendChild(criarBotao("✏️ Corrigir", "botao pequeno secundario", () => abrirCorrigirPeso(p, m, depois)));
+        det.appendChild(linha);
+      });
+      det.insertAdjacentHTML("beforeend", "<p class='detalhe'>As medições feitas na consulta só o consultório pode alterar.</p>");
+      return det;
+    }
+
+    // ---------- Escolha com botões (estado do dia, disposição) ----------
+    function grupoEscolha(opcoes, valorInicial) {
+      const caixa = document.createElement("div");
+      caixa.className = "escolhas";
+      caixa.valor = valorInicial || "";
+      Object.entries(opcoes).forEach(([chave, texto]) => {
+        const b = criarBotao(texto, "botao pequeno secundario escolha" + (chave === caixa.valor ? " selecionada" : ""), () => {
+          caixa.valor = chave;
+          caixa.querySelectorAll(".escolha").forEach(x => x.classList.toggle("selecionada", x === b));
+        });
+        b.type = "button";
+        caixa.appendChild(b);
+      });
+      return caixa;
+    }
+
+    function textoComentarios(ck) {
+      return (ck.comentarios || []).map(c =>
+        "<div class='comentario " + (c.autor === "dra" ? "comentario-dra" : "") + "'>" +
+        "<strong>" + (c.autor === "dra" ? "💬 Dra. Yórica" : "📝 Paciente") + "</strong> · " + dataCurta(c.em) + "<br>" + escapar(c.texto) + "</div>").join("");
+    }
+
+    // ---------- Check-in de um dia (paciente) ----------
+    function abrirCheckin(p, data, depois) {
+      const existente = checkinDoDia(p.id, data);
+      const pl = planoAtivoEm(p.id, data);
+      const corpo = document.createElement("div");
+      corpo.innerHTML = "<p><strong>" + dataBonita(data) + "</strong>" +
+        (pl ? " · Dia " + diaDoPlano(pl, data).numero + " do plano " + pl.periodo.toLowerCase() : "") + "</p>";
+
+      // 1. Como correu o plano
+      let estado = null;
+      if (pl) {
+        corpo.insertAdjacentHTML("beforeend", "<label>Como correu o plano?</label>");
+        estado = grupoEscolha(Object.fromEntries(Object.entries(ESTADOS_DIA).map(([k, e]) => [k, e.icone + " " + e.nome])),
+          existente && existente.estado);
+        corpo.appendChild(estado);
+      }
+
+      // 2. Refeições do dia (as do plano escrito, com os alimentos)
+      const marcas = {};
+      const bloco = document.createElement("div");
+      bloco.className = "bloco-modal";
+      bloco.innerHTML = "<strong>🍽️ Refeições que cumpri</strong>";
+      const d = pl ? diaDoPlano(pl, data) : null;
+      refeicoesDoDia(pl, data).forEach(r => {
+        const rot = document.createElement("label");
+        rot.className = "opcao-marca";
+        marcas[r] = document.createElement("input");
+        marcas[r].type = "checkbox";
+        marcas[r].checked = !!(existente && existente.refeicoes && existente.refeicoes[r]);
+        const alimentos = d && d.refeicoes ? (d.refeicoes[r] || "").split("\n").map(x => x.trim()).filter(Boolean).join(", ") : "";
+        rot.append(marcas[r], document.createTextNode(" " + r));
+        if (alimentos) {
+          const s = document.createElement("span");
+          s.className = "detalhe";
+          s.textContent = " – " + (alimentos.length > 70 ? alimentos.slice(0, 70) + "…" : alimentos);
+          rot.appendChild(s);
+        }
+        bloco.appendChild(rot);
+      });
+      bloco.insertAdjacentHTML("beforeend", "<p class='detalhe'>Fotografias das refeições: em \"O meu diário\".</p>");
+      corpo.appendChild(bloco);
+
+      // 3. Atividade, água, sono e disposição
+      const atividade = opcoesSelect(document.createElement("select"), ATIVIDADES);
+      atividade.value = existente && existente.atividade ? existente.atividade.tipo : "Nenhuma";
+      const minutos = document.createElement("input");
+      minutos.inputMode = "numeric";
+      minutos.placeholder = "ex.: 30";
+      if (existente && existente.atividade && existente.atividade.minutos) minutos.value = existente.atividade.minutos;
+      const grelha = document.createElement("div");
+      grelha.className = "grelha-medicoes";
+      grelha.append(campo("🚶 Atividade", atividade), campo("Minutos", minutos));
+      corpo.appendChild(grelha);
+
+      let copos = existente && existente.agua ? existente.agua : 0;
+      const agua = document.createElement("div");
+      agua.className = "contador-agua";
+      const mostrador = document.createElement("strong");
+      const atualizarAgua = () => { mostrador.textContent = copos + " copo" + (copos === 1 ? "" : "s") + " (" + numeroCurto(copos * 0.25) + " L)"; };
+      agua.append(criarBotao("−", "botao pequeno secundario", () => { copos = Math.max(0, copos - 1); atualizarAgua(); }), mostrador,
+        criarBotao("+", "botao pequeno", () => { copos = Math.min(20, copos + 1); atualizarAgua(); }));
+      agua.querySelectorAll("button").forEach(b => (b.type = "button"));
+      atualizarAgua();
+      corpo.appendChild(campo("💧 Água (copos de 250 ml)", agua));
+
+      const sono = document.createElement("input");
+      sono.inputMode = "decimal";
+      sono.placeholder = "ex.: 7";
+      if (existente && existente.sono) sono.value = String(existente.sono).replace(".", ",");
+      corpo.appendChild(campo("😴 Horas de sono (noite anterior)", sono));
+      corpo.insertAdjacentHTML("beforeend", "<label>Como me senti</label>");
+      const disposicao = grupoEscolha(DISPOSICOES, existente && existente.disposicao);
+      corpo.appendChild(disposicao);
+
+      // 4. Comentários: os anteriores ficam sempre gravados
+      if (existente && existente.comentarios && existente.comentarios.length) {
+        corpo.insertAdjacentHTML("beforeend", "<label>Comentários deste dia</label>" + textoComentarios(existente));
+      }
+      const comentario = document.createElement("textarea");
+      comentario.rows = 2;
+      comentario.maxLength = 500;
+      comentario.placeholder = "Ex.: não cumpri o jantar por causa de um aniversário.";
+      corpo.appendChild(campo(existente && existente.comentarios && existente.comentarios.length ? "Acrescentar comentário" : "Comentário (opcional)", comentario));
+      corpo.insertAdjacentHTML("beforeend", "<p class='detalhe'>Os comentários ficam no seu perfil e a Dra. Yórica pode lê-los e responder.</p>");
+      const erro = document.createElement("p");
+      erro.className = "erro";
+      corpo.appendChild(erro);
+
+      abrirModal(existente ? "O meu dia (editar)" : "O meu dia", corpo, [
+        { texto: "Cancelar", classe: "secundario" },
+        { texto: "Guardar", classe: "verde", acao: () => {
+          if (pl && !estado.valor) { erro.textContent = "Escolha como correu o plano (✅, 🟡 ou ❌)."; return false; }
+          const min = numeroOuNulo(minutos.value), horas = numeroOuNulo(sono.value);
+          if (min !== null && (min < 0 || min > 600)) { erro.textContent = "Verifique os minutos de atividade."; return false; }
+          if (horas !== null && (horas < 0 || horas > 16)) { erro.textContent = "Verifique as horas de sono."; return false; }
+          const ck = existente || { id: novoId(), pacienteId: p.id, data: data, comentarios: [], criadoEm: hojeTexto() };
+          ck.planoId = pl ? pl.id : null;
+          ck.estado = pl ? estado.valor : null;
+          ck.refeicoes = Object.fromEntries(Object.entries(marcas).map(([r, m]) => [r, m.checked]));
+          ck.atividade = { tipo: atividade.value, minutos: atividade.value === "Nenhuma" ? 0 : (min || 0) };
+          ck.agua = copos;
+          ck.sono = horas;
+          ck.disposicao = disposicao.valor || null;
+          ck.atualizadoEm = hojeTexto();
+          if (comentario.value.trim()) ck.comentarios.push({ id: novoId(), autor: "paciente", texto: comentario.value.trim(), em: hojeTexto() });
+          if (!dados.checkins) dados.checkins = [];
+          if (!existente) dados.checkins.push(ck);
+          if (!guardarDados()) { erro.textContent = "Não foi possível guardar (sem espaço no navegador)."; return false; }
+          alertaSimples("Dia registado. " + (sequenciaCheckins(p.id) > 1 ? "🔥 " + sequenciaCheckins(p.id) + " dias seguidos!" : "Continue amanhã!"));
+          if (depois) depois();
+        } }
+      ]);
+    }
+
+    // ---------- Resposta da Dra. a um dia ----------
+    function abrirRespostaDra(ck, depois) {
+      const corpo = document.createElement("div");
+      corpo.innerHTML = "<p><strong>" + escapar(nomePaciente(ck.pacienteId)) + "</strong> · " + dataBonita(ck.data) + "</p>" +
+        resumoCheckin(ck) + textoComentarios(ck);
+      const texto = document.createElement("textarea");
+      texto.rows = 3;
+      texto.maxLength = 500;
+      texto.placeholder = "Ex.: Boa semana! Atenção ao jantar de sábado.";
+      const erro = document.createElement("p");
+      erro.className = "erro";
+      corpo.append(campo("Resposta da Dra. (o paciente vê na sua área)", texto), erro);
+      abrirModal("💬 Responder ao paciente", corpo, [
+        { texto: "Cancelar", classe: "secundario" },
+        { texto: "Enviar resposta", classe: "verde", acao: () => {
+          if (texto.value.trim().length < 2) { erro.textContent = "Escreva a resposta."; return false; }
+          if (!ck.comentarios) ck.comentarios = [];
+          ck.comentarios.push({ id: novoId(), autor: "dra", texto: texto.value.trim(), em: hojeTexto() });
+          guardarDados();
+          alertaSimples("Resposta guardada no perfil do paciente.");
+          if (depois) setTimeout(depois, 50);
+        } }
+      ]);
+    }
+
+    // Uma linha de texto com o resumo do dia
+    function resumoCheckin(ck) {
+      const partes = [];
+      if (ck.estado) partes.push(ESTADOS_DIA[ck.estado].icone + " " + ESTADOS_DIA[ck.estado].nome);
+      const refs = Object.entries(ck.refeicoes || {});
+      if (refs.length) partes.push("🍽️ " + refs.filter(([, v]) => v).length + "/" + refs.length + " refeições");
+      if (ck.atividade && ck.atividade.tipo !== "Nenhuma") partes.push("🚶 " + ck.atividade.tipo + (ck.atividade.minutos ? " " + ck.atividade.minutos + " min" : ""));
+      if (ck.agua) partes.push("💧 " + ck.agua);
+      if (ck.sono) partes.push("😴 " + numeroCurto(ck.sono) + " h");
+      if (ck.disposicao) partes.push(DISPOSICOES[ck.disposicao].split(" ")[0]);
+      return "<span class='detalhe'>" + partes.join(" · ") + "</span>";
+    }
+
+    // ---------- Registo do plano, dia a dia ----------
+    // paraConsultorio = true: a Dra. vê e responde; false: o paciente regista
+    function abrirRegistoPlano(p, pl, paraConsultorio) {
+      const corpo = document.createElement("div");
+      const hoje = hojeTexto();
+      const ultimo = pl.fim < hoje ? pl.fim : hoje;
+      const lista = [];
+      for (let d = ultimo; d >= pl.inicio; d = somarDias(d, -1)) lista.push(d);
+      const registos = lista.map(d => checkinDoDia(p.id, d)).filter(Boolean);
+      const a = adesao(registos);
+      corpo.innerHTML = "<p><strong>Plano " + pl.periodo.toLowerCase() + "</strong> · " + dataCurta(pl.inicio) + " a " + dataCurta(pl.fim) + "<br>" +
+        "<span class='detalhe'>" + registos.length + " de " + lista.length + " dias registados" +
+        (a !== null ? " · " + percentagem(a) + " do plano cumprido" : "") + "</span></p>";
+      const reabrir = () => setTimeout(() => abrirRegistoPlano(p, pl, paraConsultorio), 50);
+      lista.forEach(d => {
+        const ck = checkinDoDia(p.id, d);
+        const linha = document.createElement("div");
+        linha.className = "linha";
+        linha.innerHTML = "<strong>" + dataBonita(d).slice(0, 10) + "</strong> · Dia " + diaDoPlano(pl, d).numero + " " +
+          (ck ? (ck.estado ? ESTADOS_DIA[ck.estado].icone : "📝") : "<span class='detalhe'>— sem registo</span>") +
+          (ck ? "<br>" + resumoCheckin(ck) + textoComentarios(ck) : "") + "<br>";
+        if (paraConsultorio) {
+          if (ck) linha.appendChild(criarBotao("💬 Responder", "botao pequeno secundario", () => abrirRespostaDra(ck, reabrir)));
+        } else {
+          linha.appendChild(criarBotao(ck ? "✏️ Editar / comentar" : "✍️ Registar", "botao pequeno" + (ck ? " secundario" : ""),
+            () => setTimeout(() => abrirCheckin(p, d, reabrir), 50)));
+        }
+        corpo.appendChild(linha);
+      });
+      abrirModal("🗓️ Registo do plano", corpo, [{ texto: "Fechar", classe: "secundario" }]);
+    }
+
+    // ---------- "O que funciona para si" (observações a partir dos registos) ----------
+    function analiseRotina(p) {
+      const hoje = hojeTexto();
+      const cks = checkinsDe(p.id).filter(c => c.data >= somarDias(hoje, -28));
+      const obs = [];
+      if (cks.length < 5) return { obs, falta: 5 - cks.length };
+      const doGrupo = f => adesao(cks.filter(f));
+      const contar = f => cks.filter(c => c.estado && f(c)).length;
+
+      // 1) Últimos 7 dias
+      const semana = cks.filter(c => c.data > somarDias(hoje, -7));
+      const aSemana = adesao(semana);
+      if (aSemana !== null) {
+        const n = k => semana.filter(c => c.estado === k).length;
+        obs.push("📅 Últimos 7 dias: " + n("cumpri") + " ✅ · " + n("parte") + " 🟡 · " + n("nao") + " ❌ (" + percentagem(aSemana) + " do plano cumprido).");
+      }
+
+      // 2) Peso e cumprimento do plano, entre pesagens
+      const pesos = medicoesDe(p).filter(m => m.peso);
+      const grupos = { alta: [], baixa: [] };
+      for (let i = 1; i < pesos.length; i++) {
+        const de = pesos[i - 1], ate = pesos[i];
+        const entre = cks.filter(c => c.data > de.data && c.data <= ate.data);
+        const a = adesao(entre);
+        const dias = diasEntre(de.data, ate.data);
+        if (a === null || entre.filter(c => c.estado).length < 3 || dias < 3) continue;
+        grupos[a >= 0.7 ? "alta" : "baixa"].push((ate.peso - de.peso) / (dias / 7));
+      }
+      const media = l => l.reduce((t, v) => t + v, 0) / l.length;
+      if (grupos.alta.length && grupos.baixa.length) {
+        const fmt = v => (v > 0 ? "subiu " : "desceu ") + kg(v);
+        obs.push("⚖️ Quando cumpriu 70% ou mais do plano, o peso " + fmt(media(grupos.alta)) + " por semana; nas outras semanas " + fmt(media(grupos.baixa)) + ".");
+      } else if (grupos.alta.length && media(grupos.alta) < 0) {
+        obs.push("⚖️ Nos períodos em que cumpriu bem o plano, o peso desceu em média " + kg(media(grupos.alta)) + " por semana. 💪");
+      }
+
+      // 3) Fim de semana vs. dias úteis
+      const fds = c => [0, 6].includes(diaSemana(c.data));
+      if (contar(fds) >= 2 && contar(c => !fds(c)) >= 3) {
+        const aF = doGrupo(fds), aU = doGrupo(c => !fds(c));
+        if (aU - aF >= 0.2) obs.push("🗓️ Ao fim de semana cumpre menos o plano (" + percentagem(aF) + ") do que nos dias úteis (" + percentagem(aU) + ").");
+        else if (aF - aU >= 0.2) obs.push("🗓️ Cumpre melhor o plano ao fim de semana (" + percentagem(aF) + ") do que nos dias úteis (" + percentagem(aU) + ").");
+      }
+
+      // 4) Dia da semana com mais ❌ (dias úteis)
+      const porDia = [1, 2, 3, 4, 5].map(d => ({ d, n: cks.filter(c => c.estado === "nao" && diaSemana(c.data) === d).length }))
+        .sort((x, y) => y.n - x.n);
+      if (porDia[0].n >= 2 && porDia[0].n > porDia[1].n) obs.push("❌ Os dias em que não cumpre acontecem mais à " + NOMES_DIA_SEMANA[porDia[0].d] + ".");
+
+      // 5) Sono
+      const poucoSono = c => c.sono && c.sono < 6, bomSono = c => c.sono && c.sono >= 6;
+      if (contar(poucoSono) >= 2 && contar(bomSono) >= 2) {
+        const aP = doGrupo(poucoSono), aB = doGrupo(bomSono);
+        if (aB - aP >= 0.2) obs.push("😴 Nos dias em que dormiu menos de 6 h cumpriu menos o plano (" + percentagem(aP) + " contra " + percentagem(aB) + ").");
+      }
+
+      // 6) Disposição
+      const emBaixo = c => c.disposicao === "mal";
+      if (contar(emBaixo) >= 2 && contar(c => !emBaixo(c)) >= 3) {
+        const aM = doGrupo(emBaixo), aO = doGrupo(c => !emBaixo(c));
+        if (aO - aM >= 0.2) obs.push("🙁 Nos dias em que se sentiu em baixo cumpriu menos o plano (" + percentagem(aM) + " contra " + percentagem(aO) + ").");
+      }
+
+      // 7) A refeição mais difícil
+      const comRefs = cks.filter(c => c.refeicoes && Object.keys(c.refeicoes).length);
+      if (comRefs.length >= 3) {
+        const falhas = {};
+        comRefs.forEach(c => Object.entries(c.refeicoes).forEach(([r, v]) => {
+          falhas[r] = falhas[r] || { falhou: 0, total: 0 };
+          falhas[r].total++;
+          if (!v) falhas[r].falhou++;
+        }));
+        const pior = Object.entries(falhas).filter(([, f]) => f.total >= 3).sort((x, y) => y[1].falhou / y[1].total - x[1].falhou / x[1].total)[0];
+        if (pior && pior[1].falhou / pior[1].total >= 0.4) obs.push("🍽️ A refeição mais difícil de cumprir é " + (pior[0] === "Ceia" ? "a " : "o ") + pior[0].toLowerCase() + " (falhou em " + pior[1].falhou + " de " + pior[1].total + " dias).");
+      }
+
+      // 8) Água e atividade (últimos 7 dias)
+      const comAgua = semana.filter(c => c.agua);
+      if (comAgua.length >= 3) {
+        const m = Math.round(media(comAgua.map(c => c.agua)) * 10) / 10;
+        obs.push(m < META_AGUA_COPOS - 1 ? "💧 Bebe em média " + numeroCurto(m) + " copos de água por dia; a referência é cerca de " + META_AGUA_COPOS + " (2 litros)."
+          : "💧 Boa hidratação: média de " + numeroCurto(m) + " copos por dia.");
+      }
+      const minutos = semana.reduce((t, c) => t + (c.atividade ? c.atividade.minutos || 0 : 0), 0);
+      obs.push(minutos >= META_ATIVIDADE_SEMANA ? "🚶 " + minutos + " minutos de atividade nos últimos 7 dias. Excelente! 💪"
+        : "🚶 " + minutos + " minutos de atividade nos últimos 7 dias (a OMS recomenda pelo menos " + META_ATIVIDADE_SEMANA + " por semana).");
+      return { obs, falta: 0 };
+    }
+
+    function blocoAnalise(p, paraPaciente) {
+      const caixa = document.createElement("div");
+      caixa.className = "analise";
+      const r = analiseRotina(p);
+      if (r.falta) {
+        caixa.innerHTML = "<p class='detalhe'>" + (paraPaciente ? "Faça o check-in em mais " + r.falta + " dia" + (r.falta > 1 ? "s" : "") +
+          " para ver aqui o que funciona para si." : "Ainda há poucos check-ins para analisar (mínimo 5 nos últimos 28 dias).") + "</p>";
+        return caixa;
+      }
+      caixa.innerHTML = "<ul>" + r.obs.map(o => "<li>" + o + "</li>").join("") + "</ul>" +
+        "<p class='detalhe'>São observações dos registos" + (paraPaciente ? " para conversar com a Dra. Yórica" : " do paciente") +
+        ", não um diagnóstico.</p>";
+      return caixa;
+    }
+
+    // ---------- Cartão "O meu dia" na área do paciente ----------
+    function cartaoMeuDia(p, depois) {
+      const hoje = hojeTexto();
+      const cartao = document.createElement("div");
+      cartao.className = "cartao cartao-dia";
+      const seq = sequenciaCheckins(p.id);
+      cartao.innerHTML = "<h3>📅 O meu dia · " + dataBonita(hoje).slice(0, 10) + "</h3>" +
+        (seq ? "<p class='sequencia'>🔥 <strong>" + seq + " dia" + (seq > 1 ? "s" : "") + " seguido" + (seq > 1 ? "s" : "") + "</strong> com registo</p>" : "");
+      // Pesagem semanal
+      const pes = situacaoPesagem(p);
+      if (pes) {
+        const linha = document.createElement("p");
+        linha.className = pes.tipo === "feita" ? "detalhe" : "aviso";
+        linha.textContent = pes.texto + " ";
+        if (pes.tipo !== "feita") linha.appendChild(criarBotao("Registar o peso", "botao pequeno", () => abrirRegistoPesoPaciente(p, depois, pes.data)));
+        cartao.appendChild(linha);
+      }
+      // Check-in de hoje
+      const ck = checkinDoDia(p.id, hoje);
+      if (ck) {
+        cartao.insertAdjacentHTML("beforeend", "<p>✔ Check-in de hoje feito<br>" + resumoCheckin(ck) + "</p>");
+        cartao.appendChild(criarBotao("✏️ Editar / comentar", "botao pequeno secundario", () => abrirCheckin(p, hoje, depois)));
+      } else {
+        cartao.insertAdjacentHTML("beforeend", "<p class='detalhe'>Leva 30 segundos: como correu o plano, refeições, atividade, água e sono.</p>");
+        cartao.appendChild(criarBotao("✍️ Fazer o check-in de hoje", "botao verde", () => abrirCheckin(p, hoje, depois)));
+      }
+      // Última resposta da Dra. (últimos 14 dias)
+      const respostas = checkinsDe(p.id).flatMap(c => (c.comentarios || []).filter(x => x.autor === "dra").map(x => ({ c, x })))
+        .filter(r => r.x.em >= somarDias(hoje, -14)).sort((a, b) => a.x.em.localeCompare(b.x.em));
+      if (respostas.length) {
+        const r = respostas[respostas.length - 1];
+        cartao.insertAdjacentHTML("beforeend", "<div class='comentario comentario-dra'><strong>💬 A Dra. Yórica comentou o seu dia " +
+          dataCurta(r.c.data).slice(0, 5) + "</strong><br>" + escapar(r.x.texto) + "</div>");
+      }
+      return cartao;
+    }
+
+    // ---------- Bloco da ficha do paciente (consultório) ----------
+    function blocoCheckinFicha(p) {
+      const caixa = document.createElement("div");
+      const hoje = hojeTexto();
+      const cks = checkinsDe(p.id);
+      const ultimos7 = cks.filter(c => c.data > somarDias(hoje, -7));
+      const a = adesao(ultimos7);
+      const pes = situacaoPesagem(p);
+      caixa.innerHTML = "<p>" + (cks.length ? "🔥 Sequência: <strong>" + sequenciaCheckins(p.id) + "</strong> · Últimos 7 dias: <strong>" +
+        ultimos7.length + "</strong> check-ins" + (a !== null ? " · <strong>" + percentagem(a) + "</strong> do plano cumprido" : "")
+        : "<span class='detalhe'>O paciente ainda não fez check-ins.</span>") + "</p>" +
+        (pes && pes.tipo !== "feita" ? "<p class='aviso'>" + pes.texto + "</p>" : "");
+      // Dia de pesagem (a Dra. pode mudar)
+      const dia = opcoesSelect(document.createElement("select"), [0, 1, 2, 3, 4, 5, 6].map(String), v => NOMES_DIA_SEMANA[Number(v)]);
+      dia.value = String(diaPesagemDe(p));
+      dia.addEventListener("change", () => { p.diaPesagem = Number(dia.value); guardarDados(); alertaSimples("Dia de pesagem: " + NOMES_DIA_SEMANA[p.diaPesagem] + "."); });
+      caixa.appendChild(campo("⚖️ Dia de pesagem semanal", dia));
+      caixa.insertAdjacentHTML("beforeend", "<p><strong>💡 O que funciona</strong></p>");
+      caixa.appendChild(blocoAnalise(p, false));
+      // Últimos registos, com comentários e "Responder"
+      const reabrir = () => abrirFichaPaciente(p.id);
+      cks.slice(-5).reverse().forEach(ck => {
+        const linha = document.createElement("div");
+        linha.className = "linha";
+        linha.innerHTML = "<strong>" + dataBonita(ck.data).slice(0, 10) + "</strong><br>" + resumoCheckin(ck) + textoComentarios(ck) + "<br>";
+        linha.appendChild(criarBotao("💬 Responder", "botao pequeno secundario", () => setTimeout(() => abrirRespostaDra(ck, reabrir), 50)));
+        caixa.appendChild(linha);
+      });
+      const planoComRegisto = planoAtivoEm(p.id, hoje) ||
+        dados.planos.filter(pl => pl.pacienteId === p.id && !pl.anulado && estadoEnvio(pl) === "enviado").sort((x, y) => y.inicio.localeCompare(x.inicio))[0];
+      if (planoComRegisto) {
+        caixa.appendChild(criarBotao("🗓️ Ver registo do plano, dia a dia", "botao pequeno", () => setTimeout(() => abrirRegistoPlano(p, planoComRegisto, true), 50)));
+      }
+      return caixa;
+    }
+
+    // ---------- Alertas de acompanhamento (lista de pacientes) ----------
+    function alertasPaciente(p) {
+      const hoje = hojeTexto();
+      const alertas = [];
+      const pl = planoAtivoEm(p.id, hoje);
+      const cks = checkinsDe(p.id);
+      // Dias seguidos sem cumprir (a contar do registo mais recente)
+      let seguidos = 0;
+      for (let i = cks.length - 1; i >= 0 && cks[i].estado === "nao"; i--) seguidos++;
+      if (seguidos >= 2) alertas.push({ tipo: "ausente", texto: "⚠️ " + seguidos + " dias seguidos sem cumprir" });
+      if (pl) {
+        const ultimo = cks.length ? cks[cks.length - 1].data : null;
+        const desde = ultimo && ultimo >= pl.inicio ? ultimo : somarDias(pl.inicio, -1);
+        const dias = diasEntre(desde, hoje);
+        if (dias >= 3) alertas.push({ tipo: "pendente", texto: "Sem check-in há " + dias + " dias" });
+      }
+      const pes = situacaoPesagem(p);
+      if (pes && pes.tipo === "falta") alertas.push({ tipo: "pendente", texto: "Pesagem em falta" });
+      return alertas;
+    }
+
+    // ---------- Menu "Pacientes" do consultório ----------
+    function desenharPacientes() {
+      const caixa = document.getElementById("listaPacientes");
+      const texto = simplificar(document.getElementById("pesquisaPacientes").value.trim());
+      const filtro = document.getElementById("filtroPacientes").value;
+      const hoje = hojeTexto();
+      let lista = dados.pacientes.map(p => ({ p, alertas: alertasPaciente(p), plano: planoAtivoEm(p.id, hoje) }));
+      if (texto) lista = lista.filter(({ p }) => simplificar(p.nome + " " + p.apelido + " " + p.telefone + " " + (p.processo || "")).includes(texto));
+      if (filtro === "plano") lista = lista.filter(x => x.plano);
+      if (filtro === "alertas") lista = lista.filter(x => x.alertas.length);
+      lista.sort((x, y) => (y.alertas.length > 0) - (x.alertas.length > 0) || (x.p.nome + x.p.apelido).localeCompare(y.p.nome + y.p.apelido));
+      document.getElementById("contagemPacientes").textContent = lista.length + " paciente" + (lista.length === 1 ? "" : "s");
+      if (!lista.length) { caixa.innerHTML = "<p>Não há pacientes" + (texto || filtro ? " com estes critérios" : "") + ".</p>"; return; }
+      caixa.innerHTML = lista.map(({ p, alertas, plano }) => {
+        const pesos = medicoesDe(p).filter(m => m.peso);
+        const prog = progressoObjetivo(p);
+        const a = adesao(checkinsDe(p.id).filter(c => c.data > somarDias(hoje, -7)));
+        const dif = pesos.length >= 2 ? Math.round((pesos[pesos.length - 1].peso - pesos[0].peso) * 10) / 10 : null;
+        return '<div class="linha linha-ficha" data-ficha="' + p.id + '">' +
+          "<span class='link-ficha'><strong>" + escapar(p.nome + " " + p.apelido) + "</strong></span><br>" +
+          "<span class='detalhe'>" + (p.processo ? escapar(p.processo) + " · " : "") + telefoneBonito(p.telefone) + "</span><br>" +
+          "<span class='detalhe'>" +
+            (pesos.length ? "⚖️ " + numeroCurto(pesos[pesos.length - 1].peso) + " kg" + (dif ? " (" + (dif > 0 ? "+" : "") + numeroCurto(dif) + ")" : "") : "⚖️ sem pesagens") +
+            (prog ? " · 🎯 " + prog.percentagem + "%" : "") +
+            (plano ? " · 🍽️ Plano " + plano.periodo.toLowerCase() : "") +
+            (a !== null ? " · ✅ " + percentagem(a) + " (7 dias)" : "") +
+            (sequenciaCheckins(p.id) ? " · 🔥 " + sequenciaCheckins(p.id) : "") +
+          "</span>" +
+          (alertas.length ? "<br>" + alertas.map(x => '<span class="etiqueta ' + x.tipo + '">' + x.texto + "</span>").join(" ") : "") +
+          "</div>";
+      }).join("");
+    }
+    document.getElementById("pesquisaPacientes").addEventListener("input", desenharPacientes);
+    document.getElementById("filtroPacientes").addEventListener("change", desenharPacientes);
 
 
     /* =====================================================================
