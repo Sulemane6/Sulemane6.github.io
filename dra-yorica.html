@@ -441,6 +441,8 @@
       padding: 12px 16px; background: linear-gradient(90deg, #7c3aed, var(--terracota));
     }
     .faixa-campanha s { opacity: 0.8; }
+      .botoes-topo { display: flex; gap: 8px; align-items: center; }
+    .botoes-topo .botao { white-space: nowrap; }
   </style>
 </head>
 <body>
@@ -456,7 +458,11 @@
         <a href="#localizacao">Localização</a>
         <a href="#perguntas">Perguntas</a>
       </nav>
-      <a class="botao principal pequeno" href="yorica.html">Agendar</a>
+      <!-- Botões do topo: entrar na área do paciente e agendar -->
+      <div class="botoes-topo">
+        <a class="botao contorno pequeno" href="yorica.html?entrar=1">👤 Entrar</a>
+        <a class="botao principal pequeno" href="yorica.html">Agendar</a>
+      </div>
     </div>
   </header>
 
@@ -715,6 +721,7 @@
     </svg>
   </a>
 
+  <script src="campanhas.js"></script>
   <script>
     /* =====================================================================
        CONFIGURAÇÕES – altere aqui e a página inteira atualiza
@@ -741,13 +748,17 @@
 
     /* Ano atual no rodapé */
     document.getElementById("ano").textContent = new Date().getFullYear();
-      // Campanha: a faixa só aparece até ao fim da última campanha (5 de março de 2027)
+      // Campanha: a faixa lê o ficheiro campanhas.js e só aparece se houver
+    // uma campanha ligada (ativa: true) a decorrer ou para breve.
     (function () {
       const d = new Date();
       const hoje = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
       const faixa = document.getElementById("faixaCampanha");
-      if (hoje > "2027-03-05") faixa.style.display = "none";
-      else if (hoje > "2027-01-15") faixa.innerHTML = "🎉 <strong>Campanha do mês:</strong> plano mensal + acompanhamento por <strong>3.500 MT</strong> <s>7.000</s> · Ver oferta →";
+      const c = (window.CAMPANHAS_DRA || []).filter(x => x.ativa).find(x => hoje <= x.fim);
+      if (!c) { faixa.style.display = "none"; return; }
+      const preco = String(c.precoPlanoMensal).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+      faixa.innerHTML = "🎉 <strong>" + c.faixa + ":</strong> plano mensal + acompanhamento por <strong>" + preco +
+        " MT</strong> <s>7.000</s> · Ver oferta →";
     })();
   </script>
 </body>
