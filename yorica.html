@@ -7,7 +7,8 @@
 
   <!--
     =====================================================================
-    PROTÓTIPO – VERSÃO 8.0
+    PROTÓTIPO – VERSÃO 8.1
+    v8.1: campanhas (CAMPANHAS): marcação pelo link da campanha guarda o código; plano mensal com preço especial.
     v8.0: "O meu dia" (check-in diário: plano ✅/🟡/❌ por dia, refeições, atividade, água, sono, disposição,
     comentários que ficam gravados), dia de pesagem semanal (quarta por defeito), corrigir o peso,
     mensagem do objetivo, "O que funciona para si", resposta da Dra., sequência 🔥 e menu "Pacientes".
@@ -319,6 +320,8 @@
     .etiqueta.cancelada { background-color: var(--cinza); }
     .etiqueta.ausente { background-color: var(--vermelho); }
     .etiqueta.confirmada { background-color: #0e7490; }
+    .etiqueta.campanha { background-color: #7c3aed; }
+    .faixa-campanha { background: linear-gradient(90deg, #7c3aed, var(--terracota)); color: #fff; padding: 12px 16px; border-radius: 12px; margin: 12px; font-weight: 600; text-align: center; }
 
     .linha {
       border-bottom: 1px solid var(--areia);
@@ -1257,6 +1260,17 @@
       { nome: "Semestral", valor: 25000, dias: 180 }
     ];
 
+    // v8.1: CAMPANHAS (iguais às da página campanha.html; mudar nos dois ficheiros)
+    // Quem marca pelo link da campanha (yorica.html?campanha=codigo) até ao último dia
+    // fica com o preço especial no plano, mesmo que a consulta seja depois.
+    // Planos registados durante a campanha também têm o preço especial.
+    let campanhaDaVisita = null;     // preenchido se o paciente chegou pelo link da campanha
+    const CAMPANHAS = [
+      { codigo: "ano-novo-2027", nome: "Campanha de Ano Novo", inicio: "2027-01-04", fim: "2027-01-15", precos: { Mensal: 3500 } },
+      { codigo: "fevereiro-2027", nome: "Campanha de fevereiro", inicio: "2027-01-25", fim: "2027-02-05", precos: { Mensal: 3500 } },
+      { codigo: "marco-2027", nome: "Campanha de março", inicio: "2027-02-25", fim: "2027-03-05", precos: { Mensal: 3500 } }
+    ];
+
 
     /* =====================================================================
        2. GUARDAR E LER DADOS (localStorage)
@@ -1834,6 +1848,7 @@
         reagendamentos: 0,                                                 // v2
         consultaAnteriorId: marcacao.resultadosDe || null,                 // v7.3: consulta de resultados
         semCusto: Boolean(marcacao.resultadosDe && marcacao.semCusto),     // v7.3
+        campanha: marcacao.origem === "paciente" ? campanhaDaVisita : null, // v8.1
         criadaEm: hojeTexto()
       };
       dados.consultas.push(consulta);
@@ -2104,6 +2119,7 @@
             '<span class="etiqueta ' + c.estado + '">' + NOMES_ESTADO[c.estado] + "</span> " +
             (c.estado === "agendada" && c.confirmada ? '<span class="etiqueta confirmada">Confirmou</span>' : "") +
             (c.reagendamentos ? ' <span class="etiqueta cancelada">Reagendada ' + c.reagendamentos + "x</span>" : "") +
+            (c.campanha ? ' <span class="etiqueta campanha">🎉 Campanha</span>' : "") +
           "</div>" +
           '<div class="detalhe">Tipo de consulta: <strong>' + c.tipo + "</strong> · " + telefoneBonito(p.telefone) +
           " · Nasc. " + p.nascimento.split("-").reverse().join("/") + "</div>";
@@ -2272,7 +2288,7 @@
     }
 
     // Campos do plano (usados na janela "Consulta realizada")
-    function camposPlano(pacienteId) {
+    function camposPlano(pacienteId, consultaDoPlano) {      // v8.1: recebe a consulta (preço de campanha)
       const caixa = document.createElement("div");
       const periodo = opcoesSelect(document.createElement("select"), PLANOS, pl => pl.nome + " – " + formatarMT(pl.valor));
       const inicio = document.createElement("input");
@@ -2313,10 +2329,11 @@
 
       const atualizar = () => {
         const pl = PLANOS.find(x => x.nome === periodo.value);
+        const consultaAtual = consultaDoPlano || null;
         const pago = pagamento.value === "Pago agora";
         caixaCodigo.style.display = pago && metodo.value !== "Numerário" ? "block" : "none";
         caixaEnvio.style.display = pago ? "block" : "none";       // só se envia depois de pago
-        resumo.textContent = "Valor: " + formatarMT(pl.valor) +
+        resumo.textContent = "Valor: " + textoPrecoPlano(consultaAtual, pl.nome) +
           (inicio.value ? " · termina em " + dataBonita(somarDias(inicio.value, pl.dias)) : "") +
           (pago ? "" : " · a data de envio indica-se quando o plano for pago");
       };
@@ -2406,7 +2423,7 @@
       blocoAcomp.innerHTML = "<strong>2. Tem acompanhamento (plano alimentar)?</strong>";
       let temPlano = null;
       let aguardaExames = null;
-      const plano = camposPlano(c.pacienteId);
+      const plano = camposPlano(c.pacienteId, c);
       plano.caixa.style.display = "none";
 
       const perguntaExames = document.createElement("div");
@@ -2548,14 +2565,34 @@
     }
 
     // v7: plano ligado a uma consulta realizada
+    // v8.1: campanha que dá preço especial a um plano desta consulta (ou null)
+    function campanhaDoPlano(consulta, periodo) {
+      const hoje = hojeTexto();
+      const pelaMarcacao = consulta && CAMPANHAS.find(x => x.codigo === consulta.campanha);
+      const ativa = CAMPANHAS.find(x => x.inicio <= hoje && hoje <= x.fim);
+      const c = pelaMarcacao || ativa;
+      return c && c.precos[periodo] ? c : null;
+    }
+    function precoPlano(consulta, periodo) {
+      const c = campanhaDoPlano(consulta, periodo);
+      return c ? c.precos[periodo] : PLANOS.find(p => p.nome === periodo).valor;
+    }
+    function textoPrecoPlano(consulta, periodo) {
+      const c = campanhaDoPlano(consulta, periodo);
+      const normal = PLANOS.find(p => p.nome === periodo).valor;
+      return c ? formatarMT(c.precos[periodo]) + " 🎉 " + c.nome + " (normal: " + formatarMT(normal) + ")" : formatarMT(normal);
+    }
+
     function criarPlano({ consulta, periodo, inicio, pago, metodo, codigo, envioPrevisto }) {
       const plano = PLANOS.find(p => p.nome === periodo);
+      const campanha = campanhaDoPlano(consulta, periodo);        // v8.1
       return {
+        campanha: campanha ? campanha.codigo : null,
         id: novoId(),
         pacienteId: consulta.pacienteId,
         consultaId: consulta.id,                      // v7: o plano pertence a esta consulta
         periodo: plano.nome,
-        valor: plano.valor,
+        valor: precoPlano(consulta, periodo),                    // v8.1: preço de campanha
         inicio: inicio,
         fim: somarDias(inicio, plano.dias),
         pago: pago,
@@ -2764,7 +2801,8 @@
       const plano = PLANOS.find(p => p.nome === document.getElementById("campoPeriodo").value);
       const inicio = document.getElementById("campoInicioPlano").value;
       if (!plano) return;
-      document.getElementById("valorPlano").textContent = formatarMT(plano.valor);
+      const consultaSel = dados.consultas.find(c => c.id === document.getElementById("campoConsultaPlano").value);
+      document.getElementById("valorPlano").textContent = textoPrecoPlano(consultaSel, plano.nome);   // v8.1
       document.getElementById("fimPlano").textContent = inicio
         ? "Termina em " + dataBonita(somarDias(inicio, plano.dias)) + ". Nesse dia aparecerá um alerta em \"Mensagens de hoje\"."
         : "";
@@ -6437,6 +6475,22 @@
     aplicarModoDemo();
     processarEnviosAutomaticos();
     setInterval(processarEnviosAutomaticos, 30000);
+
+    // v8.1: veio da página da campanha? (yorica.html?campanha=ano-novo-2027)
+    // Vale até ao último dia da campanha; a marcação fica com o código.
+    try {
+      const codigo = new URLSearchParams(window.location.search).get("campanha");
+      const c = CAMPANHAS.find(x => x.codigo === codigo);
+      if (c && hojeTexto() <= c.fim) {
+        campanhaDaVisita = c.codigo;
+        const faixa = document.createElement("div");
+        faixa.className = "faixa-campanha";
+        faixa.textContent = "🎉 " + c.nome + ": plano mensal com acompanhamento por " + formatarMT(c.precos.Mensal) + ". Marque a sua consulta abaixo.";
+        document.querySelector("main") ? document.querySelector("main").prepend(faixa) : document.body.prepend(faixa);
+      }
+    } catch (e) {
+      console.log("Não foi possível ler a campanha do endereço.");
+    }
 
     // v7.1: se veio da página de apresentação com um tipo escolhido
     // (ex.: yorica.html?tipo=Perda%20de%20Peso), esse tipo fica já marcado
