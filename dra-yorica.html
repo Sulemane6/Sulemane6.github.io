@@ -435,6 +435,12 @@
       justify-content: center;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
     }
+      /* Faixa da campanha */
+    .faixa-campanha {
+      display: block; text-align: center; text-decoration: none; color: #fff; font-size: 0.95rem;
+      padding: 12px 16px; background: linear-gradient(90deg, #7c3aed, var(--terracota));
+    }
+    .faixa-campanha s { opacity: 0.8; }
   </style>
 </head>
 <body>
@@ -453,6 +459,11 @@
       <a class="botao principal pequeno" href="yorica.html">Agendar</a>
     </div>
   </header>
+
+  <!-- Campanha: faixa que leva à página campanha.html (desaparece depois da última campanha) -->
+  <a class="faixa-campanha" id="faixaCampanha" href="campanha.html">
+    🎉 <strong>Campanha de Ano Novo:</strong> plano mensal + acompanhamento por <strong>3.500 MT</strong> <s>7.000</s> · Ver oferta →
+  </a>
 
   <main>
 
@@ -730,6 +741,14 @@
 
     /* Ano atual no rodapé */
     document.getElementById("ano").textContent = new Date().getFullYear();
+      // Campanha: a faixa só aparece até ao fim da última campanha (5 de março de 2027)
+    (function () {
+      const d = new Date();
+      const hoje = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      const faixa = document.getElementById("faixaCampanha");
+      if (hoje > "2027-03-05") faixa.style.display = "none";
+      else if (hoje > "2027-01-15") faixa.innerHTML = "🎉 <strong>Campanha do mês:</strong> plano mensal + acompanhamento por <strong>3.500 MT</strong> <s>7.000</s> · Ver oferta →";
+    })();
   </script>
 </body>
 </html>
