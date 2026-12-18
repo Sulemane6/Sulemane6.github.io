@@ -223,7 +223,10 @@
   <header class="menu">
     <div class="contentor">
       <a class="marca" href="dra-yorica.html">Dra. YÓRICA</a>
-      <a class="botao principal pequeno link-marcar" href="yorica.html">Marcar consulta</a>
+      <div style="display:flex;gap:8px">
+        <a class="botao contorno pequeno" href="yorica.html?entrar=1">👤 Entrar</a>
+        <a class="botao principal pequeno link-marcar" href="yorica.html">Marcar</a>
+      </div>
     </div>
   </header>
 
@@ -258,7 +261,7 @@
   </section>
 
   <!-- 2. OFERTA -->
-  <section class="oferta" id="oferta">
+  <section class="oferta so-ativa" id="oferta">
     <div class="contentor">
       <div class="cartao-oferta">
         <span class="fita" id="fitaCampanha">PREÇO ESPECIAL DE ANO NOVO</span>
@@ -276,7 +279,7 @@
             <p>Plano personalizado para 30 dias e acesso ao aplicativo de evolução, com a Dra. a acompanhar.</p>
           </div>
         </div>
-        <p class="total">Total para começar: <strong>6.000 MT</strong> <span style="color:var(--cinza)">(em vez de 9.500 MT)</span></p>
+        <p class="total">Total para começar: <strong id="totalCampanha">6.000 MT</strong> <span style="color:var(--cinza)">(em vez de 9.500 MT)</span></p>
         <p class="condicoes" id="condicoes">O preço especial vale para quem marcar a consulta por esta página até 15 de janeiro de 2027. Pagamento por M-Pesa, transferência bancária ou numerário.</p>
         <div class="botoes">
           <a class="botao principal link-marcar" href="yorica.html">Garantir o preço especial</a>
@@ -291,7 +294,7 @@
       <h2>O que está incluído</h2>
       <p class="intro">Não é só uma dieta: é um mês inteiro de acompanhamento para criar hábitos que ficam.</p>
       <div class="grelha">
-        <div class="item"><div class="icone">🩺</div><div><h3>Consulta individual</h3><p>A Dra. Yórica conhece a sua rotina, mede o ponto de partida e define consigo um objetivo realista.</p></div></div>
+        <div class="item"><div class="icone">🩺</div><div><h3>Consulta individual, presencial ou online</h3><p>A Dra. Yórica conhece a sua rotina, mede o ponto de partida e define consigo um objetivo realista.</p></div></div>
         <div class="item"><div class="icone">🥗</div><div><h3>Plano alimentar para 30 dias</h3><p>Refeições do dia a dia, com alimentos que encontra em Maputo, enviado no seu telemóvel.</p></div></div>
         <div class="item"><div class="icone">📱</div><div><h3>Aplicativo de evolução</h3><p>Check-in diário em 30 segundos, pesagem semanal, gráfico do peso e o caminho até ao objetivo.</p></div></div>
         <div class="item"><div class="icone">💬</div><div><h3>A Dra. acompanha</h3><p>A Dra. vê os seus registos, lê os seus comentários e responde. Não está sozinho(a) nesta mudança.</p></div></div>
@@ -331,8 +334,8 @@
       <h2>Como funciona</h2>
       <p class="intro">Três passos simples para começar.</p>
       <div class="passos">
-        <div class="passo"><h3>Marque a consulta</h3><p>Escolha o dia e a hora aqui na página. Segunda a sexta, das 8h às 16h.</p></div>
-        <div class="passo"><h3>Vá à consulta</h3><p>Conversa com a Dra. Yórica, medições e o seu objetivo. Recebe o plano no telemóvel.</p></div>
+        <div class="passo"><h3>Marque a consulta</h3><p>Presencial ou online, com o mesmo preço. Escolha o dia e a hora: segunda a sexta, das 8h às 16h.</p></div>
+        <div class="passo"><h3>Faça a consulta</h3><p>No consultório ou por videochamada: conversa com a Dra. Yórica, medições e o seu objetivo. Recebe o plano no telemóvel.</p></div>
         <div class="passo"><h3>Acompanhe todos os dias</h3><p>Faça o check-in no aplicativo, pese-se uma vez por semana e veja a sua evolução.</p></div>
       </div>
     </div>
@@ -347,7 +350,8 @@
       <details><summary>Preciso de instalar alguma coisa?</summary><p>Não. O aplicativo abre no navegador do telemóvel. Entra com o seu número de telemóvel.</p></details>
       <details><summary>Quem vê os meus dados?</summary><p>Só a Dra. Yórica e a sua equipa. As fotografias do diário só são partilhadas se escolher partilhá-las.</p></details>
       <details><summary>Tenho de me pesar todos os dias?</summary><p>Não. A recomendação é uma pesagem por semana, sempre no mesmo dia, de manhã e na mesma balança.</p></details>
-      <details><summary>Como posso pagar?</summary><p>M-Pesa, transferência bancária ou numerário no consultório.</p></details>
+      <details><summary>Posso fazer a consulta online?</summary><p>Sim. Escolha "Online" ao marcar: o preço é o mesmo e a Dra. liga-lhe por videochamada do WhatsApp. Para garantir a marcação online, paga antes por M-Pesa ou transferência bancária.</p></details>
+      <details><summary>Como posso pagar?</summary><p>Consulta presencial: M-Pesa, transferência bancária ou numerário no dia. Consulta online: M-Pesa ou transferência antes da consulta.</p></details>
       <details><summary>Onde fica o consultório?</summary><p>Av. Ahmed Sekou Touré, n.º 999, Maputo, em frente ao supermercado LOCAL.</p></details>
     </div>
   </section>
@@ -376,25 +380,15 @@
   </footer>
 
   <!-- Barra fixa no telemóvel -->
-  <div class="barra-fixa">
+  <div class="barra-fixa so-ativa">
     <div class="texto">Plano + acompanhamento<br><strong id="barraPreco">3.500 MT</strong> <s style="color:var(--cinza)">7.000</s></div>
     <a class="botao principal link-marcar" href="yorica.html">Marcar consulta</a>
   </div>
 
+  <script src="campanhas.js"></script>
   <script>
-    /* =====================================================================
-       CONFIGURAÇÃO DAS CAMPANHAS (igual à do yorica.html)
-       Para uma nova campanha: acrescentar uma linha com as datas e o preço.
-       ===================================================================== */
-    const CAMPANHAS = [
-      // titulo: frase grande do topo (o texto entre <span> fica amarelo) · fita: etiqueta da oferta · motivo: fim da frase do topo
-      { codigo: "ano-novo-2027", nome: "Campanha de Ano Novo", datas: "4 a 15 de janeiro", inicio: "2027-01-04", fim: "2027-01-15", preco: 3500,
-        titulo: "2027 começa <span>por si.</span>", fita: "PREÇO ESPECIAL DE ANO NOVO", motivo: "preço especial de Ano Novo" },
-      { codigo: "fevereiro-2027", nome: "Campanha de fevereiro", datas: "25 de janeiro a 5 de fevereiro", inicio: "2027-01-25", fim: "2027-02-05", preco: 3500,
-        titulo: "Ainda vai a tempo <span>de começar.</span>", fita: "PREÇO ESPECIAL DE FEVEREIRO", motivo: "preço especial só até 5 de fevereiro" },
-      { codigo: "marco-2027", nome: "Campanha de março", datas: "25 de fevereiro a 5 de março", inicio: "2027-02-25", fim: "2027-03-05", preco: 3500,
-        titulo: "O seu recomeço <span>é agora.</span>", fita: "PREÇO ESPECIAL DE MARÇO", motivo: "preço especial só até 5 de março" }
-    ];
+    /* As campanhas estão no ficheiro campanhas.js (ligar/desligar: ativa: true/false). */
+    const CAMPANHAS = (window.CAMPANHAS_DRA || []).filter(c => c.ativa);
     const NUMERO_WHATSAPP = "258843086105";
 
     // Data "AAAA-MM-DD" de hoje (hora de Maputo do telemóvel)
@@ -408,11 +402,30 @@
       return d + " de " + meses[m - 1] + " de " + a;
     }
 
-    // Campanha a mostrar: a que está a decorrer ou a próxima. Fora disso, a última.
+    // Campanha a mostrar: a que está a decorrer ou a próxima (só as ligadas)
     const hoje = hojeTexto();
-    const campanha = CAMPANHAS.find(c => hoje <= c.fim) || CAMPANHAS[CAMPANHAS.length - 1];
+    const campanha = CAMPANHAS.find(c => hoje <= c.fim);
+    if (!campanha) mostrarSemCampanha();
+    else mostrarCampanha(campanha);
+
+    // Nenhuma campanha ligada: a página convida a marcar ao preço normal
+    function mostrarSemCampanha() {
+      document.body.classList.add("terminada");
+      document.getElementById("seloCampanha").textContent = "Dra. Yórica Machavane · Saúde e bem-estar";
+      document.getElementById("tituloCampanha").innerHTML = "Cuide de si <span>em qualquer altura.</span>";
+      document.getElementById("motivoCampanha").parentElement.innerHTML =
+        "De momento não há nenhuma campanha a decorrer. Pode marcar a sua consulta, presencial ou online, ao preço normal.";
+      document.getElementById("contagem").style.display = "none";
+      document.querySelectorAll(".so-ativa").forEach(e => (e.style.display = "none"));
+      document.querySelectorAll(".link-marcar").forEach(a => (a.href = "yorica.html"));
+      document.querySelectorAll(".link-whatsapp").forEach(a => {
+        a.href = "https://wa.me/" + NUMERO_WHATSAPP + "?text=" + encodeURIComponent("Olá Dra. Yórica! Quero marcar uma consulta.");
+      });
+    }
+
+    function mostrarCampanha(campanha) {
     const aDecorrer = campanha.inicio <= hoje && hoje <= campanha.fim;
-    const terminou = hoje > campanha.fim;
+    const terminou = false;
 
     // Textos que dependem da campanha
     document.getElementById("seloCampanha").textContent = "🎉 " + campanha.nome + " · " + campanha.datas;
@@ -421,8 +434,11 @@
     document.getElementById("motivoCampanha").textContent = campanha.motivo;
     // Preço (se mudar numa campanha, muda em toda a página)
     const fmt = v => String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ".");      // 3500 → 3.500
-    document.getElementById("precoCampanha").textContent = fmt(campanha.preco);
-    document.getElementById("barraPreco").textContent = fmt(campanha.preco) + " MT";
+    document.getElementById("precoCampanha").textContent = fmt(campanha.precoPlanoMensal);
+    document.getElementById("barraPreco").textContent = fmt(campanha.precoPlanoMensal) + " MT";
+    const poupa = 7000 - campanha.precoPlanoMensal;
+    document.querySelector(".poupa").textContent = "Poupa " + fmt(poupa) + " MT (" + Math.round(poupa / 70) + "%)";
+    document.getElementById("totalCampanha").textContent = fmt(2500 + campanha.precoPlanoMensal) + " MT";
     document.title = campanha.nome + " – Dra. Yórica";
     const fimTexto = dataLonga(campanha.fim);
     document.getElementById("condicoes").textContent = "O preço especial vale para quem marcar a consulta por esta página até " + fimTexto +
@@ -453,6 +469,7 @@
     }
     atualizarContagem();
     setInterval(atualizarContagem, 1000);
+    }   // fim de mostrarCampanha
   </script>
 </body>
 </html>
