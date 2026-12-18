@@ -7,7 +7,11 @@
 
   <!--
     =====================================================================
-    PROTÓTIPO – VERSÃO 8.1
+    PROTÓTIPO – VERSÃO 8.3
+    v8.3: número repetido não muda dados em silêncio (pergunta; atualizar exige código); paciente edita os seus dados com código;
+    "A minha área" sempre disponível (?entrar=1); cartões de consulta reorganizados; atalhos na área do paciente.
+    v8.2: consulta presencial ou online (online com pagamento antecipado e prazo); campanhas lidas de campanhas.js
+    (ativa: true/false); o paciente fica marcado com a campanha que o trouxe.
     v8.1: campanhas (CAMPANHAS): marcação pelo link da campanha guarda o código; plano mensal com preço especial.
     v8.0: "O meu dia" (check-in diário: plano ✅/🟡/❌ por dia, refeições, atividade, água, sono, disposição,
     comentários que ficam gravados), dia de pesagem semanal (quarta por defeito), corrigir o peso,
@@ -321,6 +325,16 @@
     .etiqueta.ausente { background-color: var(--vermelho); }
     .etiqueta.confirmada { background-color: #0e7490; }
     .etiqueta.campanha { background-color: #7c3aed; }
+    .etiqueta.online { background-color: #2563eb; }
+    .atalhos-area { display: flex; gap: 8px; overflow-x: auto; margin-top: 14px; padding-bottom: 4px; }
+    .atalhos-area .atalho { flex: 0 0 auto; border: 1px solid var(--areia); background: var(--creme); color: var(--castanho);
+      border-radius: 999px; padding: 8px 14px; font-size: 0.88rem; cursor: pointer; margin: 0; }
+    .cartao-consulta .agenda-acoes { margin-top: 10px; }
+    .botao:disabled { opacity: 0.45; cursor: not-allowed; }    /* v8.3: botão indisponível fica esbatido */
+    #areaPaciente .cartao { scroll-margin-top: 12px; }
+    .opcao-modalidade small { display: block; font-weight: normal; font-size: 0.8rem; margin-top: 4px; }
+    .bloco-pagamento { background-color: #eff6ff; border: 2px solid #93c5fd; border-radius: 12px; padding: 10px 14px; margin: 8px 0; }
+    .bloco-pagamento p { margin: 6px 0; }
     .faixa-campanha { background: linear-gradient(90deg, #7c3aed, var(--terracota)); color: #fff; padding: 12px 16px; border-radius: 12px; margin: 12px; font-weight: 600; text-align: center; }
 
     .linha {
@@ -785,7 +799,7 @@
   <nav id="menu">
     <button data-vista="vistaAgendar" class="ativo">Agendar consulta</button>
     <button data-vista="vistaMinhas">As minhas consultas</button>
-    <button data-vista="vistaArea" style="display:none">A minha área 👤</button>
+    <button data-vista="vistaArea">A minha área 👤</button>
     <button data-vista="vistaConsultorio">Consultório 🔒</button>
   </nav>
 
@@ -805,13 +819,21 @@
             <label for="campoPesquisaPaciente">Pesquisar paciente já registado</label>
             <input id="campoPesquisaPaciente" type="search" placeholder="Nome, apelido, telemóvel ou nº de processo">
             <div id="resultadosPesquisaPaciente"></div>
-            <p class="detalhe">Se for um paciente novo, passe ao passo 1 e preencha os dados no passo 3.</p>
+            <p class="detalhe">Se for um paciente novo, passe ao passo 1 e preencha os dados no passo 4.</p>
           </div>
         </div>
 
-        <!-- Passo 1: tipo de consulta -->
+        <!-- v8.2: Passo 1: presencial ou online -->
+        <div class="cartao" id="cartaoModalidade">
+          <h3>1. Como prefere a consulta?</h3>
+          <div class="grelha" id="modalidades"></div>
+          <p class="detalhe" id="notaModalidade"></p>
+          <p class="erro" id="erroModalidade"></p>
+        </div>
+
+        <!-- Passo 2: tipo de consulta -->
         <div class="cartao" id="cartaoTipo">
-          <h3>1. Tipo de consulta</h3>
+          <h3>2. Tipo de consulta</h3>
           <div class="grelha" id="tiposConsulta">
             <!-- Preenchido pelo JavaScript -->
           </div>
@@ -820,7 +842,7 @@
 
         <!-- Passo 2: data e hora livres -->
         <div class="cartao" id="cartaoData">
-          <h3>2. Data e hora</h3>
+          <h3>3. Data e hora</h3>
           <p class="detalhe">Segunda a sexta, das 8h às 16h. Cada consulta dura 1 hora.</p>
           <label for="campoData">Data</label>
           <select id="campoData"></select>
@@ -830,7 +852,7 @@
 
         <!-- Passo 3: dados do paciente -->
         <div class="cartao" id="blocoDados">
-          <h3 id="tituloDados">3. Os seus dados</h3>
+          <h3 id="tituloDados">4. Os seus dados</h3>
           <p class="detalhe">Pode marcar em nome de outra pessoa: escreva os dados de quem vai à consulta.</p>
 
           <label for="campoNome">Nome <span class="obrigatorio">*</span></label>
@@ -852,7 +874,7 @@
 
         <!-- Passo 4: mensagem opcional do paciente (v2) -->
         <div class="cartao">
-          <h3>4. Mensagem para a médica (opcional)</h3>
+          <h3>5. Mensagem para a médica (opcional)</h3>
           <label for="campoMensagem">Quer deixar alguma informação?</label>
           <textarea id="campoMensagem" rows="3" maxlength="500"
             placeholder="Ex.: tenho diabetes; prefiro ser contactado depois das 17h..."></textarea>
@@ -868,8 +890,9 @@
           <!-- v7: diz em nome de quem ficou a consulta -->
           <h3 id="tituloConfirmacao">✅ Consulta agendada</h3>
           <p id="textoConfirmacao"></p>
-          <p><strong>Irá receber uma mensagem de confirmação no dia útil anterior. Obrigado por nos contactar.</strong></p>
+          <p id="notaConfirmacao"><strong>Irá receber uma mensagem de confirmação no dia útil anterior. Obrigado por nos contactar.</strong></p>
         </div>
+        <div id="instrucoesOnline"></div>   <!-- v8.2: dados para pagar a consulta online -->
         <a class="botao verde largo" id="linkAvisarConsultorio" target="_blank" rel="noopener">
           Enviar aviso ao consultório pelo WhatsApp
         </a>
@@ -956,6 +979,7 @@
               <option value="">Todos os pacientes</option>
               <option value="plano">Com plano em curso</option>
               <option value="alertas">Com alertas ⚠️</option>
+              <option value="campanha">Vieram de uma campanha 🎉</option>
             </select>
             <p class="detalhe" id="contagemPacientes"></p>
             <p class="detalhe">Toque num paciente para abrir a ficha: evolução, objetivo, check-ins, comentários e diário.</p>
@@ -986,6 +1010,7 @@
               <option value="realizada">Realizada</option>
               <option value="cancelada">Cancelada</option>
               <option value="ausente">Faltou</option>
+              <option value="aguarda_pagamento">Online · aguarda pagamento</option>
             </select>
 
             <label for="filtroTexto">Pesquisar paciente</label>
@@ -1208,6 +1233,8 @@
   <button id="botaoAssistente" aria-label="Abrir assistente">💬</button>
 
 
+  <!-- v8.2: campanhas (ligar/desligar no ficheiro campanhas.js) -->
+  <script src="campanhas.js"></script>
   <script>
     /* =====================================================================
        1. CONFIGURAÇÕES – É AQUI QUE ALTERA OS DADOS DO CONSULTÓRIO
@@ -1260,16 +1287,14 @@
       { nome: "Semestral", valor: 25000, dias: 180 }
     ];
 
-    // v8.1: CAMPANHAS (iguais às da página campanha.html; mudar nos dois ficheiros)
+    // v8.1/v8.2: CAMPANHAS – lidas do ficheiro campanhas.js (o mesmo para as três páginas).
     // Quem marca pelo link da campanha (yorica.html?campanha=codigo) até ao último dia
     // fica com o preço especial no plano, mesmo que a consulta seja depois.
-    // Planos registados durante a campanha também têm o preço especial.
+    // Planos registados durante uma campanha ATIVA também têm o preço especial.
+    // Desligar uma campanha (ativa: false) não tira o preço a quem já marcou por ela.
     let campanhaDaVisita = null;     // preenchido se o paciente chegou pelo link da campanha
-    const CAMPANHAS = [
-      { codigo: "ano-novo-2027", nome: "Campanha de Ano Novo", inicio: "2027-01-04", fim: "2027-01-15", precos: { Mensal: 3500 } },
-      { codigo: "fevereiro-2027", nome: "Campanha de fevereiro", inicio: "2027-01-25", fim: "2027-02-05", precos: { Mensal: 3500 } },
-      { codigo: "marco-2027", nome: "Campanha de março", inicio: "2027-02-25", fim: "2027-03-05", precos: { Mensal: 3500 } }
-    ];
+    const TODAS_CAMPANHAS = (window.CAMPANHAS_DRA || []).map(c => ({ ...c, precos: { Mensal: c.precoPlanoMensal } }));
+    const CAMPANHAS = TODAS_CAMPANHAS.filter(c => c.ativa);          // só as ligadas
 
 
     /* =====================================================================
@@ -1711,7 +1736,8 @@
         data: consulta ? consulta.data : null,
         hora: consulta ? consulta.hora : null,
         idEmEdicao: consulta ? consulta.id : null,
-        origem: origem
+        origem: origem,
+        modalidade: consulta ? (consulta.modalidade || "presencial") : null      // v8.2
       };
 
       const emEdicao = Boolean(consulta);
@@ -1719,6 +1745,9 @@
         emEdicao ? "Editar consulta" : (origem === "consultorio" ? "Agendar (consultório)" : "Agendar consulta");
       // Ao editar, o paciente só muda tipo, data e hora
       document.getElementById("blocoDados").style.display = emEdicao ? "none" : "block";
+      // v8.2: presencial/online escolhe-se só na marcação nova (para mudar: cancelar e marcar de novo)
+      document.getElementById("cartaoModalidade").style.display = emEdicao ? "none" : "block";
+      document.getElementById("notaModalidade").innerHTML = "";
       document.getElementById("botaoCancelarEdicao").style.display = emEdicao ? "block" : "none";
       document.getElementById("botaoMarcar").textContent = emEdicao ? "Guardar alterações" : "Confirmar marcação";
 
@@ -1735,11 +1764,13 @@
       // v7: pesquisa de paciente só quando o consultório marca uma consulta nova
       const peloConsultorio = origem === "consultorio" && !emEdicao;
       document.getElementById("blocoPesquisaPaciente").style.display = peloConsultorio ? "block" : "none";
-      document.getElementById("tituloDados").textContent = peloConsultorio ? "3. Dados do paciente" : "3. Os seus dados";
+      document.getElementById("tituloDados").textContent = peloConsultorio ? "4. Dados do paciente" : "4. Os seus dados";
       limparPacienteEscolhido();
       limparErros();
       smsConfirmadoPara = null;          // v7.4
       setTimeout(preencherComSessao, 0); // v7.4: paciente com sessão iniciada
+      expirarReservasOnline(); // v8.2: liberta horas de reservas online não pagas
+      desenharModalidades();   // v8.2
       desenharTipos();
       desenharDatas();
     }
@@ -1758,10 +1789,13 @@
       let valido = true;
 
       const emFalta = [];   // v7: lista do que falta, mostrada numa janela
-      if (!marcacao.tipo) { mostrarErro("erroTipo", "Escolha o tipo de consulta."); valido = false; emFalta.push("Tipo de consulta (passo 1)"); }
+      if (!marcacao.idEmEdicao && !marcacao.modalidade) {                       // v8.2
+        mostrarErro("erroModalidade", "Escolha presencial ou online."); valido = false; emFalta.push("Presencial ou online (passo 1)");
+      }
+      if (!marcacao.tipo) { mostrarErro("erroTipo", "Escolha o tipo de consulta."); valido = false; emFalta.push("Tipo de consulta (passo 2)"); }
       if (!marcacao.data || marcacao.hora === null) {
         mostrarErro("erroHora", "Escolha a data e a hora."); valido = false;
-        emFalta.push(marcacao.data ? "Hora da consulta (passo 2)" : "Data e hora (passo 2)");
+        emFalta.push(marcacao.data ? "Hora da consulta (passo 3)" : "Data e hora (passo 3)");
       }
 
       // ---- Edição: só muda tipo, data e hora ----
@@ -1813,6 +1847,12 @@
         desenharDatas();
         return;
       }
+      // v8.2: a consulta online precisa de tempo para o pagamento chegar antes da hora
+      if (marcacao.modalidade === "online" && prazoPagamentoOnline(marcacao.data, marcacao.hora) - Date.now() < 30 * 60000) {
+        mostrarErro("erroHora", "Para a consulta online escolha uma hora com pelo menos 2 horas de antecedência (para dar tempo ao pagamento).");
+        mostrarEmFalta(["Uma hora com pelo menos 2 horas de antecedência (consulta online)"]);
+        return;
+      }
 
       // v7.4 (simulação): confirmar o número com um código por SMS antes de gravar
       if (demoAtivo() && marcacao.origem === "paciente" && smsConfirmadoPara !== telefone) {
@@ -1823,15 +1863,29 @@
         return;
       }
 
-      // Se o número já existe, reaproveita o paciente (e atualiza os dados)
+      // v8.3: o número já existe? Nunca muda os dados em silêncio.
+      //  - mesmo nome e apelido: é o mesmo paciente (os dados registados mantêm-se)
+      //  - nome diferente: pergunta o que fazer; atualizar os dados exige o código por SMS
       let paciente = dados.pacientes.find(p => p.telefone === telefone);
       if (paciente) {
-        paciente.nome = nome;
-        paciente.apelido = apelido;
-        paciente.nascimento = nascimento;
+        const mesmaPessoa = simplificar(paciente.nome + " " + paciente.apelido) === simplificar(nome + " " + apelido);
+        const decisao = marcacao.decisaoNumero && marcacao.decisaoNumero.telefone === telefone ? marcacao.decisaoNumero.acao : null;
+        if (!mesmaPessoa && !decisao) { perguntarNumeroRepetido(paciente, { nome, apelido, nascimento }); return; }
+        if (decisao === "atualizar") {
+          paciente.nome = nome;
+          paciente.apelido = apelido;
+          paciente.nascimento = nascimento;
+          paciente.dadosAtualizadosEm = hojeTexto();
+        }
+        marcacao.decisaoNumero = null;
       } else {
         paciente = { id: novoId(), nome, apelido, telefone, nascimento };
         dados.pacientes.push(paciente);
+      }
+      // v8.2: o paciente fica marcado com a campanha que o trouxe (só a primeira)
+      if (marcacao.origem === "paciente" && campanhaDaVisita && !paciente.campanhaOrigem) {
+        const camp = TODAS_CAMPANHAS.find(x => x.codigo === campanhaDaVisita);
+        paciente.campanhaOrigem = { codigo: campanhaDaVisita, nome: camp ? camp.nome : campanhaDaVisita, em: hojeTexto() };
       }
 
       const consulta = {
@@ -1849,8 +1903,13 @@
         consultaAnteriorId: marcacao.resultadosDe || null,                 // v7.3: consulta de resultados
         semCusto: Boolean(marcacao.resultadosDe && marcacao.semCusto),     // v7.3
         campanha: marcacao.origem === "paciente" ? campanhaDaVisita : null, // v8.1
+        modalidade: marcacao.modalidade || "presencial",                   // v8.2
         criadaEm: hojeTexto()
       };
+      if (consulta.modalidade === "online" && !consulta.semCusto) {
+        consulta.referencia = gerarReferencia();
+        consulta.pagarAte = prazoPagamentoOnline(consulta.data, consulta.hora).toISOString();
+      }
       dados.consultas.push(consulta);
       // v7.3: a consulta que aguardava exames fica ligada à consulta de resultados
       if (marcacao.resultadosDe) {
@@ -1883,7 +1942,24 @@
         (tipoAviso === "nova" ? "✅ Consulta agendada em nome de " : "✅ Consulta alterada – ") +
         paciente.nome + " " + paciente.apelido;
       document.getElementById("textoConfirmacao").textContent =
-        consulta.tipo + " – " + dataBonita(consulta.data) + " às " + horaBonita(consulta.hora) + ".";
+        consulta.tipo + " – " + dataBonita(consulta.data) + " às " + horaBonita(consulta.hora) +
+        (eOnline(consulta) ? " · Online (videochamada)." : " · Presencial.");
+      // v8.2: consulta online por pagar: reserva + dados de pagamento
+      const porPagar = aguardaPagamentoOnline(consulta);
+      if (porPagar && tipoAviso === "nova") {
+        document.getElementById("tituloConfirmacao").textContent = "⏳ Reserva feita em nome de " + paciente.nome + " " + paciente.apelido + ": falta o pagamento";
+      }
+      document.getElementById("notaConfirmacao").innerHTML = eOnline(consulta)
+        ? "<strong>" + COMO_E_A_CONSULTA_ONLINE + "</strong>"
+        : "<strong>Irá receber uma mensagem de confirmação no dia útil anterior. Obrigado por nos contactar.</strong>";
+      const zona = document.getElementById("instrucoesOnline");
+      zona.innerHTML = porPagar ? blocoInstrucoesHTML(consulta) : "";
+      if (porPagar && demoAtivo() && consulta.origem === "paciente") {
+        zona.appendChild(criarBotao("💳 Pagar agora (simulação)", "botao largo", () => abrirPagamentoOnline(consulta, () => {
+          zona.innerHTML = "<div class='sucesso'><strong>✅ Pagamento recebido: a consulta online está garantida.</strong></div>";
+          document.getElementById("tituloConfirmacao").textContent = "✅ Consulta online garantida – " + paciente.nome + " " + paciente.apelido;
+        }, true)));
+      }
       document.getElementById("botaoVoltarConsultorio").style.display =
         consulta.origem === "consultorio" ? "block" : "none";
 
@@ -1894,6 +1970,8 @@
         "Telemóvel: " + telefoneBonito(paciente.telefone) + "\n" +
         "Data de nascimento: " + paciente.nascimento.split("-").reverse().join("/") + "\n" +
         "Consulta: " + consulta.tipo + "\n" +
+        "Modalidade: " + (eOnline(consulta) ? "Online (videochamada)" + (aguardaPagamentoOnline(consulta) ? " – vou pagar " + formatarMT(PRECO_CONSULTA) + " com a referência " + consulta.referencia : "") : "Presencial") + "\n" +
+        (consulta.campanha ? "Campanha: " + consulta.campanha + "\n" : "") +
         "Data: " + dataBonita(consulta.data) + " às " + horaBonita(consulta.hora) +
         (consulta.mensagem ? "\nMensagem do paciente: " + consulta.mensagem : "");
 
@@ -1939,6 +2017,7 @@
         return;
       }
 
+      expirarReservasOnline();                   // v8.2
       const paciente = dados.pacientes.find(p => p.telefone === telefone);
       const minhas = paciente
         ? dados.consultas
@@ -1952,45 +2031,106 @@
       }
 
       minhas.forEach(c => {
-        const div = document.createElement("div");
-        div.className = "cartao";
-        div.innerHTML =
-          "<strong>" + c.tipo + "</strong><br>" +
-          dataBonita(c.data) + " às " + horaBonita(c.hora) + "<br>" +
-          (c.confirmada
-            ? '<span class="etiqueta confirmada">Presença confirmada</span>'
-            : '<span class="etiqueta agendada">Por confirmar</span>') +
-          "<br>";
+        caixa.appendChild(cartaoConsultaPaciente(c, desenharMinhas));      // v8.3: novo cartão
 
-        // Botão: confirmar presença (só no dia útil anterior ou no próprio dia)
-        if (!c.confirmada) {
-          const podeConfirmar = hojeTexto() >= diaUtilAnterior(c.data);
-          const bConf = criarBotao("Confirmar presença", "botao pequeno verde", () => {
-            c.confirmada = true;
-            guardarDados();
-            desenharMinhas();
-          });
-          if (!podeConfirmar) {
-            bConf.disabled = true;
-            bConf.title = "Pode confirmar a partir de " + dataBonita(diaUtilAnterior(c.data));
-          }
-          div.appendChild(bConf);
-          div.appendChild(document.createTextNode(" "));
-        }
-
-        div.appendChild(criarBotao("Editar", "botao pequeno secundario", () => {
-          mostrarVista("vistaAgendar");
-          iniciarMarcacao(c, "paciente");
-        }));
-        div.appendChild(document.createTextNode(" "));
-        div.appendChild(criarBotao("Cancelar", "botao pequeno vermelho", () => {
-          c.estado = "cancelada";
-          guardarDados();
-          desenharMinhas();
-        }));
-
-        caixa.appendChild(div);
       });
+    }
+
+    // v8.3: número de telemóvel já registado com outro nome
+    function perguntarNumeroRepetido(existente, novos) {
+      const peloConsultorio = marcacao.origem === "consultorio";
+      const continuar = acao => {
+        marcacao.decisaoNumero = { telefone: existente.telefone, acao };
+        setTimeout(() => document.getElementById("botaoMarcar").click(), 50);
+      };
+      // O paciente não vê o nome completo de quem tem o número (privacidade): só as iniciais
+      const iniciais = existente.nome.charAt(0) + "*** " + existente.apelido.charAt(0) + "***";
+      const corpo = peloConsultorio
+        ? "<p>O número <strong>" + telefoneBonito(existente.telefone) + "</strong> já pertence a <strong>" + escapar(existente.nome + " " + existente.apelido) +
+          "</strong> (nasc. " + existente.nascimento.split("-").reverse().join("/") + (existente.processo ? ", " + escapar(existente.processo) : "") + ").</p>" +
+          "<p>Escreveu: <strong>" + escapar(novos.nome + " " + novos.apelido) + "</strong>.</p>" +
+          "<p class='detalhe'>Cada número de telemóvel corresponde a um só paciente.</p>"
+        : "<p>O número <strong>" + telefoneBonito(existente.telefone) + "</strong> já está registado noutro nome (" + escapar(iniciais) + ").</p>" +
+          "<p>Se o número é seu e quer corrigir os seus dados, vamos confirmar com um código por SMS. Se se enganou no número, corrija-o.</p>" +
+          "<p class='detalhe'>Cada número de telemóvel corresponde a um só paciente. Para marcar para um familiar, use o número dele.</p>";
+      const botoes = peloConsultorio
+        ? [{ texto: "Voltar e corrigir", classe: "secundario", acao: () => { setTimeout(() => document.getElementById("campoTelefone").focus(), 50); } },
+           { texto: "Marcar para " + existente.nome + " (dados registados)", acao: () => continuar("manter") },
+           { texto: "Atualizar os dados para " + novos.nome, classe: "secundario", acao: () => continuar("atualizar") }]
+        : [{ texto: "Corrigir o número", classe: "secundario", acao: () => { setTimeout(() => document.getElementById("campoTelefone").focus(), 50); } },
+           { texto: "O número é meu: atualizar os meus dados", acao: () => {
+             setTimeout(() => pedirCodigoSMS(existente.telefone, "para confirmar que o número é seu", () => continuar("atualizar")), 50);
+           } }];
+      abrirModal("Este número já está registado", corpo, botoes);
+    }
+
+    // v8.3: o paciente corrige os seus dados (sempre com código por SMS)
+    function abrirEditarMeusDados(p) {
+      pedirCodigoSMS(p.telefone, "para confirmar que é você", () => setTimeout(() => {
+        const corpo = document.createElement("div");
+        const nome = document.createElement("input"); nome.value = p.nome;
+        const apelido = document.createElement("input"); apelido.value = p.apelido;
+        const nasc = document.createElement("input"); nasc.type = "date"; nasc.max = hojeTexto(); nasc.value = p.nascimento;
+        const tel = document.createElement("input"); tel.type = "tel"; tel.value = p.telefone.replace(/^258/, "");
+        const erro = document.createElement("p"); erro.className = "erro";
+        corpo.append(campo("Nome", nome), campo("Apelido", apelido), campo("Data de nascimento", nasc), campo("Número de telemóvel", tel), erro);
+        corpo.insertAdjacentHTML("beforeend", "<p class='detalhe'>Se mudar o número, enviamos outro código para o número novo.</p>");
+        abrirModal("✏️ Os meus dados", corpo, [
+          { texto: "Cancelar", classe: "secundario" },
+          { texto: "Guardar", classe: "verde", acao: () => {
+            const novoTel = normalizarTelefone(tel.value);
+            if (nome.value.trim().length < 2 || apelido.value.trim().length < 2) { erro.textContent = "Escreva o nome e o apelido."; return false; }
+            if (!nasc.value || nasc.value >= hojeTexto()) { erro.textContent = "Indique uma data de nascimento válida."; return false; }
+            if (!novoTel) { erro.textContent = "Número inválido. Use um número móvel de Moçambique (82 a 87)."; return false; }
+            if (novoTel !== p.telefone && dados.pacientes.some(x => x.telefone === novoTel)) { erro.textContent = "Esse número já está registado noutro paciente."; return false; }
+            const gravar = () => {
+              p.nome = nome.value.trim(); p.apelido = apelido.value.trim(); p.nascimento = nasc.value; p.telefone = novoTel;
+              p.dadosAtualizadosEm = hojeTexto();
+              guardarDados();
+              alertaSimples("Os seus dados foram atualizados.");
+              desenharArea();
+            };
+            if (novoTel !== p.telefone) setTimeout(() => pedirCodigoSMS(novoTel, "para confirmar o número novo", gravar), 50);
+            else gravar();
+          } }
+        ]);
+      }, 50));
+    }
+
+    // v8.3: cartão de uma consulta para o paciente (As minhas consultas e A minha área)
+    // Estado no canto superior direito; ações à esquerda; "Cancelar" no canto inferior direito
+    function cartaoConsultaPaciente(c, depois) {
+      const div = document.createElement("div");
+      div.className = "cartao cartao-consulta";
+      div.innerHTML = "<div class='agenda-topo'><div><strong>" + c.tipo + "</strong><br>" + dataBonita(c.data) + " às " + horaBonita(c.hora) + "</div>" +
+        (c.confirmada ? '<span class="etiqueta confirmada">Presença confirmada</span>' : '<span class="etiqueta agendada">Por confirmar</span>') + "</div>" +
+        (eOnline(c) || c.campanha ? "<div>" + etiquetasModalidade(c) + "</div>" : "") +
+        (aguardaPagamentoOnline(c) ? blocoInstrucoesHTML(c) : "");
+      const esquerda = [];
+      if (aguardaPagamentoOnline(c) && demoAtivo()) {
+        esquerda.push(criarBotao("💳 Pagar agora (simulação)", "botao pequeno verde", () => abrirPagamentoOnline(c, depois, true)));
+      }
+      if (!c.confirmada && !aguardaPagamentoOnline(c)) {
+        const b = criarBotao("Confirmar presença", "botao pequeno verde", () => { c.confirmada = true; guardarDados(); depois(); });
+        if (hojeTexto() < diaUtilAnterior(c.data)) { b.disabled = true; b.title = "Pode confirmar a partir de " + dataBonita(diaUtilAnterior(c.data)); }
+        esquerda.push(b);
+      }
+      esquerda.push(criarBotao("Alterar data", "botao pequeno secundario", () => { mostrarVista("vistaAgendar"); iniciarMarcacao(c, "paciente"); }));
+      div.appendChild(linhaAcoes(esquerda, [criarBotao("Cancelar", "botao pequeno vermelho", () => cancelarPeloPaciente(c, depois))]));
+      if (!c.confirmada && hojeTexto() < diaUtilAnterior(c.data) && !aguardaPagamentoOnline(c)) {
+        div.insertAdjacentHTML("beforeend", "<p class='detalhe'>Pode confirmar a presença a partir de " + dataBonita(diaUtilAnterior(c.data)) + ".</p>");
+      }
+      return div;
+    }
+
+    // v8.2: cancelar pelo paciente; se a consulta online já foi paga, avisa antes
+    function cancelarPeloPaciente(c, depois) {
+      const cancelar = () => { c.estado = "cancelada"; guardarDados(); depois(); };
+      if (!(c.pagamento && c.pagamento.antecipado)) { cancelar(); return; }
+      abrirModal("Cancelar consulta já paga?",
+        "<p class='aviso'>Esta consulta online já está paga (" + formatarMT(c.pagamento.valor) + ").</p>" +
+        "<p>Pode <strong>alterar a data</strong> em vez de cancelar. Se cancelar, o consultório entra em contacto consigo sobre o valor pago.</p>",
+        [{ texto: "Voltar", classe: "secundario" }, { texto: "Cancelar mesmo assim", classe: "vermelho", acao: cancelar }]);
     }
 
     function criarBotao(texto, classe, acao) {
@@ -2066,6 +2206,7 @@
     function desenharAgenda() {
       const filtro = document.getElementById("filtroData").value;
       const hoje = hojeTexto();
+      expirarReservasOnline();                   // v8.2
       let lista = dados.consultas.slice();
 
       // v2: filtros por período
@@ -2085,7 +2226,8 @@
 
       // v2: filtro por estado
       const estado = document.getElementById("filtroEstado").value;
-      if (estado) lista = lista.filter(c => c.estado === estado);
+      if (estado === "aguarda_pagamento") lista = lista.filter(aguardaPagamentoOnline);     // v8.2
+      else if (estado) lista = lista.filter(c => c.estado === estado);
 
       // v2: pesquisa por nome, apelido ou telemóvel (ignora acentos e maiúsculas)
       const texto = simplificar(document.getElementById("filtroTexto").value.trim());
@@ -2120,6 +2262,7 @@
             (c.estado === "agendada" && c.confirmada ? '<span class="etiqueta confirmada">Confirmou</span>' : "") +
             (c.reagendamentos ? ' <span class="etiqueta cancelada">Reagendada ' + c.reagendamentos + "x</span>" : "") +
             (c.campanha ? ' <span class="etiqueta campanha">🎉 Campanha</span>' : "") +
+            etiquetasModalidade(c) +                                                    // v8.2
           "</div>" +
           '<div class="detalhe">Tipo de consulta: <strong>' + c.tipo + "</strong> · " + telefoneBonito(p.telefone) +
           " · Nasc. " + p.nascimento.split("-").reverse().join("/") + "</div>";
@@ -2133,7 +2276,22 @@
         }
 
         // Ações só para consultas ainda agendadas
-        if (c.estado === "agendada") {
+        if (c.estado === "cancelada" && c.motivoCancelamento) {
+          div.insertAdjacentHTML("beforeend", "<div class='detalhe'>" + escapar(c.motivoCancelamento) + "</div>");
+        }
+        // v8.2: consulta online à espera do pagamento antecipado
+        if (aguardaPagamentoOnline(c)) {
+          const dadosPagamento = document.createElement("a");
+          dadosPagamento.className = "botao pequeno secundario";
+          dadosPagamento.target = "_blank";
+          dadosPagamento.rel = "noopener";
+          dadosPagamento.href = linkWhatsApp(p.telefone, instrucoesPagamentoConsulta(c));
+          dadosPagamento.textContent = "Enviar dados de pagamento";
+          div.appendChild(linhaAcoes([
+            criarBotao("💰 Confirmar pagamento", "botao pequeno verde", () => abrirPagamentoOnline(c, desenharAgenda, false)),
+            dadosPagamento
+          ], [criarBotao("Cancelar", "botao pequeno secundario", () => mudarEstado(c, "cancelada"))]));
+        } else if (c.estado === "agendada") {
           // v7.5: ações positivas à esquerda; "Faltou" e "Cancelar" no canto inferior direito
           const esquerda = [criarBotao("Realizada", "botao pequeno verde", () => abrirJanelaRealizada(c))];
           if (!c.confirmada) {
@@ -2404,6 +2562,10 @@
       if (c.semCusto) {
         blocoConsulta.innerHTML = "<strong>1. Consulta de resultados sem custo</strong>" +
           "<p class='detalhe'>Não há pagamento a registar.</p>";
+      } else if (c.pagamento && c.pagamento.antecipado) {                    // v8.2: online, já paga
+        blocoConsulta.innerHTML = "<strong>1. Consulta já paga antecipadamente: " + formatarMT(c.pagamento.valor) + "</strong>" +
+          "<p class='detalhe'>" + c.pagamento.metodo + (c.pagamento.codigoTransacao ? " · " + escapar(c.pagamento.codigoTransacao) : "") +
+          " · " + dataBonita(c.pagamento.dataPagamento) + "</p>";
       } else {
         blocoConsulta.innerHTML = "<strong>1. Pagamento da consulta: " + formatarMT(PRECO_CONSULTA) + "</strong>";
         codigoConsulta.placeholder = "Código da transação (do SMS)";
@@ -2480,7 +2642,7 @@
 
           p.processo = numeroProcesso;                    // v7.2
           c.estado = "realizada";
-          c.pagamento = c.semCusto ? null : {
+          c.pagamento = c.semCusto ? null : (c.pagamento && c.pagamento.antecipado) ? c.pagamento : {
             valor: PRECO_CONSULTA,
             metodo: metodoConsulta.value,
             codigoTransacao: metodoConsulta.value === "Numerário" ? "" : codigoConsulta.value.trim(),
@@ -2568,7 +2730,7 @@
     // v8.1: campanha que dá preço especial a um plano desta consulta (ou null)
     function campanhaDoPlano(consulta, periodo) {
       const hoje = hojeTexto();
-      const pelaMarcacao = consulta && CAMPANHAS.find(x => x.codigo === consulta.campanha);
+      const pelaMarcacao = consulta && TODAS_CAMPANHAS.find(x => x.codigo === consulta.campanha);   // mesmo desligada
       const ativa = CAMPANHAS.find(x => x.inicio <= hoje && hoje <= x.fim);
       const c = pelaMarcacao || ativa;
       return c && c.precos[periodo] ? c : null;
@@ -2651,6 +2813,7 @@
 
       dados.consultas.forEach(c => {
         if (c.estado !== "agendada" || c.confirmada) return;   // confirmou = não recebe mais mensagens
+        if (aguardaPagamentoOnline(c)) return;                  // v8.2: reserva online ainda por pagar
         const p = dados.pacientes.find(x => x.id === c.pacienteId);
         const quando = dataBonita(c.data) + " às " + horaBonita(c.hora);
 
@@ -2659,8 +2822,9 @@
           lista.push({
             consulta: c, chave: "vespera", paciente: p, hora: "Hoje",
             titulo: "Confirmação (dia útil anterior)",
-            texto: "Olá " + p.nome + ", lembramos a sua consulta de " + c.tipo + " com a Dra. Yorica " +
-                   (c.data === somarDias(hoje, 1) ? "amanhã, " : "em ") + quando + ". Por favor responda SIM para confirmar a sua presença. Obrigado!"
+            texto: "Olá " + p.nome + ", lembramos a sua consulta " + (eOnline(c) ? "online " : "") + "de " + c.tipo + " com a Dra. Yorica " +
+                   (c.data === somarDias(hoje, 1) ? "amanhã, " : "em ") + quando + ". " + (eOnline(c) ? COMO_E_A_CONSULTA_ONLINE + " " : "") +
+                   "Por favor responda SIM para confirmar a sua presença. Obrigado!"
           });
         }
 
@@ -2845,7 +3009,7 @@
       let ref;
       do {
         ref = "YOR-" + String(Math.floor(1000 + Math.random() * 9000));
-      } while (dados.planos.some(pl => pl.referencia === ref));
+      } while (dados.planos.some(pl => pl.referencia === ref) || dados.consultas.some(c => c.referencia === ref));   // v8.2
       return ref;
     }
 
@@ -3172,7 +3336,7 @@
     function receitas() {
       const lista = [];
       dados.consultas.forEach(c => {
-        if (c.estado === "realizada" && c.pagamento) {
+        if (c.pagamento && (c.estado === "realizada" || c.pagamento.antecipado)) {      // v8.2: online pago antes
           lista.push({
             origem: "Consulta", descricao: "Consulta – " + c.tipo, pacienteId: c.pacienteId,
             valor: c.pagamento.valor, dataPagamento: c.pagamento.dataPagamento, metodo: c.pagamento.metodo,
@@ -3537,6 +3701,8 @@
           : '<span class="etiqueta pendente">Sem número</span> <span class="detalhe">(atribuído ao marcar uma consulta como realizada)</span>') + "</p>" +
         "<p class='detalhe'>" + telefoneBonito(p.telefone) + " · " + idade(p.nascimento) + " anos · Nasc. " +
         p.nascimento.split("-").reverse().join("/") + "</p>" +
+        (p.campanhaOrigem ? '<p><span class="etiqueta campanha">🎉 Veio da ' + escapar(p.campanhaOrigem.nome) + "</span> <span class='detalhe'>(" +
+          dataCurta(p.campanhaOrigem.em) + ")</span></p>" : "") +                                               // v8.2
         "<p><strong>Total pago:</strong> " + formatarMT(pago) +
         (porPagar ? ' · <span class="etiqueta pendente">Por pagar: ' + formatarMT(porPagar) + "</span>" : "") + "</p>" +
         // v7.6: lugares para a evolução e para o diário (preenchidos a seguir)
@@ -3546,9 +3712,9 @@
 
       html += "<p><strong>Consultas (" + consultas.length + ")</strong></p>";
       if (consultas.length) {
-        html += "<table><tr><th>Data</th><th>Consulta</th></tr>";
+        html += "<table><tr><th>Data</th><th>Consulta</th></tr>";   // v8.2: 💻 = online
         consultas.forEach(c => {
-          let extra = "";
+          let extra = eOnline(c) ? "<br><span class='detalhe'>💻 Online" + (aguardaPagamentoOnline(c) ? " · aguarda pagamento" : "") + "</span>" : "";   // v8.2
           if (c.pagamento) extra += "<br><span class='detalhe'>Paga: " + formatarMT(c.pagamento.valor) + " · " + c.pagamento.metodo + "</span>";
           if (c.estado === "realizada") {
             const plano = planoDaConsulta(c);
@@ -4654,7 +4820,7 @@
       const ativo = demoAtivo();
       document.body.classList.toggle("modo-demo", ativo);
       document.getElementById("faixaDemo").style.display = ativo ? "block" : "none";
-      document.querySelector('#menu button[data-vista="vistaArea"]').style.display = ativo ? "" : "none";
+      document.querySelector('#menu button[data-vista="vistaArea"]').style.display = "";      // v8.3: sempre visível
       document.querySelector('#menu button[data-vista="vistaMinhas"]').style.display = ativo ? "none" : "";
       document.querySelector('#menuConsultorio button[data-sub="subCaixaSaida"]').style.display = ativo ? "" : "none";
       document.getElementById("botaoModoDemo").textContent =
@@ -4817,7 +4983,7 @@
     function pacienteDaSessao() {
       let id = null;
       try { id = localStorage.getItem(CHAVE_SESSAO); } catch (e) { /* sem armazenamento */ }
-      return demoAtivo() && id ? dados.pacientes.find(p => p.id === id) || null : null;
+      return id ? dados.pacientes.find(p => p.id === id) || null : null;     // v8.3: área sempre disponível
     }
 
     function iniciarSessao(p) {
@@ -4890,20 +5056,32 @@
       topo.innerHTML = "<h2>Bem-vindo(a), " + escapar(p.nome) + "!</h2>" +
         "<p class='detalhe'>" + escapar(p.nome + " " + p.apelido) + " · " + telefoneBonito(p.telefone) +
         (p.processo ? " · Processo " + escapar(p.processo) : "") + "</p>";
-      topo.appendChild(criarBotao("Marcar nova consulta", "botao", () => {
-        mostrarVista("vistaAgendar");
-        iniciarMarcacao(null, "paciente");
-      }));
-      topo.appendChild(document.createTextNode(" "));
-      topo.appendChild(criarBotao("Sair", "botao secundario", terminarSessao));
+      // v8.3: botões organizados: ação principal à esquerda, "Sair" à direita
+      topo.appendChild(linhaAcoes([
+        criarBotao("+ Marcar consulta", "botao pequeno", () => { mostrarVista("vistaAgendar"); iniciarMarcacao(null, "paciente"); }),
+        criarBotao("✏️ Os meus dados", "botao pequeno secundario", () => abrirEditarMeusDados(p))
+      ], [criarBotao("Sair", "botao pequeno secundario", terminarSessao)]));
+      // Atalhos para as secções (a página é comprida no telemóvel)
+      const atalhos = document.createElement("div");
+      atalhos.className = "atalhos-area";
+      [["📅 O meu dia", "secaoDia"], ["📈 Evolução", "secaoEvolucao"], ["🩺 Consultas", "secaoConsultas"],
+       ["🍽️ Planos", "secaoPlanos"], ["📷 Diário", "secaoDiario"]].forEach(([texto, alvo]) => {
+        const b = criarBotao(texto, "atalho", () => { const el = document.getElementById(alvo); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); });
+        b.type = "button";
+        atalhos.appendChild(b);
+      });
+      topo.appendChild(atalhos);
       area.appendChild(topo);
 
       // v8.0: o meu dia (check-in, pesagem semanal, sequência e resposta da Dra.)
-      area.appendChild(cartaoMeuDia(p, desenharArea));
+      const cartaoDia = cartaoMeuDia(p, desenharArea);
+      cartaoDia.id = "secaoDia";
+      area.appendChild(cartaoDia);
 
       // v7.6: a minha evolução (gráfico + registo semanal do peso)
       const cartaoEvolucao = document.createElement("div");
       cartaoEvolucao.className = "cartao";
+      cartaoEvolucao.id = "secaoEvolucao";
       cartaoEvolucao.innerHTML = "<h3>📈 A minha evolução</h3>";
       cartaoEvolucao.appendChild(blocoEvolucao(p, true));
       cartaoEvolucao.appendChild(criarBotao("+ Registar o meu peso", "botao", () => abrirRegistoPesoPaciente(p, desenharArea)));
@@ -4920,6 +5098,7 @@
       // v7.6: o meu diário (fotografias dos pratos, antes e depois)
       const cartaoDiario = document.createElement("div");
       cartaoDiario.className = "cartao";
+      cartaoDiario.id = "secaoDiario";
       cartaoDiario.innerHTML = "<h3>📷 O meu diário</h3><p class='detalhe'>Fotografias dos seus pratos e do antes e depois. " +
         "Escolha se partilha com a Dra. Yórica ou se fica só para si.</p>";
       cartaoDiario.appendChild(criarBotao("+ Juntar fotografia", "botao", () => abrirNovaFoto(p, desenharArea)));
@@ -4933,30 +5112,17 @@
         .sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
       const cartaoConsultas = document.createElement("div");
       cartaoConsultas.className = "cartao";
-      cartaoConsultas.innerHTML = "<h3>As minhas próximas consultas</h3>" + (minhas.length ? "" : "<p>Não tem consultas marcadas.</p>");
-      minhas.forEach(c => {
-        const linha = document.createElement("div");
-        linha.className = "linha";
-        linha.innerHTML = "<strong>" + c.tipo + "</strong><br>" + dataBonita(c.data) + " às " + horaBonita(c.hora) + " " +
-          (c.confirmada ? '<span class="etiqueta confirmada">Presença confirmada</span>' : '<span class="etiqueta agendada">Por confirmar</span>') + "<br>";
-        if (!c.confirmada) {
-          const b = criarBotao("Confirmar presença", "botao pequeno verde", () => { c.confirmada = true; guardarDados(); desenharArea(); });
-          if (hoje < diaUtilAnterior(c.data)) { b.disabled = true; b.title = "Pode confirmar a partir de " + dataBonita(diaUtilAnterior(c.data)); }
-          linha.appendChild(b);
-          linha.appendChild(document.createTextNode(" "));
-        }
-        linha.appendChild(criarBotao("Alterar", "botao pequeno secundario", () => { mostrarVista("vistaAgendar"); iniciarMarcacao(c, "paciente"); }));
-        linha.appendChild(document.createTextNode(" "));
-        linha.appendChild(criarBotao("Cancelar", "botao pequeno vermelho", () => { c.estado = "cancelada"; guardarDados(); desenharArea(); }));
-        cartaoConsultas.appendChild(linha);
-      });
+      cartaoConsultas.id = "secaoConsultas";
+      cartaoConsultas.innerHTML = "<h3>🩺 As minhas próximas consultas</h3>" + (minhas.length ? "" : "<p>Não tem consultas marcadas.</p>");
+      minhas.forEach(c => cartaoConsultas.appendChild(cartaoConsultaPaciente(c, desenharArea)));   // v8.3
       area.appendChild(cartaoConsultas);
 
       // Os meus planos
       const planos = dados.planos.filter(pl => pl.pacienteId === p.id && !pl.anulado).sort((a, b) => b.inicio.localeCompare(a.inicio));
       const cartaoPlanos = document.createElement("div");
       cartaoPlanos.className = "cartao";
-      cartaoPlanos.innerHTML = "<h3>Os meus planos alimentares</h3>" + (planos.length ? "" : "<p>Ainda não tem planos.</p>");
+      cartaoPlanos.id = "secaoPlanos";
+      cartaoPlanos.innerHTML = "<h3>🍽️ Os meus planos alimentares</h3>" + (planos.length ? "" : "<p>Ainda não tem planos.</p>");
       planos.forEach(pl => {
         const envio = estadoEnvio(pl);
         const linha = document.createElement("div");
@@ -5734,6 +5900,151 @@
 
 
     /* =====================================================================
+       v8.2 – CONSULTA PRESENCIAL OU ONLINE
+       Mesmo preço. A consulta online só fica garantida depois do pagamento
+       antecipado (M-Pesa ou transferência). Se não for paga dentro do prazo,
+       a reserva é cancelada sozinha e a hora fica livre outra vez.
+       ===================================================================== */
+    const MODALIDADES = [
+      { id: "presencial", icone: "🏥", nome: "Presencial", texto: "No consultório. Paga no dia da consulta." },
+      { id: "online", icone: "💻", nome: "Online", texto: "Por videochamada. Pagamento antecipado para garantir a marcação." }
+    ];
+    const PRAZO_PAGAMENTO_ONLINE_HORAS = 24;   // horas para pagar a consulta online
+    const COMO_E_A_CONSULTA_ONLINE = "A Dra. Yórica liga-lhe por videochamada do WhatsApp, para este número, à hora marcada.";
+    const METODOS_ONLINE = METODOS_PAGAMENTO.filter(m => m !== "Numerário");
+
+    function eOnline(c) { return c && c.modalidade === "online"; }
+    function aguardaPagamentoOnline(c) { return eOnline(c) && c.estado === "agendada" && !c.pagamento && !c.semCusto; }
+
+    // Data e hora (objeto Date) do início da consulta
+    function inicioConsulta(c) { return new Date(c.data + "T" + String(c.hora).padStart(2, "0") + ":00:00"); }
+
+    // Prazo para pagar: 24 horas, mas nunca depois de 1 hora antes da consulta
+    function prazoPagamentoOnline(data, hora) {
+      const inicio = new Date(data + "T" + String(hora).padStart(2, "0") + ":00:00");
+      const limite = Math.min(Date.now() + PRAZO_PAGAMENTO_ONLINE_HORAS * 3600000, inicio.getTime() - 3600000);
+      return new Date(limite);
+    }
+
+    function textoPrazo(iso) {
+      const d = new Date(iso);
+      return dataBonita(d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0")) +
+        " às " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    }
+
+    // Cancela as reservas online não pagas cujo prazo já passou (corre ao abrir e a cada 30 s)
+    function expirarReservasOnline() {
+      let mudou = false;
+      dados.consultas.forEach(c => {
+        if (aguardaPagamentoOnline(c) && c.pagarAte && new Date(c.pagarAte) < new Date()) {
+          c.estado = "cancelada";
+          c.motivoCancelamento = "Pagamento da consulta online não recebido no prazo";
+          mudou = true;
+          const p = dados.pacientes.find(x => x.id === c.pacienteId);
+          if (p && typeof registarSaida === "function") {
+            registarSaida(p.telefone, "Reserva cancelada",
+              "Olá " + p.nome + ", a reserva da consulta online de " + dataBonita(c.data) + " às " + horaBonita(c.hora) +
+              " foi cancelada porque o pagamento não chegou a tempo. Pode marcar de novo quando quiser.");
+          }
+        }
+      });
+      if (mudou) guardarDados();
+      return mudou;
+    }
+
+    // Texto com os dados para pagar a consulta online
+    function instrucoesPagamentoConsulta(c) {
+      const p = dados.pacientes.find(x => x.id === c.pacienteId);
+      return "Olá " + p.nome + ", para garantir a sua consulta online com a Dra. Yórica (" + dataBonita(c.data) + " às " + horaBonita(c.hora) + "):\n" +
+        "Valor: " + formatarMT(PRECO_CONSULTA) + "\n" +
+        "M-Pesa: " + MPESA_CONSULTORIO + " (" + NOME_TITULAR + ")\n" +
+        "ou transferência bancária: NIB " + NIB_CONSULTORIO + " (titular: " + NOME_TITULAR + ")\n" +
+        "Referência: " + c.referencia + " (escreva-a na descrição do pagamento)\n" +
+        "Pague até " + textoPrazo(c.pagarAte) + ". Depois envie-nos por aqui a mensagem de confirmação do pagamento.";
+    }
+
+    // Bloco HTML com as instruções de pagamento (ecrã de confirmação e área do paciente)
+    function blocoInstrucoesHTML(c) {
+      return "<div class='bloco-pagamento'>" +
+        "<p><strong>Para garantir a marcação, pague " + formatarMT(PRECO_CONSULTA) + " até " + textoPrazo(c.pagarAte) + ".</strong></p>" +
+        "<p>📱 <strong>M-Pesa:</strong> " + MPESA_CONSULTORIO + " (" + escapar(NOME_TITULAR) + ")<br>" +
+        "🏦 <strong>Transferência:</strong> NIB " + NIB_CONSULTORIO + "<br>" +
+        "🔖 <strong>Referência:</strong> " + c.referencia + " (escreva-a na descrição)</p>" +
+        "<p class='detalhe'>Depois de pagar, envie a mensagem de confirmação pelo WhatsApp. Se não pagar até ao prazo, a reserva é cancelada e a hora fica livre.</p>" +
+        "</div>";
+    }
+
+    // Consultório (ou simulação do paciente): regista o pagamento antecipado
+    function abrirPagamentoOnline(c, depois, simulacao) {
+      const p = dados.pacientes.find(x => x.id === c.pacienteId);
+      const corpo = document.createElement("div");
+      corpo.innerHTML = "<p><strong>Consulta online · " + escapar(p.nome + " " + p.apelido) + "</strong><br>" +
+        dataBonita(c.data) + " às " + horaBonita(c.hora) + " · " + formatarMT(PRECO_CONSULTA) + "<br>" +
+        "<span class='detalhe'>Referência " + c.referencia + "</span></p>" +
+        (simulacao ? "<p class='aviso'>Simulação: nenhum dinheiro é movimentado e não é pedido nenhum PIN.</p>" : "");
+      const metodo = opcoesSelect(document.createElement("select"), METODOS_ONLINE);
+      corpo.appendChild(campo("Forma de pagamento", metodo));
+      const codigo = document.createElement("input");
+      codigo.placeholder = "Código da transação (do SMS)";
+      if (!simulacao) corpo.appendChild(campo("Código da transação", codigo));
+      const erro = document.createElement("p");
+      erro.className = "erro";
+      corpo.appendChild(erro);
+      abrirModal(simulacao ? "Pagar consulta (simulação)" : "Confirmar pagamento da consulta", corpo, [
+        { texto: "Cancelar", classe: "secundario" },
+        { texto: "Confirmar pagamento", classe: "verde", acao: () => {
+          if (c.estado !== "agendada") { erro.textContent = "Esta reserva já não está ativa (foi cancelada)."; return false; }
+          c.pagamento = {
+            valor: PRECO_CONSULTA,
+            metodo: metodo.value,
+            codigoTransacao: simulacao ? "SIM-" + Math.random().toString(36).slice(2, 8).toUpperCase() : codigo.value.trim(),
+            dataPagamento: hojeTexto(),
+            antecipado: true
+          };
+          guardarDados();
+          if (typeof registarSaida === "function") {
+            registarSaida(p.telefone, "Pagamento recebido",
+              "Olá " + p.nome + ", recebemos o pagamento da sua consulta online (" + formatarMT(PRECO_CONSULTA) + ", ref. " + c.referencia +
+              "). A consulta está garantida: " + dataBonita(c.data) + " às " + horaBonita(c.hora) + ". " + COMO_E_A_CONSULTA_ONLINE);
+          }
+          alertaSimples("Pagamento registado. A consulta online está garantida.");
+          if (depois) depois();
+        } }
+      ]);
+    }
+
+    // Etiquetas da modalidade (agenda, área do paciente)
+    function etiquetasModalidade(c) {
+      if (!eOnline(c)) return "";
+      return ' <span class="etiqueta online">💻 Online</span>' +
+        (aguardaPagamentoOnline(c) ? ' <span class="etiqueta pendente">⏳ Aguarda pagamento até ' + textoPrazo(c.pagarAte) + "</span>"
+          : c.pagamento ? ' <span class="etiqueta confirmada">Paga</span>' : "");
+    }
+
+    // Desenha as duas opções no passo 1 da marcação
+    function desenharModalidades() {
+      const caixa = document.getElementById("modalidades");
+      caixa.innerHTML = "";
+      MODALIDADES.forEach(m => {
+        const div = document.createElement("div");
+        div.className = "opcao opcao-modalidade" + (marcacao.modalidade === m.id ? " selecionada" : "");
+        div.innerHTML = "<span>" + m.icone + "</span>" + m.nome + "<small>" + m.texto + "</small>";
+        div.addEventListener("click", () => {
+          marcacao.modalidade = m.id;
+          document.getElementById("erroModalidade").textContent = "";
+          desenharModalidades();
+          document.getElementById("notaModalidade").innerHTML = m.id === "online"
+            ? "💻 Mesmo preço (" + formatarMT(PRECO_CONSULTA) + "). Depois de marcar recebe os dados para pagar por M-Pesa ou transferência; a hora fica reservada durante " +
+              PRAZO_PAGAMENTO_ONLINE_HORAS + " horas. " + COMO_E_A_CONSULTA_ONLINE
+            : "🏥 Av. Ahmed Sekou Touré, n.º 999, Maputo. Paga " + formatarMT(PRECO_CONSULTA) + " no dia da consulta.";
+          rolarPara(marcacao.tipo ? "cartaoData" : "cartaoTipo");
+        });
+        caixa.appendChild(div);
+      });
+    }
+
+
+    /* =====================================================================
        17. v8.0 – O MEU DIA: CHECK-IN DIÁRIO, REGISTO DO PLANO,
            DIA DE PESAGEM E "O QUE FUNCIONA PARA SI"
        O paciente regista cada dia do plano (cumpri / em parte / não cumpri),
@@ -6328,6 +6639,7 @@
       if (texto) lista = lista.filter(({ p }) => simplificar(p.nome + " " + p.apelido + " " + p.telefone + " " + (p.processo || "")).includes(texto));
       if (filtro === "plano") lista = lista.filter(x => x.plano);
       if (filtro === "alertas") lista = lista.filter(x => x.alertas.length);
+      if (filtro === "campanha") lista = lista.filter(x => x.p.campanhaOrigem);              // v8.2
       lista.sort((x, y) => (y.alertas.length > 0) - (x.alertas.length > 0) || (x.p.nome + x.p.apelido).localeCompare(y.p.nome + y.p.apelido));
       document.getElementById("contagemPacientes").textContent = lista.length + " paciente" + (lista.length === 1 ? "" : "s");
       if (!lista.length) { caixa.innerHTML = "<p>Não há pacientes" + (texto || filtro ? " com estes critérios" : "") + ".</p>"; return; }
@@ -6337,7 +6649,8 @@
         const a = adesao(checkinsDe(p.id).filter(c => c.data > somarDias(hoje, -7)));
         const dif = pesos.length >= 2 ? Math.round((pesos[pesos.length - 1].peso - pesos[0].peso) * 10) / 10 : null;
         return '<div class="linha linha-ficha" data-ficha="' + p.id + '">' +
-          "<span class='link-ficha'><strong>" + escapar(p.nome + " " + p.apelido) + "</strong></span><br>" +
+          "<span class='link-ficha'><strong>" + escapar(p.nome + " " + p.apelido) + "</strong></span>" +
+          (p.campanhaOrigem ? ' <span class="etiqueta campanha">🎉 ' + escapar(p.campanhaOrigem.nome.replace("Campanha de ", "")) + "</span>" : "") + "<br>" +
           "<span class='detalhe'>" + (p.processo ? escapar(p.processo) + " · " : "") + telefoneBonito(p.telefone) + "</span><br>" +
           "<span class='detalhe'>" +
             (pesos.length ? "⚖️ " + numeroCurto(pesos[pesos.length - 1].peso) + " kg" + (dif ? " (" + (dif > 0 ? "+" : "") + numeroCurto(dif) + ")" : "") : "⚖️ sem pesagens") +
@@ -6475,6 +6788,14 @@
     aplicarModoDemo();
     processarEnviosAutomaticos();
     setInterval(processarEnviosAutomaticos, 30000);
+    // v8.2: reservas online não pagas expiram sozinhas
+    expirarReservasOnline();
+    setInterval(() => { if (expirarReservasOnline() && document.getElementById("subAgenda").style.display !== "none") desenharAgenda(); }, 30000);
+
+    // v8.3: botão "Entrar" das outras páginas (yorica.html?entrar=1) abre "A minha área"
+    try {
+      if (new URLSearchParams(window.location.search).get("entrar")) mostrarVista("vistaArea");
+    } catch (e) { /* endereço sem parâmetros */ }
 
     // v8.1: veio da página da campanha? (yorica.html?campanha=ano-novo-2027)
     // Vale até ao último dia da campanha; a marcação fica com o código.
@@ -6500,7 +6821,7 @@
       if (tipoPedido && TIPOS_CONSULTA.some(t => t.nome === tipoPedido)) {
         marcacao.tipo = tipoPedido;
         desenharTipos();
-        rolarPara("cartaoData");
+        // v8.2: fica no topo, onde se escolhe presencial ou online (passo 1)
       }
     } catch (e) {
       console.log("Não foi possível ler o tipo de consulta do endereço.");
