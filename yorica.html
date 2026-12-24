@@ -8,7 +8,11 @@
 
   <!--
     =====================================================================
-    PROTÓTIPO – VERSÃO 8.3
+    VERSÃO 9.0 (FASE 2: SERVIDOR)
+    v9.0: dados no Supabase; login da equipa (email) e dos pacientes (telemóvel + password, conta com código do consultório,
+    recuperação por email ou código); marcação de visitantes por função segura; cópia de segurança; modo demonstração local.
+    PROTÓTIPO – VERSÃO 8.4
+    v8.4: alerta "comentários por responder" (compromisso de resposta em até 24 h); ícone com o logótipo.
     v8.3: número repetido não muda dados em silêncio (pergunta; atualizar exige código); paciente edita os seus dados com código;
     "A minha área" sempre disponível (?entrar=1); cartões de consulta reorganizados; atalhos na área do paciente.
     v8.2: consulta presencial ou online (online com pagamento antecipado e prazo); campanhas lidas de campanhas.js
@@ -327,6 +331,16 @@
     .etiqueta.confirmada { background-color: #0e7490; }
     .etiqueta.campanha { background-color: #7c3aed; }
     .etiqueta.online { background-color: #2563eb; }
+    /* v9.0: servidor */
+    .estado-nuvem { pointer-events: none; max-width: calc(100% - 20px); position: fixed; left: 10px; bottom: 10px; z-index: 60; background: #fff; border: 1px solid var(--areia);
+      border-radius: 999px; padding: 6px 12px; font-size: 0.8rem; box-shadow: 0 4px 12px rgba(0,0,0,0.08); display: none; }
+    .estado-nuvem.ok { color: var(--verde); }
+    .estado-nuvem.erro { color: #b91c1c; border-color: #fca5a5; }
+    .barra-equipa { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .barra-equipa .botao { margin-top: 0; }
+    .codigo-grande { font-size: 2.2rem; font-weight: 800; letter-spacing: 6px; text-align: center; margin: 8px 0; color: var(--terracota); }
+    .bloco-conta { background: var(--creme); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+    .bloco-conta p { margin: 0 0 6px; }
     .atalhos-area { display: flex; gap: 8px; overflow-x: auto; margin-top: 14px; padding-bottom: 4px; }
     .atalhos-area .atalho { flex: 0 0 auto; border: 1px solid var(--areia); background: var(--creme); color: var(--castanho);
       border-radius: 999px; padding: 8px 14px; font-size: 0.88rem; cursor: pointer; margin: 0; }
@@ -1234,6 +1248,8 @@
   <button id="botaoAssistente" aria-label="Abrir assistente">💬</button>
 
 
+  <!-- v9.0: biblioteca do Supabase (base de dados e login) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <!-- v8.2: campanhas (ligar/desligar no ficheiro campanhas.js) -->
   <script src="campanhas.js"></script>
   <script>
@@ -1911,6 +1927,48 @@
         consulta.referencia = gerarReferencia();
         consulta.pagarAte = prazoPagamentoOnline(consulta.data, consulta.hora).toISOString();
       }
+      // v9.0: sem servidor (e fora do modo demonstração) a marcação ficaria só neste telemóvel: não deixa marcar
+      if (!usarServidor() && !demoAtivo()) {
+        dados.pacientes = dados.pacientes.filter(x => x !== paciente);
+        abrirModal("Sem ligação", "<p class='aviso'>⚠️ Não foi possível ligar ao servidor, por isso a marcação não foi feita.</p>" +
+          "<p>Verifique a internet e recarregue a página, ou marque pelo WhatsApp: <strong>" + telefoneBonito(NUMERO_CONSULTORIO) + "</strong>.</p>", [{ texto: "OK" }]);
+        return;
+      }
+      // v9.0: visitante (sem conta) com servidor: a marcação vai pela função segura do Supabase
+      if (usarServidor() && perfil === "visitante") {
+        const botao = document.getElementById("botaoMarcar");
+        botao.disabled = true;
+        marcarNoServidor(paciente, consulta).then(r => {
+          botao.disabled = false;
+          if (r.ok) {
+            paciente.id = r.paciente_id;
+            consulta.pacienteId = r.paciente_id;
+            if (!dados.pacientes.includes(paciente)) dados.pacientes.push(paciente);
+            dados.consultas.push(consulta);
+            ocupadasServidor.add(consulta.data + "|" + consulta.hora);
+            tirarFotografia();
+            mostrarConfirmacao(consulta, paciente, "nova");
+            return;
+          }
+          dados.pacientes = dados.pacientes.filter(x => x !== paciente);     // nada fica guardado no navegador
+          if (r.erro === "hora_ocupada") {
+            mostrarErro("erroHora", "Esta hora acabou de ser ocupada. Escolha outra.");
+            mostrarEmFalta(["Outra hora: esta acabou de ser ocupada"]);
+            carregarOcupadas().then(desenharDatas);
+          } else if (r.erro === "numero_registado") {
+            abrirModal("Este número já está registado",
+              "<p>O número <strong>" + telefoneBonito(telefone) + "</strong> já está registado noutro nome (" + escapar(r.iniciais || "") + ").</p>" +
+              "<p>Se o número é seu, entre na sua área (👤 A minha área) para marcar e atualizar os seus dados. Se se enganou, corrija o número.</p>" +
+              "<p class='detalhe'>Cada número de telemóvel corresponde a um só paciente. Para marcar para um familiar, use o número dele.</p>",
+              [{ texto: "Corrigir o número", classe: "secundario", acao: () => { setTimeout(() => document.getElementById("campoTelefone").focus(), 50); } },
+               { texto: "👤 Ir para a minha área", acao: () => { mostrarVista("vistaArea"); document.getElementById("campoTelefoneLogin").value = telefone.slice(3); } }]);
+          } else {
+            abrirModal("Não foi possível marcar", "<p class='aviso'>⚠️ Sem ligação ao servidor. Verifique a internet e tente de novo.</p>" +
+              "<p class='detalhe'>Também pode marcar pelo WhatsApp: " + telefoneBonito(NUMERO_CONSULTORIO) + ".</p>", [{ texto: "OK" }]);
+          }
+        });
+        return;
+      }
       dados.consultas.push(consulta);
       // v7.3: a consulta que aguardava exames fica ligada à consulta de resultados
       if (marcacao.resultadosDe) {
@@ -2067,7 +2125,9 @@
 
     // v8.3: o paciente corrige os seus dados (sempre com código por SMS)
     function abrirEditarMeusDados(p) {
-      pedirCodigoSMS(p.telefone, "para confirmar que é você", () => setTimeout(() => {
+      // v9.0: com servidor, confirma com a password da conta (sem SMS); no modo demonstração, código simulado
+      const confirmar = usarServidor() ? (m, cb) => confirmarComPassword(p, m, cb) : (m, cb) => pedirCodigoSMS(p.telefone, m, cb);
+      confirmar("para confirmar que é você", () => setTimeout(() => {
         const corpo = document.createElement("div");
         const nome = document.createElement("input"); nome.value = p.nome;
         const apelido = document.createElement("input"); apelido.value = p.apelido;
@@ -2091,7 +2151,7 @@
               alertaSimples("Os seus dados foram atualizados.");
               desenharArea();
             };
-            if (novoTel !== p.telefone) setTimeout(() => pedirCodigoSMS(novoTel, "para confirmar o número novo", gravar), 50);
+            if (novoTel !== p.telefone && !usarServidor()) setTimeout(() => pedirCodigoSMS(novoTel, "para confirmar o número novo", gravar), 50);
             else gravar();
           } }
         ]);
@@ -2150,6 +2210,7 @@
        ===================================================================== */
 
     document.getElementById("botaoEntrar").addEventListener("click", () => {
+      if (usarServidor()) { entrarEquipa(); return; }          // v9.0: email + password no servidor
       if (document.getElementById("campoPin").value === PIN_CONSULTORIO) {
         document.getElementById("entradaConsultorio").style.display = "none";
         document.getElementById("areaConsultorio").style.display = "block";
@@ -3704,6 +3765,7 @@
         p.nascimento.split("-").reverse().join("/") + "</p>" +
         (p.campanhaOrigem ? '<p><span class="etiqueta campanha">🎉 Veio da ' + escapar(p.campanhaOrigem.nome) + "</span> <span class='detalhe'>(" +
           dataCurta(p.campanhaOrigem.em) + ")</span></p>" : "") +                                               // v8.2
+        "<div class='ficha-conta'></div>" +                                                                     // v9.0
         "<p><strong>Total pago:</strong> " + formatarMT(pago) +
         (porPagar ? ' · <span class="etiqueta pendente">Por pagar: ' + formatarMT(porPagar) + "</span>" : "") + "</p>" +
         // v7.6: lugares para a evolução e para o diário (preenchidos a seguir)
@@ -3763,6 +3825,8 @@
       zonaEvolucao.appendChild(criarBotao(p.objetivo ? "🎯 Alterar objetivo" : "🎯 Definir objetivo", "botao pequeno secundario",
         () => abrirObjetivo(p.id)));                    // v7.7
       caixa.querySelector(".ficha-checkin").appendChild(blocoCheckinFicha(p));      // v8.0
+      const zonaConta = caixa.querySelector(".ficha-conta");                          // v9.0: conta e código de acesso
+      if (zonaConta) zonaConta.appendChild(blocoContaPaciente(p));
       // v7.6: fotografias que o paciente partilhou (as privadas não aparecem)
       const partilhadas = fotosDe(p.id, true);
       const zonaDiario = caixa.querySelector(".ficha-diario");
@@ -4830,6 +4894,8 @@
     }
 
     document.getElementById("botaoModoDemo").addEventListener("click", () => {
+      // v9.0: o modo demonstração usa dados só deste navegador; o normal usa o servidor -> recarrega a página
+      setTimeout(() => window.location.reload(), 900);
       try { localStorage.setItem(CHAVE_DEMO, demoAtivo() ? "0" : "1"); } catch (e) { /* sem armazenamento */ }
       aplicarModoDemo();
       if (demoAtivo()) processarEnviosAutomaticos();
@@ -4982,6 +5048,7 @@
     }
 
     function pacienteDaSessao() {
+      if (usarServidor()) return perfil === "paciente" ? dados.pacientes.find(p => p.id === meuPacienteId) || null : null;   // v9.0
       let id = null;
       try { id = localStorage.getItem(CHAVE_SESSAO); } catch (e) { /* sem armazenamento */ }
       return id ? dados.pacientes.find(p => p.id === id) || null : null;     // v8.3: área sempre disponível
@@ -4993,12 +5060,22 @@
     }
 
     function terminarSessao() {
+      if (usarServidor()) {                                        // v9.0: termina a sessão no servidor
+        sb.auth.signOut().then(async () => {
+          perfil = "visitante"; meuPacienteId = null;
+          await carregarDoServidor();
+          document.getElementById("campoSenhaLogin").value = "";
+          desenharArea();
+        });
+        return;
+      }
       try { localStorage.removeItem(CHAVE_SESSAO); } catch (e) { /* sem armazenamento */ }
       document.getElementById("campoSenhaLogin").value = "";
       desenharArea();
     }
 
     document.getElementById("botaoEntrarArea").addEventListener("click", async () => {
+      if (usarServidor()) { entrarPaciente(); return; }        // v9.0
       const erro = document.getElementById("erroLogin");
       erro.textContent = "";
       const telefone = normalizarTelefone(document.getElementById("campoTelefoneLogin").value);
@@ -5012,6 +5089,7 @@
 
     // Criar (ou recuperar) a password: confirma o número com o código por SMS
     document.getElementById("botaoCriarSenha").addEventListener("click", () => {
+      if (usarServidor()) { abrirCriarConta(); return; }       // v9.0: com o código do consultório
       const erro = document.getElementById("erroLogin");
       erro.textContent = "";
       const telefone = normalizarTelefone(document.getElementById("campoTelefoneLogin").value);
@@ -6331,7 +6409,7 @@
       comentario.maxLength = 500;
       comentario.placeholder = "Ex.: não cumpri o jantar por causa de um aniversário.";
       corpo.appendChild(campo(existente && existente.comentarios && existente.comentarios.length ? "Acrescentar comentário" : "Comentário (opcional)", comentario));
-      corpo.insertAdjacentHTML("beforeend", "<p class='detalhe'>Os comentários ficam no seu perfil e a Dra. Yórica pode lê-los e responder.</p>");
+      corpo.insertAdjacentHTML("beforeend", "<p class='detalhe'>Os comentários ficam no seu perfil. A Dra. Yórica lê-os e responde em até 24 horas.</p>");
       const erro = document.createElement("p");
       erro.className = "erro";
       corpo.appendChild(erro);
@@ -6627,6 +6705,14 @@
       }
       const pes = situacaoPesagem(p);
       if (pes && pes.tipo === "falta") alertas.push({ tipo: "pendente", texto: "Pesagem em falta" });
+      // v8.4: compromisso de responder em até 24 horas: dias com comentário do paciente ainda sem resposta
+      const porResponder = cks.filter(c => c.comentarios && c.comentarios.length && c.comentarios[c.comentarios.length - 1].autor === "paciente");
+      if (porResponder.length) {
+        const maisAntigo = porResponder.map(c => c.comentarios[c.comentarios.length - 1].em).sort()[0];
+        const dias = diasEntre(maisAntigo, hojeTexto());
+        alertas.unshift({ tipo: dias >= 1 ? "ausente" : "campanha", texto: "💬 " + porResponder.length + " comentário" +
+          (porResponder.length > 1 ? "s" : "") + " por responder" + (dias >= 1 ? " (há " + dias + " dia" + (dias > 1 ? "s" : "") + ")" : "") });
+      }
       return alertas;
     }
 
@@ -6780,6 +6866,537 @@
 
 
     /* =====================================================================
+       18. v9.0 – SERVIDOR (SUPABASE): DADOS PARTILHADOS E LOGIN REAL
+       Fora do modo demonstração, os dados ficam no Supabase (base de dados na
+       internet) e não no navegador. Quem pode ver o quê é decidido no servidor
+       pelas regras de segurança (RLS) criadas nos ficheiros SQL da Fase 2.
+       - Visitante (sem conta): marca consultas pela função segura "marcar_consulta"
+         e só vê as horas ocupadas (nunca dados de outras pessoas).
+       - Paciente: entra com telemóvel + password; vê e regista só os seus dados.
+       - Equipa (Dra. e Isac): entram com email + password; veem tudo.
+       O modo demonstração continua a funcionar só no navegador (para apresentar).
+       ===================================================================== */
+    const SUPABASE_URL = "https://nyoxlkpwcrrdjpswvaar.supabase.co";
+    const SUPABASE_CHAVE = "sb_publishable_TCasiqLYeWvhAsdCCeWhaA_uWaFwhFZ";   // chave pública (pode estar no código)
+    const DOMINIO_CONTAS = "pacientes.sulemane6.github.io";   // email interno das contas sem email: 258XXXXXXXXX@...
+    const LINK_AREA = "https://sulemane6.github.io/yorica.html?entrar=1";
+    const LISTAS_DADOS = ["pacientes", "consultas", "planos", "checkins", "fotos"];
+
+    let sb = null;                       // cliente Supabase (null = modo local/demonstração)
+    let perfil = "visitante";            // "visitante" | "equipa" | "paciente"
+    let meuPacienteId = null;
+    let ocupadasServidor = new Set();    // "AAAA-MM-DD|hora" ocupadas (visitantes)
+    let fotografiaServidor = {};         // última versão gravada de cada linha (para só enviar o que mudou)
+    let temporizadorSync = null, aSincronizar = false, sincronizarOutraVez = false;
+
+    function usarServidor() { return !!sb; }
+
+    try {
+      if (!demoAtivo() && window.supabase && window.supabase.createClient) {
+        sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_CHAVE);
+      }
+    } catch (e) { sb = null; }
+
+    // ---------- Indicador "☁️ Guardado" ----------
+    function estadoNuvem(texto, tipo) {
+      let el = document.getElementById("estadoNuvem");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "estadoNuvem";
+        document.body.appendChild(el);
+      }
+      el.className = "estado-nuvem " + (tipo || "");
+      el.textContent = texto;
+      el.style.display = texto ? "block" : "none";
+    }
+
+    // ---------- Conversão entre os objetos do sistema e as linhas das tabelas ----------
+    function linhaDe(tabela, o) {
+      if (tabela === "pacientes") {
+        const copia = Object.assign({}, o);
+        delete copia.senhaHash; delete copia.temConta;
+        return { id: o.id, telefone: o.telefone, dados: copia };
+      }
+      if (tabela === "consultas") return { id: o.id, paciente_id: o.pacienteId, data: o.data, hora: o.hora, estado: o.estado, dados: o };
+      if (tabela === "checkins") return { id: o.id, paciente_id: o.pacienteId, data: o.data, dados: o };
+      if (tabela === "fotos") return { id: o.id, paciente_id: o.pacienteId, partilhada: !!o.partilhada, dados: o };
+      return { id: o.id, paciente_id: o.pacienteId, dados: o };                    // planos
+    }
+    // O que cada perfil pode gravar (as regras do servidor confirmam)
+    function tabelasDeEscrita() {
+      if (perfil === "equipa") return ["pacientes", "consultas", "planos", "checkins"];
+      if (perfil === "paciente") return ["pacientes", "consultas", "checkins", "fotos"];
+      return [];
+    }
+    function tirarFotografia() {
+      fotografiaServidor = {};
+      LISTAS_DADOS.forEach(t => {
+        fotografiaServidor[t] = {};
+        (dados[t] || []).forEach(o => { fotografiaServidor[t][o.id] = JSON.stringify(linhaDe(t, o)); });
+      });
+      fotografiaServidor.extra = {};
+      if (perfil === "equipa") Object.keys(dados).filter(k => !LISTAS_DADOS.includes(k)).forEach(k => {
+        fotografiaServidor.extra[k] = JSON.stringify(dados[k]);
+      });
+    }
+
+    // ---------- Ler do servidor ----------
+    async function carregarDoServidor() {
+      const novos = { pacientes: [], consultas: [], planos: [], checkins: [], fotos: [] };
+      if (perfil === "visitante") { dados = novos; tirarFotografia(); await carregarOcupadas(); return true; }
+      for (const t of LISTAS_DADOS) {
+        const { data, error } = await sb.from(t).select(t === "pacientes" ? "id,user_id,telefone,dados" : "dados");
+        if (error) { estadoNuvem("⚠️ Não foi possível ler os dados. Verifique a internet.", "erro"); return false; }
+        novos[t] = (data || []).map(r => t === "pacientes"
+          ? Object.assign({}, r.dados, { id: r.id, telefone: r.telefone, temConta: !!r.user_id })
+          : r.dados);
+      }
+      if (perfil === "equipa") {
+        const { data } = await sb.from("consultorio_extra").select("chave,dados");
+        (data || []).forEach(r => { if (!LISTAS_DADOS.includes(r.chave)) novos[r.chave] = r.dados; });
+      }
+      dados = novos;
+      tirarFotografia();
+      await carregarOcupadas();
+      return true;
+    }
+
+    // Horas ocupadas nos próximos 120 dias (só datas e horas; nunca nomes)
+    async function carregarOcupadas() {
+      if (!usarServidor()) return;
+      const { data, error } = await sb.rpc("horas_ocupadas", { de: hojeTexto(), ate: somarDias(hojeTexto(), 120) });
+      if (error) return;
+      ocupadasServidor = new Set((data || []).map(r => String(r.data).slice(0, 10) + "|" + r.hora));
+    }
+
+    // ---------- Gravar no servidor (só o que mudou) ----------
+    function agendarSincronizacao() {
+      if (!usarServidor() || perfil === "visitante") return;
+      estadoNuvem("☁️ A guardar…", "");
+      clearTimeout(temporizadorSync);
+      temporizadorSync = setTimeout(sincronizar, 400);
+    }
+
+    async function sincronizar() {
+      if (aSincronizar) { sincronizarOutraVez = true; return; }
+      aSincronizar = true;
+      let falhou = false, horaOcupadaErro = false;
+      try {
+        for (const t of tabelasDeEscrita()) {
+          const antes = fotografiaServidor[t] || {};
+          const atuais = (dados[t] || []).map(o => linhaDe(t, o));
+          const mudadas = atuais.filter(l => antes[l.id] !== JSON.stringify(l));
+          if (mudadas.length) {
+            const { error } = await sb.from(t).upsert(mudadas);
+            if (error) { falhou = true; if (String(error.code) === "23505") horaOcupadaErro = true; continue; }
+            mudadas.forEach(l => { antes[l.id] = JSON.stringify(l); });
+          }
+          // Apagados (a equipa pode apagar; o paciente só as suas fotografias)
+          if (perfil === "equipa" || t === "fotos") {
+            const idsAtuais = new Set(atuais.map(l => l.id));
+            const apagados = Object.keys(antes).filter(id => !idsAtuais.has(id));
+            if (apagados.length) {
+              const { error } = await sb.from(t).delete().in("id", apagados);
+              if (error) falhou = true; else apagados.forEach(id => delete antes[id]);
+            }
+          }
+          fotografiaServidor[t] = antes;
+        }
+        if (perfil === "equipa") {
+          const extra = fotografiaServidor.extra || {};
+          const linhas = Object.keys(dados).filter(k => !LISTAS_DADOS.includes(k))
+            .map(k => ({ chave: k, dados: dados[k] })).filter(l => extra[l.chave] !== JSON.stringify(l.dados));
+          if (linhas.length) {
+            const { error } = await sb.from("consultorio_extra").upsert(linhas, { onConflict: "chave" });
+            if (error) falhou = true; else linhas.forEach(l => { extra[l.chave] = JSON.stringify(l.dados); });
+          }
+          fotografiaServidor.extra = extra;
+        }
+      } catch (e) { falhou = true; }
+      aSincronizar = false;
+      if (horaOcupadaErro) {
+        alertaSimples("Essa hora acabou de ser ocupada por outra marcação. Escolha outra hora.");
+        await carregarDoServidor();
+        redesenharAtual();
+      }
+      if (falhou) {
+        estadoNuvem("⚠️ Não guardado: sem ligação. A tentar de novo…", "erro");
+        clearTimeout(temporizadorSync);
+        temporizadorSync = setTimeout(sincronizar, 10000);
+      } else {
+        estadoNuvem("☁️ Guardado", "ok");
+        setTimeout(() => { if (!aSincronizar) estadoNuvem("", ""); }, 2500);
+      }
+      if (sincronizarOutraVez) { sincronizarOutraVez = false; sincronizar(); }
+    }
+
+    // guardarDados e carregarDados passam a usar o servidor (fora do modo demonstração)
+    const guardarDadosLocal = guardarDados;
+    guardarDados = function () {
+      if (!usarServidor()) return guardarDadosLocal();
+      agendarSincronizacao();
+      return true;
+    };
+    const carregarDadosLocal = carregarDados;
+    carregarDados = function () {
+      if (!usarServidor()) return carregarDadosLocal();
+      dados = { pacientes: [], consultas: [], planos: [], checkins: [], fotos: [] };
+    };
+
+    // Horas ocupadas: também as que só o servidor conhece (marcações de outras pessoas)
+    const horaOcupadaLocal = horaOcupada;
+    horaOcupada = function (data, hora, ignorarId) {
+      if (horaOcupadaLocal(data, hora, ignorarId)) return true;
+      if (!usarServidor() || perfil === "equipa") return false;
+      if (!ocupadasServidor.has(data + "|" + hora)) return false;
+      // a própria consulta que está a ser alterada não conta como ocupada
+      return !dados.consultas.some(c => c.id === ignorarId && c.data === data && c.hora === hora);
+    };
+
+    // ---------- Quem está ligado ----------
+    async function descobrirPerfil() {
+      perfil = "visitante";
+      meuPacienteId = null;
+      const { data: s } = await sb.auth.getSession();
+      if (!s || !s.session) return;
+      const { data: eq } = await sb.from("equipa").select("user_id");
+      if (eq && eq.length) { perfil = "equipa"; return; }
+      const { data: pac } = await sb.from("pacientes").select("id");
+      if (pac && pac.length) { perfil = "paciente"; meuPacienteId = pac[0].id; }
+    }
+
+    function redesenharAtual() {
+      try {
+        if (document.getElementById("vistaArea").classList.contains("visivel")) desenharArea();
+        const ativo = document.querySelector("#menuConsultorio button.ativo");
+        if (perfil === "equipa" && document.getElementById("areaConsultorio").style.display !== "none" && ativo) mostrarSub(ativo.dataset.sub);
+        desenharDatas();
+      } catch (e) { /* vista ainda não desenhada */ }
+    }
+
+    async function iniciarServidor() {
+      if (!usarServidor()) {
+        if (!demoAtivo()) estadoNuvem("⚠️ Sem ligação ao servidor. Verifique a internet e recarregue a página.", "erro");
+        return;
+      }
+      aplicarInterfaceServidor();
+      estadoNuvem("☁️ A ligar…", "");
+      await descobrirPerfil();
+      const ok = await carregarDoServidor();
+      if (ok) estadoNuvem("", "");
+      atualizarConsultorioServidor();
+      redesenharAtual();
+      // Link de recuperação da password (enviado por email)
+      sb.auth.onAuthStateChange(evento => {
+        if (evento === "PASSWORD_RECOVERY") setTimeout(abrirNovaPasswordRecuperacao, 300);
+      });
+    }
+
+    // Ao voltar à página (ex.: depois de usar o WhatsApp), lê os dados mais recentes
+    document.addEventListener("visibilitychange", async () => {
+      if (document.visibilityState !== "visible" || !usarServidor() || aSincronizar || temporizadorSync && estadoNuvemAGuardar()) return;
+      await carregarDoServidor();
+      redesenharAtual();
+    });
+    function estadoNuvemAGuardar() {
+      const el = document.getElementById("estadoNuvem");
+      return el && el.textContent.indexOf("A guardar") >= 0;
+    }
+
+    // ---------- Interface no modo servidor ----------
+    function aplicarInterfaceServidor() {
+      // "As minhas consultas" (procura por número, sem password) deixa de existir: tudo passa pela área do paciente
+      const bMinhas = document.querySelector('#menu button[data-vista="vistaMinhas"]');
+      if (bMinhas) bMinhas.style.display = "none";
+      // Consultório: email + password em vez do PIN
+      document.querySelector('#entradaConsultorio label[for="campoPin"]').textContent = "Password";
+      const pin = document.getElementById("campoPin");
+      pin.removeAttribute("inputmode");
+      pin.autocomplete = "current-password";
+      if (!document.getElementById("campoEmailEquipa")) {
+        const rot = document.createElement("label");
+        rot.htmlFor = "campoEmailEquipa";
+        rot.textContent = "Email";
+        const email = document.createElement("input");
+        email.id = "campoEmailEquipa";
+        email.type = "email";
+        email.autocomplete = "username";
+        pin.parentNode.insertBefore(rot, document.querySelector('#entradaConsultorio label[for="campoPin"]'));
+        pin.parentNode.insertBefore(email, document.querySelector('#entradaConsultorio label[for="campoPin"]'));
+      }
+      const nota = document.querySelector("#entradaConsultorio .detalhe");
+      if (nota) nota.textContent = "Só para a equipa do consultório. Entre com o email e a password da sua conta.";
+      // Área do paciente
+      document.getElementById("botaoCriarSenha").textContent = "Primeira vez? Criar a minha conta";
+      const notaArea = document.querySelector("#areaLogin .detalhe:last-of-type");
+      if (notaArea) notaArea.innerHTML = "Para criar a conta precisa do <strong>código de 6 dígitos</strong> que o consultório lhe envia pelo WhatsApp.";
+      if (!document.getElementById("botaoEsqueciSenha")) {
+        const esq = criarBotao("Esqueci a password", "botao secundario", abrirEsqueciPassword);
+        esq.id = "botaoEsqueciSenha";
+        document.getElementById("botaoCriarSenha").after(esq);
+      }
+      document.getElementById("campoSenhaLogin").placeholder = "mínimo 6 caracteres";
+      // Dados de exemplo e "Apagar tudo" não existem com dados reais (só no modo demonstração)
+      ["botaoDadosExemplo", "botaoApagarTudo"].forEach(id => { const b = document.getElementById(id); if (b) b.style.display = "none"; });
+    }
+
+    // Botões do consultório que só existem com servidor: Sair e cópia de segurança
+    function atualizarConsultorioServidor() {
+      if (!usarServidor()) return;
+      const area = document.getElementById("areaConsultorio");
+      if (perfil === "equipa") {
+        document.getElementById("entradaConsultorio").style.display = "none";
+        area.style.display = "block";
+        if (!document.getElementById("barraEquipa")) {
+          const barra = document.createElement("div");
+          barra.id = "barraEquipa";
+          barra.className = "barra-equipa";
+          barra.appendChild(criarBotao("⬇️ Exportar dados (cópia de segurança)", "botao pequeno secundario", exportarDados));
+          barra.appendChild(criarBotao("Sair", "botao pequeno secundario", async () => {
+            await sb.auth.signOut();
+            perfil = "visitante";
+            await carregarDoServidor();
+            area.style.display = "none";
+            document.getElementById("entradaConsultorio").style.display = "block";
+            barra.remove();
+            redesenharAtual();
+          }));
+          area.prepend(barra);
+        }
+      }
+    }
+
+    // Cópia de segurança: um ficheiro com todos os dados que a equipa vê
+    function exportarDados() {
+      const conteudo = JSON.stringify({ exportadoEm: new Date().toISOString(), versao: "9.0", dados }, null, 1);
+      const blob = new Blob([conteudo], { type: "application/json" });
+      descarregarFicheiro(blob, "copia-seguranca-dra-yorica-" + hojeTexto() + ".json");
+      alertaSimples("Cópia de segurança descarregada. Guarde-a num sítio com password (contém dados de saúde).");
+    }
+
+    // ---------- Entrar no consultório (equipa) ----------
+    async function entrarEquipa() {
+      const erro = document.getElementById("erroPin");
+      erro.textContent = "";
+      const email = document.getElementById("campoEmailEquipa").value.trim().toLowerCase();
+      const senha = document.getElementById("campoPin").value;
+      if (!email || !senha) { erro.textContent = "Escreva o email e a password."; return; }
+      erro.textContent = "A entrar…";
+      const { error } = await sb.auth.signInWithPassword({ email, password: senha });
+      if (error) { erro.textContent = "Email ou password errados."; return; }
+      await descobrirPerfil();
+      if (perfil !== "equipa") {
+        await sb.auth.signOut();
+        perfil = "visitante";
+        erro.textContent = "Esta conta não pertence à equipa do consultório.";
+        return;
+      }
+      erro.textContent = "";
+      document.getElementById("campoPin").value = "";
+      await carregarDoServidor();
+      atualizarConsultorioServidor();
+      mostrarSub("subPainel");
+    }
+
+    // ---------- Área do paciente: entrar, criar conta, recuperar ----------
+    function emailInterno(tel) { return tel + "@" + DOMINIO_CONTAS; }
+
+    async function entrarPaciente() {
+      const erro = document.getElementById("erroLogin");
+      erro.textContent = "";
+      const tel = normalizarTelefone(document.getElementById("campoTelefoneLogin").value);
+      const senha = document.getElementById("campoSenhaLogin").value;
+      if (!tel) { erro.textContent = "Escreva um número de telemóvel válido (82 a 87)."; return; }
+      if (!senha) { erro.textContent = "Escreva a sua password."; return; }
+      erro.textContent = "A entrar…";
+      const { data: email } = await sb.rpc("email_para_login", { tel, senha });
+      if (!email) {
+        const { data: temConta } = await sb.rpc("tem_conta", { tel });
+        erro.textContent = temConta ? "Número ou password errados. (Depois de várias tentativas, espere 15 minutos.)"
+          : "Este número ainda não tem conta. Toque em \"Primeira vez? Criar a minha conta\".";
+        return;
+      }
+      const { error } = await sb.auth.signInWithPassword({ email, password: senha });
+      if (error) { erro.textContent = "Não foi possível entrar. Tente de novo."; return; }
+      erro.textContent = "";
+      await descobrirPerfil();
+      await carregarDoServidor();
+      desenharArea();
+    }
+
+    function abrirCriarConta() {
+      const erroLogin = document.getElementById("erroLogin");
+      erroLogin.textContent = "";
+      const tel = normalizarTelefone(document.getElementById("campoTelefoneLogin").value);
+      if (!tel) { erroLogin.textContent = "Escreva primeiro o número com que marcou a consulta."; return; }
+      const corpo = document.createElement("div");
+      corpo.innerHTML = "<p>Conta para <strong>" + telefoneBonito(tel) + "</strong>.</p>" +
+        "<p class='detalhe'>O código de 6 dígitos é enviado pelo consultório, pelo WhatsApp. Ainda não tem? Peça-o à Dra. Yórica.</p>";
+      const cod = document.createElement("input"); cod.inputMode = "numeric"; cod.maxLength = 6; cod.placeholder = "123456";
+      const s1 = document.createElement("input"); s1.type = "password"; s1.autocomplete = "new-password";
+      const s2 = document.createElement("input"); s2.type = "password"; s2.autocomplete = "new-password";
+      const email = document.createElement("input"); email.type = "email"; email.placeholder = "opcional";
+      const erro = document.createElement("p"); erro.className = "erro";
+      corpo.append(campo("Código do consultório", cod), campo("Password (mínimo 6 caracteres)", s1), campo("Repetir a password", s2),
+        campo("Email (opcional)", email));
+      corpo.insertAdjacentHTML("beforeend", "<p class='detalhe'>📧 O email serve <strong>apenas para recuperar a password</strong>, caso a esqueça. Não enviamos publicidade. Entra sempre com o número de telemóvel.</p>");
+      corpo.appendChild(erro);
+      abrirModal("Criar a minha conta", corpo, [
+        { texto: "Cancelar", classe: "secundario" },
+        { texto: "Criar conta", classe: "verde", acao: () => {
+          (async () => {
+            erro.textContent = "";
+            if (!/^\d{6}$/.test(cod.value.trim())) { erro.textContent = "O código tem 6 dígitos."; return; }
+            if (s1.value.length < 6) { erro.textContent = "A password precisa de pelo menos 6 caracteres."; return; }
+            if (s1.value !== s2.value) { erro.textContent = "As passwords não são iguais."; return; }
+            const em = email.value.trim().toLowerCase();
+            if (em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { erro.textContent = "Verifique o email (ou deixe-o em branco)."; return; }
+            erro.textContent = "A verificar…";
+            const { data: valido } = await sb.rpc("verificar_codigo", { tel, cod: cod.value.trim() });
+            if (!valido) { erro.textContent = "Código errado ou expirado. Peça um código novo ao consultório."; return; }
+            const { error: e1 } = await sb.auth.signUp({ email: em || emailInterno(tel), password: s1.value });
+            if (e1) {
+              erro.textContent = /registered|exists/i.test(e1.message) ? "Este email já tem conta. Use outro email ou deixe-o em branco."
+                : "Não foi possível criar a conta: " + e1.message; return;
+            }
+            const { data: ligado } = await sb.rpc("ligar_paciente", { tel, cod: cod.value.trim() });
+            if (!ligado) { erro.textContent = "Não foi possível ligar a conta. Contacte o consultório."; await sb.auth.signOut(); return; }
+            fecharModal();
+            await descobrirPerfil();
+            await carregarDoServidor();
+            desenharArea();
+            alertaSimples("Conta criada. Bem-vindo(a)! A partir de agora entra com o número e a password.");
+          })();
+          return false;      // a janela fecha só quando tudo correr bem
+        } }
+      ]);
+    }
+
+    function abrirEsqueciPassword() {
+      const tel = normalizarTelefone(document.getElementById("campoTelefoneLogin").value);
+      const corpo = document.createElement("div");
+      corpo.innerHTML = "<p><strong>1. Registou um email na sua conta?</strong> Recebe um link para escolher uma password nova.</p>";
+      const email = document.createElement("input"); email.type = "email"; email.placeholder = "o seu email";
+      corpo.appendChild(campo("Email", email));
+      const msg1 = document.createElement("p"); msg1.className = "detalhe";
+      const b1 = criarBotao("Enviar link por email", "botao pequeno", async () => {
+        const em = email.value.trim().toLowerCase();
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { msg1.textContent = "Escreva o seu email."; return; }
+        msg1.textContent = "A enviar…";
+        const { error } = await sb.auth.resetPasswordForEmail(em, { redirectTo: LINK_AREA });
+        msg1.textContent = error ? "Não foi possível enviar agora (tente daqui a alguns minutos)."
+          : "Se este email estiver registado, vai receber um link. Veja também a pasta de spam.";
+      });
+      b1.type = "button";
+      corpo.append(b1, msg1);
+      corpo.insertAdjacentHTML("beforeend", "<hr><p><strong>2. Não tem email na conta?</strong> Peça um código ao consultório (WhatsApp) e escreva-o aqui.</p>");
+      const telIn = document.createElement("input"); telIn.type = "tel"; telIn.value = tel ? tel.slice(3) : "";
+      const cod = document.createElement("input"); cod.inputMode = "numeric"; cod.maxLength = 6; cod.placeholder = "123456";
+      const nova = document.createElement("input"); nova.type = "password"; nova.autocomplete = "new-password";
+      const msg2 = document.createElement("p"); msg2.className = "erro";
+      corpo.append(campo("Número de telemóvel", telIn), campo("Código do consultório", cod), campo("Password nova (mínimo 6)", nova));
+      const b2 = criarBotao("Mudar a password", "botao pequeno verde", async () => {
+        const t = normalizarTelefone(telIn.value);
+        if (!t) { msg2.textContent = "Número inválido."; return; }
+        if (!/^\d{6}$/.test(cod.value.trim())) { msg2.textContent = "O código tem 6 dígitos."; return; }
+        if (nova.value.length < 6) { msg2.textContent = "A password precisa de pelo menos 6 caracteres."; return; }
+        msg2.textContent = "A verificar…";
+        const { data: ok } = await sb.rpc("redefinir_password", { tel: t, cod: cod.value.trim(), nova: nova.value });
+        if (!ok) { msg2.textContent = "Código errado ou expirado. Peça um código novo ao consultório."; return; }
+        fecharModal();
+        document.getElementById("campoTelefoneLogin").value = t.slice(3);
+        document.getElementById("campoSenhaLogin").value = nova.value;
+        alertaSimples("Password mudada. Já pode entrar.");
+      });
+      b2.type = "button";
+      corpo.append(b2, msg2);
+      abrirModal("Esqueci a password", corpo, [{ texto: "Fechar", classe: "secundario" }]);
+    }
+
+    // Chegou pelo link do email: escolher a password nova
+    function abrirNovaPasswordRecuperacao() {
+      const corpo = document.createElement("div");
+      const s1 = document.createElement("input"); s1.type = "password"; s1.autocomplete = "new-password";
+      const s2 = document.createElement("input"); s2.type = "password"; s2.autocomplete = "new-password";
+      const erro = document.createElement("p"); erro.className = "erro";
+      corpo.append(campo("Password nova (mínimo 6)", s1), campo("Repetir", s2), erro);
+      abrirModal("Escolher a password nova", corpo, [
+        { texto: "Guardar", classe: "verde", acao: () => {
+          if (s1.value.length < 6) { erro.textContent = "Pelo menos 6 caracteres."; return false; }
+          if (s1.value !== s2.value) { erro.textContent = "As passwords não são iguais."; return false; }
+          sb.auth.updateUser({ password: s1.value }).then(async ({ error }) => {
+            if (error) { alertaSimples("Não foi possível mudar a password. Peça um link novo."); return; }
+            await descobrirPerfil();
+            await carregarDoServidor();
+            mostrarVista("vistaArea");
+            desenharArea();
+            alertaSimples("Password mudada. Bem-vindo(a)!");
+          });
+        } }
+      ]);
+    }
+
+    // Confirmar que é mesmo o paciente (antes de mudar os dados): password da conta
+    function confirmarComPassword(p, motivo, aoConfirmar) {
+      const corpo = document.createElement("div");
+      corpo.innerHTML = "<p>Escreva a sua password " + motivo + ".</p>";
+      const s = document.createElement("input"); s.type = "password"; s.autocomplete = "current-password";
+      const erro = document.createElement("p"); erro.className = "erro";
+      corpo.append(campo("Password", s), erro);
+      abrirModal("Confirmar que é você", corpo, [
+        { texto: "Cancelar", classe: "secundario" },
+        { texto: "Confirmar", classe: "verde", acao: () => {
+          sb.rpc("email_para_login", { tel: p.telefone, senha: s.value }).then(({ data }) => {
+            if (!data) { erro.textContent = "Password errada."; return; }
+            fecharModal();
+            setTimeout(aoConfirmar, 50);
+          });
+          return false;
+        } }
+      ]);
+    }
+
+    // ---------- Consultório: código de acesso do paciente ----------
+    async function gerarCodigoAcesso(p) {
+      const { data: codigo, error } = await sb.rpc("criar_codigo_acesso", { p_paciente_id: p.id });
+      if (error || !codigo) { alertaSimples("Não foi possível criar o código. Verifique a internet."); return; }
+      const mensagem = "Olá " + p.nome + "! O seu código de acesso à área do paciente da Dra. Yórica é " + codigo +
+        " (válido 48 horas). Entre em " + LINK_AREA + " , toque em \"" + (p.temConta ? "Esqueci a password" : "Primeira vez? Criar a minha conta") +
+        "\" e use o seu número " + telefoneBonito(p.telefone) + ".";
+      const link = document.createElement("a");
+      link.className = "botao verde";
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.href = linkWhatsApp(p.telefone, mensagem);
+      link.textContent = "Enviar pelo WhatsApp";
+      const corpo = document.createElement("div");
+      corpo.innerHTML = "<p>Código para <strong>" + escapar(p.nome + " " + p.apelido) + "</strong>:</p>" +
+        "<p class='codigo-grande'>" + codigo + "</p><p class='detalhe'>Válido 48 horas. Serve para " +
+        (p.temConta ? "mudar a password (o paciente já tem conta)." : "criar a conta na área do paciente.") + "</p>";
+      corpo.appendChild(link);
+      abrirModal("🔑 Código de acesso", corpo, [{ texto: "Fechar", classe: "secundario" }]);
+    }
+
+    function blocoContaPaciente(p) {
+      const div = document.createElement("div");
+      div.className = "bloco-conta";
+      if (!usarServidor()) return div;
+      div.innerHTML = "<p>" + (p.temConta ? "👤 <strong>Tem conta</strong> na área do paciente." : "👤 Ainda <strong>não tem conta</strong> na área do paciente.") + "</p>";
+      div.appendChild(criarBotao(p.temConta ? "🔑 Código para mudar a password" : "🔑 Enviar código para criar a conta", "botao pequeno",
+        () => gerarCodigoAcesso(p)));
+      return div;
+    }
+
+    // ---------- Visitante: marcar pelo servidor ----------
+    async function marcarNoServidor(paciente, consulta) {
+      const pacienteJson = Object.assign({}, paciente);
+      const { data, error } = await sb.rpc("marcar_consulta", { paciente: pacienteJson, consulta: consulta, atualizar_dados: false });
+      if (error) return { erro: "sem_ligacao" };
+      return data || { erro: "sem_ligacao" };
+    }
+
+
+    /* =====================================================================
        10. ARRANQUE DO SITE
        ===================================================================== */
     carregarDados();
@@ -6827,6 +7444,9 @@
     } catch (e) {
       console.log("Não foi possível ler o tipo de consulta do endereço.");
     }
+
+    // v9.0: liga ao servidor (Supabase): sessão, perfil e dados
+    iniciarServidor();
   </script>
 </body>
 </html>
