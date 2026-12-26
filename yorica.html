@@ -8,7 +8,11 @@
 
   <!--
     =====================================================================
-    VERSÃO 9.0 (FASE 2: SERVIDOR)
+    VERSÃO 9.3 (FASE 2: SERVIDOR)
+    v9.3: dias indisponíveis (férias, ausência...): bloqueio no consultório, aviso aos pacientes afetados, servidor recusa (SQL passo 4).
+    v9.2: assistente guiado ("💬 Ajuda"): marcar consulta passo a passo, as minhas consultas, preços, perguntas, morada.
+    v9.1: "Consultório" escondido dos pacientes (link discreto na página principal); "As minhas consultas" sem conta com
+    o código da marcação (confirmar, mudar a data, cancelar); consultas que passaram sem registo (aviso no painel e "nova data").
     v9.0: dados no Supabase; login da equipa (email) e dos pacientes (telemóvel + password, conta com código do consultório,
     recuperação por email ou código); marcação de visitantes por função segura; cópia de segurança; modo demonstração local.
     PROTÓTIPO – VERSÃO 8.4
@@ -274,6 +278,8 @@
     }
 
     /* ---------- MENSAGEM DE SUCESSO ---------- */
+    .linha-check { display: flex; align-items: center; gap: 8px; margin: 10px 0; font-weight: normal; }   /* v9.3 */
+    .linha-check input { width: auto; margin: 0; }
     .aviso {
       background-color: #fef3c7;
       border-left: 6px solid var(--dourado);
@@ -716,67 +722,102 @@
 
     td.valor, th.valor { text-align: right; white-space: nowrap; }
 
-    /* ---------- BOTÃO FLUTUANTE DO ASSISTENTE / WHATSAPP ---------- */
+    /* ---------- v9.2: ASSISTENTE GUIADO (conversa com botões) ---------- */
     #botaoAssistente {
       position: fixed;
       right: 16px;
       bottom: 16px;
-      width: 60px;
-      height: 60px;
-      border-radius: 50%;
+      height: 56px;
+      padding: 0 18px 0 14px;
+      border-radius: 999px;
       border: none;
-      background-color: #25d366;   /* verde do WhatsApp */
+      background-color: var(--terracota);
       color: var(--branco);
-      font-size: 1.8rem;
+      font-size: 1rem;
+      font-weight: bold;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
       cursor: pointer;
-      z-index: 20;
+      z-index: 40;
     }
+    #botaoAssistente span { font-size: 1.4rem; vertical-align: middle; margin-right: 6px; }
 
     #janelaAssistente {
       display: none;
       position: fixed;
-      right: 16px;
-      bottom: 88px;
-      width: calc(100% - 32px);
-      max-width: 360px;
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
+      margin-left: auto;
+      max-width: 420px;
+      height: min(640px, calc(100% - 16px));
+      flex-direction: column;
       background-color: var(--branco);
       border-radius: var(--raio);
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
-      z-index: 20;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+      z-index: 70;
       overflow: hidden;
     }
-
-    #janelaAssistente.aberta { display: block; }
-
+    #janelaAssistente.aberta { display: flex; }
     #janelaAssistente .topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       background-color: var(--terracota);
       color: var(--branco);
-      padding: 12px;
+      padding: 10px 12px;
       font-weight: bold;
     }
+    #janelaAssistente .topo small { display: block; font-weight: normal; opacity: 0.85; font-size: 0.75rem; }
+    #fecharAssistente { background: none; border: none; color: var(--branco); font-size: 1.5rem; cursor: pointer; padding: 0 6px; margin: 0; }
 
     #conversa {
-      height: 260px;
+      flex: 1;
       overflow-y: auto;
-      padding: 10px;
+      padding: 12px 10px;
       background-color: var(--creme);
     }
-
     .msg {
       max-width: 85%;
       padding: 8px 12px;
-      border-radius: 12px;
+      border-radius: 14px;
       margin-bottom: 8px;
-      font-size: 0.9rem;
+      font-size: 0.95rem;
+      line-height: 1.4;
+      white-space: pre-line;
     }
+    .msg.bot { background-color: var(--branco); border-bottom-left-radius: 4px; }
+    .msg.eu { background-color: #fed7aa; margin-left: auto; border-bottom-right-radius: 4px; }
+    .msg a { color: var(--terracota); font-weight: bold; }
 
-    .msg.bot { background-color: var(--branco); }
-    .msg.eu { background-color: #fed7aa; margin-left: auto; }
+    #opcoesAssistente {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px 10px 4px;
+      max-height: 40%;
+      overflow-y: auto;
+      border-top: 1px solid var(--areia);
+    }
+    #opcoesAssistente:empty { display: none; }
+    .opcao-chat {
+      border: 2px solid var(--terracota);
+      background: var(--branco);
+      color: var(--terracota);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 0.9rem;
+      font-weight: bold;
+      cursor: pointer;
+      text-decoration: none;
+      margin: 0;
+    }
+    .opcao-chat.principal { background: var(--terracota); color: var(--branco); }
+    .opcao-chat.whatsapp { border-color: #16a34a; color: #15803d; }
 
-    #formAssistente { display: flex; gap: 6px; padding: 8px; }
-    #formAssistente input { flex: 1; }
+    #formAssistente { display: flex; gap: 6px; padding: 8px 10px 10px; }
+    #formAssistente input { flex: 1; font-size: 16px; margin: 0; }   /* 16px: o iPhone não faz zoom */
     #formAssistente button { margin: 0; }
+    #erroAssistente { color: #b91c1c; font-size: 0.85rem; padding: 0 12px; min-height: 0; margin: 0; }
 
     /* ---------- v3: IMPRESSÃO DO EXTRATO ---------- */
     /* Ao imprimir, mostra só o extrato (o resto da página fica escondido) */
@@ -860,6 +901,7 @@
           <h3>3. Data e hora</h3>
           <p class="detalhe">Segunda a sexta, das 8h às 16h. Cada consulta dura 1 hora.</p>
           <label for="campoData">Data</label>
+          <p class="aviso" id="avisoIndisponivel" style="display:none"></p>
           <select id="campoData"></select>
           <div class="horas" id="horasLivres"></div>
           <p class="erro" id="erroHora"></p>
@@ -924,6 +966,13 @@
       <div class="cartao">
         <label for="campoProcurarTelefone">Escreva o seu número de telemóvel</label>
         <input id="campoProcurarTelefone" type="tel" placeholder="84 123 4567">
+        <!-- v9.1: com servidor, precisa do código da marcação -->
+        <div id="blocoCodigoMarcacao" style="display:none">
+          <label for="campoCodigoMarcacao">Código da marcação (6 dígitos)</label>
+          <input id="campoCodigoMarcacao" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code">
+          <p class="detalhe">Está no ecrã de confirmação e na mensagem de WhatsApp que enviou ao consultório quando marcou.
+            Não o encontra? Peça-o ao consultório pelo WhatsApp.</p>
+        </div>
         <p class="erro" id="erroProcurar"></p>
         <button class="botao" id="botaoProcurar">Ver consultas</button>
       </div>
@@ -1004,6 +1053,7 @@
 
         <div id="subAgenda" class="sub" style="display:none">
           <h2>Consultas</h2>
+          <div class="cartao" id="cartaoBloqueios"></div>       <!-- v9.3 -->
           <!-- Filtros e pesquisa (v2) -->
           <div class="cartao">
             <label for="filtroData">Período</label>
@@ -1236,16 +1286,21 @@
     </div>
   </div>
 
-  <!-- ================= ASSISTENTE / WHATSAPP ================= -->
-  <div id="janelaAssistente">
-    <div class="topo">Assistente da Dra. Yorica</div>
-    <div id="conversa"></div>
+  <!-- ================= v9.2: ASSISTENTE GUIADO ================= -->
+  <div id="janelaAssistente" role="dialog" aria-label="Assistente da Dra. Yórica">
+    <div class="topo">
+      <div>🙋 Assistente da Dra. Yórica<small>Respostas automáticas · não dá conselhos médicos</small></div>
+      <button id="fecharAssistente" type="button" aria-label="Fechar o assistente">✕</button>
+    </div>
+    <div id="conversa" aria-live="polite"></div>
+    <div id="opcoesAssistente"></div>
+    <p id="erroAssistente"></p>
     <form id="formAssistente">
-      <input id="campoPergunta" type="text" placeholder="Escreva a sua pergunta...">
+      <input id="campoPergunta" type="text" placeholder="Escreva aqui..." autocomplete="off">
       <button class="botao pequeno" type="submit">Enviar</button>
     </form>
   </div>
-  <button id="botaoAssistente" aria-label="Abrir assistente">💬</button>
+  <button id="botaoAssistente" type="button" aria-label="Abrir o assistente"><span>💬</span>Ajuda</button>
 
 
   <!-- v9.0: biblioteca do Supabase (base de dados e login) -->
@@ -1381,9 +1436,20 @@
     }
 
     // Segunda (1) a sexta (5) são dias úteis
+    // v9.2: feriados nacionais de Moçambique (mês-dia). Se calhar ao domingo, passa para segunda-feira.
+    const FERIADOS = ["01-01", "02-03", "04-07", "05-01", "06-25", "09-07", "09-25", "10-04", "12-25"];
+    // Dias em que o consultório fecha por outro motivo (tolerâncias de ponto, férias). Formato AAAA-MM-DD.
+    const DIAS_FECHADO = [];
+
+    function eFeriado(texto) {
+      if (FERIADOS.includes(texto.slice(5))) return true;
+      const ontem = somarDias(texto, -1);       // segunda-feira a seguir a um feriado ao domingo
+      return paraData(texto).getDay() === 1 && FERIADOS.includes(ontem.slice(5));
+    }
+
     function eDiaUtil(texto) {
       const dia = paraData(texto).getDay();
-      return dia >= 1 && dia <= 5;
+      return dia >= 1 && dia <= 5 && !eFeriado(texto) && !DIAS_FECHADO.includes(texto);
     }
 
     // Dia útil anterior (ex.: para segunda-feira devolve a sexta)
@@ -1625,7 +1691,7 @@
       for (let h = HORA_INICIO; h <= HORA_ULTIMA; h++) {
         // Hoje: não mostra horas que já passaram
         const jaPassou = data === hojeTexto() && h <= agora.getHours();
-        if (!jaPassou && !horaOcupada(data, h, ignorarId)) livres.push(h);
+        if (!jaPassou && !horaOcupada(data, h, ignorarId) && !horaBloqueada(data, h)) livres.push(h);   // v9.3
       }
       return livres;
     }
@@ -1664,6 +1730,9 @@
         campo.value = marcacao.data;
       }
       marcacao.data = campo.value || null;
+      const aviso = document.getElementById("avisoIndisponivel");                // v9.3
+      aviso.textContent = avisoIndisponivel();
+      aviso.style.display = aviso.textContent ? "block" : "none";
       desenharHoras();
     }
 
@@ -1824,6 +1893,11 @@
           return;
         }
         const c = dados.consultas.find(x => x.id === marcacao.idEmEdicao);
+        // v9.1: paciente sem conta, com o código da marcação: a alteração vai pela função segura
+        if (usarServidor() && marcacao.porCodigo && sessaoCodigo) {
+          alterarPorCodigo(c);
+          return;
+        }
         // v2: conta como reagendamento quando muda a data ou a hora
         if (c.data !== marcacao.data || c.hora !== marcacao.hora) {
           c.reagendamentos = (c.reagendamentos || 0) + 1;
@@ -1943,6 +2017,7 @@
           if (r.ok) {
             paciente.id = r.paciente_id;
             consulta.pacienteId = r.paciente_id;
+            consulta.codigoGestao = r.codigo || null;                                  // v9.1
             if (!dados.pacientes.includes(paciente)) dados.pacientes.push(paciente);
             dados.consultas.push(consulta);
             ocupadasServidor.add(consulta.data + "|" + consulta.hora);
@@ -1951,9 +2026,10 @@
             return;
           }
           dados.pacientes = dados.pacientes.filter(x => x !== paciente);     // nada fica guardado no navegador
-          if (r.erro === "hora_ocupada") {
-            mostrarErro("erroHora", "Esta hora acabou de ser ocupada. Escolha outra.");
-            mostrarEmFalta(["Outra hora: esta acabou de ser ocupada"]);
+          if (r.erro === "hora_ocupada" || r.erro === "dia_indisponivel") {
+            const texto = r.erro === "hora_ocupada" ? "Esta hora acabou de ser ocupada. Escolha outra." : "A Dra. não dá consultas nesse dia ou hora. Escolha outra.";
+            mostrarErro("erroHora", texto);
+            mostrarEmFalta([r.erro === "hora_ocupada" ? "Outra hora: esta acabou de ser ocupada" : "Outro dia ou hora: a Dra. não dá consultas nesse período"]);
             carregarOcupadas().then(desenharDatas);
           } else if (r.erro === "numero_registado") {
             abrirModal("Este número já está registado",
@@ -2011,6 +2087,14 @@
       document.getElementById("notaConfirmacao").innerHTML = eOnline(consulta)
         ? "<strong>" + COMO_E_A_CONSULTA_ONLINE + "</strong>"
         : "<strong>Irá receber uma mensagem de confirmação no dia útil anterior. Obrigado por nos contactar.</strong>";
+      // v9.1: código da marcação (para confirmar, mudar a data ou cancelar sem conta)
+      const comCodigo = consulta.codigoGestao && tipoAviso === "nova" && consulta.origem !== "consultorio";
+      if (comCodigo) {
+        document.getElementById("notaConfirmacao").innerHTML +=
+          "<div class='bloco-conta'><p>🔑 <strong>Código da marcação:</strong></p><div class='codigo-grande'>" + consulta.codigoGestao + "</div>" +
+          "<p class='detalhe'>Guarde este código. Com ele e o seu número, em \"As minhas consultas\", pode confirmar a presença, mudar a data ou cancelar. " +
+          "Ao enviar a mensagem ao consultório (botão verde), o código fica guardado no seu WhatsApp.</p></div>";
+      }
       const zona = document.getElementById("instrucoesOnline");
       zona.innerHTML = porPagar ? blocoInstrucoesHTML(consulta) : "";
       if (porPagar && demoAtivo() && consulta.origem === "paciente") {
@@ -2032,7 +2116,8 @@
         "Modalidade: " + (eOnline(consulta) ? "Online (videochamada)" + (aguardaPagamentoOnline(consulta) ? " – vou pagar " + formatarMT(PRECO_CONSULTA) + " com a referência " + consulta.referencia : "") : "Presencial") + "\n" +
         (consulta.campanha ? "Campanha: " + consulta.campanha + "\n" : "") +
         "Data: " + dataBonita(consulta.data) + " às " + horaBonita(consulta.hora) +
-        (consulta.mensagem ? "\nMensagem do paciente: " + consulta.mensagem : "");
+        (consulta.mensagem ? "\nMensagem do paciente: " + consulta.mensagem : "") +
+        (comCodigo ? "\nCódigo da marcação: " + consulta.codigoGestao : "");                    // v9.1
 
       const link = document.getElementById("linkAvisarConsultorio");
       link.href = linkWhatsApp(NUMERO_CONSULTORIO, mensagem);
@@ -2046,6 +2131,8 @@
     });
 
     document.getElementById("botaoCancelarEdicao").addEventListener("click", () => {
+      if (usarServidor() && marcacao.porCodigo) { mostrarVista("vistaMinhas"); desenharListaPorCodigo(); return; }   // v9.1
+      if (usarServidor() && perfil === "paciente") { mostrarVista("vistaArea"); return; }
       mostrarVista("vistaMinhas");
     });
 
@@ -2066,6 +2153,7 @@
     }
 
     function desenharMinhas() {
+      if (usarServidor()) { desenharMinhasServidor(); return; }      // v9.1: número + código da marcação
       const caixa = document.getElementById("listaMinhas");
       const telefone = normalizarTelefone(document.getElementById("campoProcurarTelefone").value);
       document.getElementById("erroProcurar").textContent = "";
@@ -2160,9 +2248,24 @@
 
     // v8.3: cartão de uma consulta para o paciente (As minhas consultas e A minha área)
     // Estado no canto superior direito; ações à esquerda; "Cancelar" no canto inferior direito
-    function cartaoConsultaPaciente(c, depois) {
+    // v9.1: "acoes" (opcional) troca o que os botões fazem (ex.: sem conta, pelo código da marcação)
+    function cartaoConsultaPaciente(c, depois, acoes) {
       const div = document.createElement("div");
       div.className = "cartao cartao-consulta";
+      const passou = c.data < hojeTexto();                                   // v9.1: consulta que passou sem registo
+      acoes = acoes || {
+        confirmar: () => { c.confirmada = true; guardarDados(); depois(); },
+        alterar: () => { mostrarVista("vistaAgendar"); iniciarMarcacao(c, "paciente"); },
+        cancelar: () => cancelarPeloPaciente(c, depois)
+      };
+      if (passou) {
+        div.innerHTML = "<div class='agenda-topo'><div><strong>" + c.tipo + "</strong><br>" + dataBonita(c.data) + " às " + horaBonita(c.hora) + "</div>" +
+          '<span class="etiqueta pendente">Já passou</span></div>' +
+          "<p class='aviso'>Esta consulta já passou e não ficou registada. Se não conseguiu vir, escolha uma nova data.</p>";
+        div.appendChild(linhaAcoes([criarBotao("📅 Escolher nova data", "botao pequeno verde", acoes.alterar)],
+          [criarBotao("Cancelar", "botao pequeno vermelho", acoes.cancelar)]));
+        return div;
+      }
       div.innerHTML = "<div class='agenda-topo'><div><strong>" + c.tipo + "</strong><br>" + dataBonita(c.data) + " às " + horaBonita(c.hora) + "</div>" +
         (c.confirmada ? '<span class="etiqueta confirmada">Presença confirmada</span>' : '<span class="etiqueta agendada">Por confirmar</span>') + "</div>" +
         (eOnline(c) || c.campanha ? "<div>" + etiquetasModalidade(c) + "</div>" : "") +
@@ -2172,12 +2275,12 @@
         esquerda.push(criarBotao("💳 Pagar agora (simulação)", "botao pequeno verde", () => abrirPagamentoOnline(c, depois, true)));
       }
       if (!c.confirmada && !aguardaPagamentoOnline(c)) {
-        const b = criarBotao("Confirmar presença", "botao pequeno verde", () => { c.confirmada = true; guardarDados(); depois(); });
+        const b = criarBotao("Confirmar presença", "botao pequeno verde", acoes.confirmar);
         if (hojeTexto() < diaUtilAnterior(c.data)) { b.disabled = true; b.title = "Pode confirmar a partir de " + dataBonita(diaUtilAnterior(c.data)); }
         esquerda.push(b);
       }
-      esquerda.push(criarBotao("Alterar data", "botao pequeno secundario", () => { mostrarVista("vistaAgendar"); iniciarMarcacao(c, "paciente"); }));
-      div.appendChild(linhaAcoes(esquerda, [criarBotao("Cancelar", "botao pequeno vermelho", () => cancelarPeloPaciente(c, depois))]));
+      esquerda.push(criarBotao("Alterar data", "botao pequeno secundario", acoes.alterar));
+      div.appendChild(linhaAcoes(esquerda, [criarBotao("Cancelar", "botao pequeno vermelho", acoes.cancelar)]));
       if (!c.confirmada && hojeTexto() < diaUtilAnterior(c.data) && !aguardaPagamentoOnline(c)) {
         div.insertAdjacentHTML("beforeend", "<p class='detalhe'>Pode confirmar a presença a partir de " + dataBonita(diaUtilAnterior(c.data)) + ".</p>");
       }
@@ -2266,6 +2369,7 @@
     }
 
     function desenharAgenda() {
+      desenharBloqueios();                                      // v9.3
       const filtro = document.getElementById("filtroData").value;
       const hoje = hojeTexto();
       expirarReservasOnline();                   // v8.2
@@ -2338,6 +2442,12 @@
         }
 
         // Ações só para consultas ainda agendadas
+        if (c.estado === "agendada" && c.data >= hojeTexto() && horaBloqueada(c.data, c.hora)) {   // v9.3
+          div.insertAdjacentHTML("beforeend", "<div class='aviso'>⚠️ Dia indisponível: avise o paciente para mudar a data (🚫 Dias indisponíveis → Avisar pacientes).</div>");
+        }
+        if (c.estado === "agendada" && c.codigoGestao) {                                  // v9.1
+          div.insertAdjacentHTML("beforeend", "<div class='detalhe'>🔑 Código da marcação: <strong>" + c.codigoGestao + "</strong></div>");
+        }
         if (c.estado === "cancelada" && c.motivoCancelamento) {
           div.insertAdjacentHTML("beforeend", "<div class='detalhe'>" + escapar(c.motivoCancelamento) + "</div>");
         }
@@ -4053,74 +4163,422 @@
 
 
     /* =====================================================================
-       9. ASSISTENTE (respostas automáticas simples)
-       Ainda NÃO é uma IA verdadeira: procura palavras-chave na pergunta.
-       Se não souber responder, encaminha para o WhatsApp do consultório.
+       9. v9.2 – ASSISTENTE GUIADO (conversa com botões)
+       Não é uma IA: o paciente escolhe opções. Para marcar, o assistente
+       preenche o formulário verdadeiro e toca em "Confirmar marcação", por
+       isso valem as mesmas regras (hora ocupada, número repetido, campanha,
+       servidor). Não dá conselhos médicos: questões de saúde vão para a Dra.
        ===================================================================== */
-
-    const RESPOSTAS = [
-      { palavras: ["horario", "hora", "aberto", "funciona"],
-        resposta: "Atendemos de segunda a sexta, das 8h às 16h, incluindo a hora de almoço. Cada consulta dura 1 hora." },
-      { palavras: ["preco", "custa", "valor", "plano", "pagar"],
-        resposta: "Consulta: 2.500 MT (paga no dia). Planos alimentares: Semanal 3.500 MT, Mensal 7.000 MT, Trimestral 14.000 MT, Semestral 25.000 MT." },
-      { palavras: ["marcar", "agendar", "consulta", "marcacao"],
-        resposta: "Pode marcar no menu \"Agendar consulta\": escolha o tipo, a data e a hora livre, e preencha os seus dados." },
-      { palavras: ["alterar", "mudar", "editar", "cancelar", "desmarcar"],
-        resposta: "Em \"As minhas consultas\" escreva o seu número e toque em Editar ou Cancelar." },
-      { palavras: ["peso", "emagrecer", "alimentacao", "dieta"],
-        resposta: "Temos consultas de Perda de Peso e de Melhorar a alimentação. Depois da consulta pode aderir a um plano alimentar." },
-      { palavras: ["ola", "bom dia", "boa tarde", "boa noite"],
-        resposta: "Olá! Em que posso ajudar? Pode perguntar sobre horários, preços ou marcações." }
-    ];
 
     // Remove acentos e põe tudo em minúsculas, para comparar palavras
     function simplificar(texto) {
-      return texto.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+      return texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     }
 
-    function adicionarMensagem(texto, quem) {
+    const MORADA_CONSULTORIO = "Av. Ahmed Sekou Touré, n.º 999, Maputo";
+    let assist = { r: {}, pedido: null, paginaDias: 0, aMarcar: false };
+
+    function abrirAssistente() {
+      document.getElementById("janelaAssistente").classList.add("aberta");
+      document.getElementById("botaoAssistente").style.display = "none";
+      if (!document.getElementById("conversa").children.length) menuInicial(true);
+    }
+    function fecharAssistente() {
+      document.getElementById("janelaAssistente").classList.remove("aberta");
+      atualizarBotaoAssistente();
+    }
+    function atualizarBotaoAssistente() {
+      const noConsultorio = document.getElementById("vistaConsultorio").classList.contains("visivel");
+      const aberta = document.getElementById("janelaAssistente").classList.contains("aberta");
+      document.getElementById("botaoAssistente").style.display = noConsultorio || aberta ? "none" : "";
+    }
+
+    // ---------- Mensagens e opções ----------
+    function adicionarMensagem(texto, quem, link) {
       const div = document.createElement("div");
       div.className = "msg " + quem;
       div.textContent = texto;
-      document.getElementById("conversa").appendChild(div);
-      document.getElementById("conversa").scrollTop = 99999;
+      if (link) {
+        const a = document.createElement("a");
+        a.href = link.href; a.target = "_blank"; a.rel = "noopener"; a.textContent = link.texto;
+        div.appendChild(document.createTextNode(" "));
+        div.appendChild(a);
+      }
+      const conversa = document.getElementById("conversa");
+      conversa.appendChild(div);
+      conversa.scrollTop = conversa.scrollHeight;
       return div;
     }
+    const bot = (texto, link) => adicionarMensagem(texto, "bot", link);
 
-    function responder(pergunta) {
-      const p = simplificar(pergunta);
-      const encontrada = RESPOSTAS.find(r => r.palavras.some(palavra => p.includes(palavra)));
-      if (encontrada) {
-        adicionarMensagem(encontrada.resposta, "bot");
-        return;
-      }
-      // Não sabe responder: encaminha para o consultório
-      const div = adicionarMensagem("Não tenho a certeza da resposta. Vou passar a sua pergunta ao consultório: ", "bot");
-      const link = document.createElement("a");
-      link.href = linkWhatsApp(NUMERO_CONSULTORIO, "Olá, tenho uma pergunta: " + pergunta);
-      link.target = "_blank";
-      link.rel = "noopener";
-      link.textContent = "falar pelo WhatsApp";
-      div.appendChild(link);
+    // opcoes: [{ texto, acao } ou { texto, link }]; tocar numa opção mostra-a como resposta do paciente
+    function opcoesAssistente(lista) {
+      const caixa = document.getElementById("opcoesAssistente");
+      caixa.innerHTML = "";
+      lista.forEach(o => {
+        let el;
+        if (o.link) {
+          el = document.createElement("a");
+          el.href = o.link; el.target = "_blank"; el.rel = "noopener";
+        } else {
+          el = document.createElement("button");
+          el.type = "button";
+          el.addEventListener("click", () => {
+            adicionarMensagem(o.texto, "eu");
+            caixa.innerHTML = "";
+            assist.pedido = null;
+            o.acao();
+          });
+        }
+        el.className = "opcao-chat" + (o.classe ? " " + o.classe : "");
+        el.textContent = o.texto;
+        caixa.appendChild(el);
+      });
+      rolarConversa();
+    }
+    // Mostra a última mensagem: o fim da conversa, ou o início da mensagem se for mais alta do que a janela
+    function rolarConversa() {
+      const conversa = document.getElementById("conversa");
+      const ultima = conversa.lastElementChild;
+      if (!ultima) return;
+      conversa.scrollTop = ultima.offsetHeight > conversa.clientHeight - 16
+        ? ultima.offsetTop - conversa.offsetTop - 8
+        : conversa.scrollHeight;
+    }
+    const voltarMenu = { texto: "↩︎ Menu", acao: () => menuInicial(false) };
+    const opcaoWhatsApp = (texto, mensagem) => ({ texto: texto || "💬 Falar pelo WhatsApp", classe: "whatsapp",
+      link: linkWhatsApp(NUMERO_CONSULTORIO, mensagem || "Olá, tenho uma pergunta.") });
+
+    // Pede um texto ao paciente (nome, número, data...)
+    function pedirTextoAssistente(pedido) {
+      assist.pedido = pedido;
+      const campo = document.getElementById("campoPergunta");
+      campo.type = pedido.tipo || "text";
+      campo.inputMode = pedido.tipo === "tel" ? "numeric" : "";
+      campo.placeholder = pedido.placeholder || "Escreva aqui...";
+      campo.max = pedido.max || "";
+      campo.value = "";
+      document.getElementById("erroAssistente").textContent = "";
+      setTimeout(() => campo.focus(), 50);
+    }
+    function limparCampoAssistente() {
+      const campo = document.getElementById("campoPergunta");
+      campo.type = "text"; campo.inputMode = ""; campo.placeholder = "Escreva aqui..."; campo.max = "";
     }
 
-    document.getElementById("botaoAssistente").addEventListener("click", () => {
-      const janela = document.getElementById("janelaAssistente");
-      janela.classList.toggle("aberta");
-      if (!document.getElementById("conversa").children.length) {
-        adicionarMensagem("Olá! Sou o assistente da Dra. Yorica. Pergunte sobre horários, preços ou marcações.", "bot");
+    // ---------- Menu inicial ----------
+    function menuInicial(primeiraVez) {
+      assist.r = {};
+      assist.pedido = null;
+      limparCampoAssistente();
+      const p = pacienteDaSessao();
+      if (primeiraVez) {
+        bot((p ? "Olá, " + p.nome + "! " : "Olá! ") + "Sou o assistente da Dra. Yórica. Em que posso ajudar?\n" +
+          "Toque numa opção ou escreva a sua pergunta.");
+      } else {
+        bot("Em que mais posso ajudar?");
       }
-    });
+      opcoesAssistente([
+        { texto: "📅 Marcar consulta", classe: "principal", acao: iniciarMarcacaoAssistente },
+        { texto: "🔎 As minhas consultas", acao: minhasConsultasAssistente },
+        { texto: "💰 Preços", acao: precosAssistente },
+        { texto: "❓ Perguntas frequentes", acao: perguntasAssistente },
+        { texto: "📍 Morada e horário", acao: moradaAssistente },
+        opcaoWhatsApp()
+      ]);
+    }
+
+    // ---------- Marcar consulta ----------
+    function iniciarMarcacaoAssistente() {
+      assist.r = {};
+      bot("Vamos marcar. A consulta é presencial ou online?");
+      opcoesAssistente(MODALIDADES.map(m => ({
+        texto: m.icone + " " + m.nome,
+        acao: () => {
+          assist.r.modalidade = m.id;
+          bot(m.id === "online"
+            ? "Online: " + COMO_E_A_CONSULTA_ONLINE + " Paga " + formatarMT(PRECO_CONSULTA) + " antes, por M-Pesa ou transferência; a hora fica reservada " + PRAZO_PAGAMENTO_ONLINE_HORAS + " horas."
+            : "Presencial, no consultório (" + MORADA_CONSULTORIO + "). Paga " + formatarMT(PRECO_CONSULTA) + " no dia.");
+          escolherTipoAssistente();
+        }
+      })).concat([voltarMenu]));
+    }
+
+    function escolherTipoAssistente() {
+      bot("Qual é o motivo da consulta?");
+      opcoesAssistente(TIPOS_CONSULTA.map(t => ({
+        texto: t.icone + " " + t.nome,
+        acao: () => { assist.r.tipo = t.nome; assist.paginaDias = 0; escolherDiaAssistente(); }
+      })).concat([voltarMenu]));
+    }
+
+    async function escolherDiaAssistente(mensagem) {
+      if (usarServidor()) { try { await carregarOcupadas(); } catch (e) { /* usa o que já sabe */ } }
+      const dias = proximosDiasUteis(DIAS_DISPONIVEIS).filter(d => horasLivres(d, null).length > 0);
+      if (!dias.length) {
+        bot("Neste momento não há horas livres nos próximos dias. Fale com o consultório:");
+        opcoesAssistente([opcaoWhatsApp("💬 Pedir uma hora pelo WhatsApp", "Olá, queria marcar uma consulta mas não encontrei horas livres."), voltarMenu]);
+        return;
+      }
+      const POR_PAGINA = 6;
+      const inicio = assist.paginaDias * POR_PAGINA;
+      const pagina = dias.slice(inicio, inicio + POR_PAGINA);
+      bot((mensagem || "Escolha o dia:") + (assist.paginaDias === 0 && avisoIndisponivel() ? "\n" + avisoIndisponivel() : ""));
+      const lista = pagina.map(d => {
+        const n = horasLivres(d, null).length;
+        return { texto: dataBonita(d) + " · " + n + (n === 1 ? " hora" : " horas"), acao: () => { assist.r.data = d; escolherHoraAssistente(); } };
+      });
+      if (inicio + POR_PAGINA < dias.length) lista.push({ texto: "Mais dias ▸", acao: () => { assist.paginaDias++; escolherDiaAssistente("Mais dias:"); } });
+      if (assist.paginaDias > 0) lista.push({ texto: "◂ Dias anteriores", acao: () => { assist.paginaDias--; escolherDiaAssistente("Escolha o dia:"); } });
+      lista.push(voltarMenu);
+      opcoesAssistente(lista);
+    }
+
+    function escolherHoraAssistente() {
+      const livres = horasLivres(assist.r.data, null);
+      bot("Horas livres em " + dataBonita(assist.r.data) + " (cada consulta dura 1 hora):");
+      opcoesAssistente(livres.map(h => ({ texto: horaBonita(h), acao: () => { assist.r.hora = h; depoisDaHoraAssistente(); } }))
+        .concat([{ texto: "◂ Outro dia", acao: () => escolherDiaAssistente() }, voltarMenu]));
+    }
+
+    function depoisDaHoraAssistente() {
+      const p = pacienteDaSessao();
+      if (p) {                                     // já entrou na sua área: não pede os dados outra vez
+        Object.assign(assist.r, { nome: p.nome, apelido: p.apelido, telefone: p.telefone, nascimento: p.nascimento, comSessao: true });
+        pedirMensagemAssistente();
+        return;
+      }
+      bot("Agora os seus dados. Qual é o seu primeiro nome?");
+      pedirTextoAssistente({
+        placeholder: "Primeiro nome",
+        validar: v => v.trim().length < 2 ? "Escreva o seu nome." : null,
+        guardar: v => {
+          assist.r.nome = v.trim();
+          bot("E o apelido?");
+          pedirTextoAssistente({
+            placeholder: "Apelido",
+            validar: v => v.trim().length < 2 ? "Escreva o apelido." : null,
+            guardar: v => { assist.r.apelido = v.trim(); pedirTelefoneAssistente(); }
+          });
+        }
+      });
+      opcoesAssistente([voltarMenu]);
+    }
+
+    function pedirTelefoneAssistente() {
+      bot("Qual é o seu número de telemóvel? É por ele que recebe a confirmação.\n(Para marcar para um familiar, use o número dele.)");
+      pedirTextoAssistente({
+        tipo: "tel",
+        placeholder: "84 123 4567",
+        validar: v => normalizarTelefone(v) ? null : "Número inválido. Use um número móvel de Moçambique (82 a 87, 9 dígitos).",
+        mostrar: v => telefoneBonito(normalizarTelefone(v)),
+        guardar: v => { assist.r.telefone = normalizarTelefone(v); pedirNascimentoAssistente(); }
+      });
+      opcoesAssistente([voltarMenu]);
+    }
+
+    function pedirNascimentoAssistente() {
+      bot("Qual é a sua data de nascimento?");
+      pedirTextoAssistente({
+        tipo: "date",
+        max: hojeTexto(),
+        validar: v => !v || v >= hojeTexto() || v < "1900-01-01" ? "Escolha uma data de nascimento válida." : null,
+        mostrar: v => v.split("-").reverse().join("/"),
+        guardar: v => { assist.r.nascimento = v; pedirMensagemAssistente(); }
+      });
+      opcoesAssistente([voltarMenu]);
+    }
+
+    function pedirMensagemAssistente() {
+      bot("Quer deixar uma mensagem para a Dra.? (opcional)");
+      pedirTextoAssistente({
+        placeholder: "Escreva a mensagem ou toque em \"Não, obrigado\"",
+        validar: () => null,
+        guardar: v => { assist.r.mensagem = v.trim(); resumoAssistente(); }
+      });
+      opcoesAssistente([{ texto: "Não, obrigado", acao: () => { assist.r.mensagem = ""; resumoAssistente(); } }, voltarMenu]);
+    }
+
+    function resumoAssistente() {
+      limparCampoAssistente();
+      const r = assist.r;
+      const m = MODALIDADES.find(x => x.id === r.modalidade);
+      bot("Confirme, por favor:\n" +
+        "• " + r.tipo + " · " + m.nome + "\n" +
+        "• " + dataBonita(r.data) + " às " + horaBonita(r.hora) + "\n" +
+        "• " + r.nome + " " + r.apelido + " · " + telefoneBonito(r.telefone) + "\n" +
+        (r.mensagem ? "• Mensagem: " + r.mensagem + "\n" : "") +
+        (r.modalidade === "online" ? "Pagamento de " + formatarMT(PRECO_CONSULTA) + " antes da consulta." : "Paga " + formatarMT(PRECO_CONSULTA) + " no dia da consulta."));
+      opcoesAssistente([
+        { texto: "✅ Confirmar marcação", classe: "principal", acao: executarMarcacaoAssistente },
+        { texto: "📅 Mudar dia ou hora", acao: () => { assist.paginaDias = 0; escolherDiaAssistente(); } },
+        { texto: "✖ Recomeçar", acao: iniciarMarcacaoAssistente }
+      ]);
+    }
+
+    // Preenche o formulário verdadeiro e toca em "Confirmar marcação"
+    function executarMarcacaoAssistente() {
+      const r = assist.r;
+      if (!horasLivres(r.data, null).includes(r.hora)) {
+        assist.paginaDias = 0;
+        escolherDiaAssistente("Essa hora acabou de ser ocupada. Escolha outra, por favor:");
+        return;
+      }
+      bot("A marcar…");
+      mostrarVista("vistaAgendar");
+      iniciarMarcacao(null, "paciente");
+      document.getElementById("janelaAssistente").classList.add("aberta");     // mostrarVista não fecha o assistente
+      marcacao.modalidade = r.modalidade;
+      marcacao.tipo = r.tipo;
+      marcacao.data = r.data;
+      desenharModalidades();
+      desenharTipos();
+      desenharDatas();
+      marcacao.hora = r.hora;
+      desenharHoras();
+      setTimeout(() => {
+        if (!r.comSessao) {
+          document.getElementById("campoNome").value = r.nome;
+          document.getElementById("campoApelido").value = r.apelido;
+          document.getElementById("campoTelefone").value = r.telefone.slice(3);
+          document.getElementById("campoNascimento").value = r.nascimento;
+        }
+        document.getElementById("campoMensagem").value = r.mensagem || "";
+        document.getElementById("botaoMarcar").click();
+        vigiarMarcacaoAssistente(Date.now());
+      }, 40);
+    }
+
+    function vigiarMarcacaoAssistente(inicio) {
+      const visivel = id => getComputedStyle(document.getElementById(id)).display !== "none";
+      if (visivel("confirmacaoMarcacao")) {
+        bot("✅ Consulta marcada! No ecrã tem os detalhes e o código da marcação. Envie a mensagem ao consultório pelo botão verde.");
+        opcoesAssistente([voltarMenu]);
+        fecharAssistente();
+        return;
+      }
+      if (document.getElementById("erroHora").textContent) {
+        if (visivel("modalFundo")) fecharModal();
+        assist.paginaDias = 0;
+        escolherDiaAssistente("Essa hora acabou de ser ocupada por outra pessoa. Escolha outra, por favor:");
+        return;
+      }
+      if (visivel("modalFundo")) {                 // ex.: número já registado noutro nome, sem ligação
+        bot("Veja a mensagem no ecrã. Depois pode continuar no formulário.");
+        opcoesAssistente([voltarMenu]);
+        fecharAssistente();
+        return;
+      }
+      if (Date.now() - inicio > 12000) { fecharAssistente(); return; }
+      setTimeout(() => vigiarMarcacaoAssistente(inicio), 200);
+    }
+
+    // ---------- Outras opções ----------
+    function minhasConsultasAssistente() {
+      const p = pacienteDaSessao();
+      if (p) {
+        bot("As suas consultas estão na sua área.");
+        opcoesAssistente([{ texto: "👤 Abrir a minha área", classe: "principal", acao: () => { fecharAssistente(); mostrarVista("vistaArea"); } }, voltarMenu]);
+        return;
+      }
+      const semConta = getComputedStyle(document.querySelector('#menu button[data-vista="vistaMinhas"]')).display !== "none";
+      bot("Pode confirmar a presença, mudar a data ou cancelar." +
+        (semConta ? "\nSem conta, use o seu número e o código da marcação (está na mensagem de WhatsApp que enviou ao marcar)." : ""));
+      const lista = [{ texto: "👤 Tenho conta: entrar", acao: () => { fecharAssistente(); mostrarVista("vistaArea"); } }];
+      if (semConta) {
+        lista.push({ texto: "🔑 Tenho o código da marcação", acao: () => { fecharAssistente(); mostrarVista("vistaMinhas"); } });
+        lista.push(opcaoWhatsApp("💬 Perdi o código", "Olá, marquei uma consulta e perdi o código da marcação. O meu nome é "));
+      }
+      lista.push(voltarMenu);
+      opcoesAssistente(lista);
+    }
+
+    function precosAssistente() {
+      const hoje = hojeTexto();
+      const campanha = CAMPANHAS.filter(c => hoje <= c.fim).sort((a, b) => a.inicio.localeCompare(b.inicio))[0];
+      bot("Consulta (presencial ou online): " + formatarMT(PRECO_CONSULTA) + ".\n" +
+        "Planos de acompanhamento, com plano alimentar e acompanhamento no aplicativo:\n" +
+        PLANOS.map(pl => "• " + pl.nome + ": " + formatarMT(pl.valor)).join("\n") +
+        (campanha ? "\n\n🎉 " + campanha.nome + " (" + campanha.datas + "): plano mensal por " + formatarMT(campanha.precos.Mensal) + "." : "") +
+        "\nO plano escolhe-se com a Dra., depois da consulta.");
+      opcoesAssistente([{ texto: "📅 Marcar consulta", classe: "principal", acao: iniciarMarcacaoAssistente }, voltarMenu]);
+    }
+
+    function moradaAssistente() {
+      bot("📍 " + MORADA_CONSULTORIO + ".\n🕗 Segunda a sexta. Consultas de 1 hora, a primeira às " + horaBonita(HORA_INICIO) +
+        " e a última às " + horaBonita(HORA_ULTIMA) + ".", { texto: "Ver no mapa", href: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(MORADA_CONSULTORIO) });
+      opcoesAssistente([{ texto: "📅 Marcar consulta", classe: "principal", acao: iniciarMarcacaoAssistente }, voltarMenu]);
+    }
+
+    const PERGUNTAS_ASSISTENTE = [
+      { p: "💻 Como é a consulta online?", r: () => COMO_E_A_CONSULTA_ONLINE + " Tem o mesmo preço (" + formatarMT(PRECO_CONSULTA) + ") e paga-se antes, por M-Pesa ou transferência. A hora fica reservada " + PRAZO_PAGAMENTO_ONLINE_HORAS + " horas à espera do pagamento." },
+      { p: "💳 Como pago?", r: () => "Presencial: paga no dia da consulta. Online: paga antes, por M-Pesa ou transferência, com a referência que recebe ao marcar." },
+      { p: "📅 Posso mudar ou cancelar?", r: () => "Sim. Em \"As minhas consultas\", com o seu número e o código da marcação, ou na sua área se tiver conta. Pedimos que avise com antecedência." },
+      { p: "👤 O que é a área do paciente?", r: () => "É o seu acompanhamento no telemóvel: a evolução do peso, o plano alimentar, o check-in do dia e os comentários para a Dra., que responde em até 24 horas. Para criar a conta, peça o código ao consultório." },
+      { p: "👨‍👩‍👧 Posso marcar para um familiar?", r: () => "Sim, mas use o número de telemóvel dele. Cada número corresponde a um só paciente." },
+      { p: "🔒 Os meus dados estão seguros?", r: () => "Só o consultório e o próprio paciente veem os dados de saúde. As fotografias que marcar como privadas ficam só para si." },
+      { p: "🩺 Tenho uma dúvida de saúde", r: () => "Não posso dar conselhos médicos. A Dra. Yórica responde-lhe na consulta ou pelo WhatsApp. Em caso de urgência, vá ao hospital mais próximo." }
+    ];
+    function perguntasAssistente() {
+      bot("Escolha a pergunta:");
+      opcoesAssistente(PERGUNTAS_ASSISTENTE.map(q => ({
+        texto: q.p,
+        acao: () => {
+          bot(q.r());
+          opcoesAssistente([{ texto: "❓ Outra pergunta", acao: perguntasAssistente },
+            { texto: "📅 Marcar consulta", classe: "principal", acao: iniciarMarcacaoAssistente }, opcaoWhatsApp(), voltarMenu]);
+        }
+      })).concat([voltarMenu]));
+    }
+
+    // Texto escrito sem um pedido: procura palavras e abre a opção certa
+    function responderTextoLivre(texto) {
+      const t = simplificar(texto);
+      const tem = palavras => palavras.some(w => t.includes(w));
+      if (tem(["marcar", "agendar", "marcacao"])) return iniciarMarcacaoAssistente();
+      if (tem(["alterar", "mudar", "cancelar", "desmarcar", "minhas consultas", "codigo"])) return minhasConsultasAssistente();
+      if (tem(["preco", "custa", "valor", "plano", "pagar", "pagamento", "campanha", "mpesa", "m-pesa"])) return precosAssistente();
+      if (tem(["onde", "morada", "endereco", "horario", "aberto", "localiza", "mapa"])) return moradaAssistente();
+      if (tem(["online", "video"])) { bot(PERGUNTAS_ASSISTENTE[0].r()); return opcoesAssistente([voltarMenu]); }
+      if (tem(["ola", "bom dia", "boa tarde", "boa noite"])) return menuInicial(false);
+      bot("Não tenho a certeza da resposta. Pode escolher uma opção ou enviar a pergunta ao consultório:");
+      opcoesAssistente([opcaoWhatsApp("💬 Enviar pelo WhatsApp", "Olá, tenho uma pergunta: " + texto), voltarMenu]);
+    }
 
     document.getElementById("formAssistente").addEventListener("submit", e => {
       e.preventDefault();
       const campo = document.getElementById("campoPergunta");
-      const pergunta = campo.value.trim();
-      if (!pergunta) return;
-      adicionarMensagem(pergunta, "eu");
+      const valor = campo.value;
+      const erro = document.getElementById("erroAssistente");
+      erro.textContent = "";
+      if (!valor.trim() && !(assist.pedido && assist.pedido.tipo === "date")) return;
+      const pedido = assist.pedido;
+      if (pedido) {
+        const problema = pedido.validar(valor);
+        if (problema) { erro.textContent = problema; return; }
+        adicionarMensagem(pedido.mostrar ? pedido.mostrar(valor) : valor.trim(), "eu");
+        campo.value = "";
+        assist.pedido = null;
+        limparCampoAssistente();
+        document.getElementById("opcoesAssistente").innerHTML = "";
+        pedido.guardar(valor);
+        return;
+      }
+      adicionarMensagem(valor.trim(), "eu");
       campo.value = "";
-      responder(pergunta);
+      document.getElementById("opcoesAssistente").innerHTML = "";
+      responderTextoLivre(valor);
     });
+
+    document.getElementById("botaoAssistente").addEventListener("click", abrirAssistente);
+    document.getElementById("fecharAssistente").addEventListener("click", fecharAssistente);
+
+    // O botão "Ajuda" não aparece na área do consultório
+    const mostrarVistaSemAssistente = mostrarVista;
+    mostrarVista = function (id) {
+      mostrarVistaSemAssistente(id);
+      atualizarBotaoAssistente();
+    };
 
 
     /* =====================================================================
@@ -5187,7 +5645,7 @@
 
       // Próximas consultas
       const minhas = dados.consultas
-        .filter(c => c.pacienteId === p.id && c.estado === "agendada" && c.data >= hoje)
+        .filter(c => c.pacienteId === p.id && c.estado === "agendada" && c.data >= somarDias(hoje, -30))      // v9.1
         .sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
       const cartaoConsultas = document.createElement("div");
       cartaoConsultas.className = "cartao";
@@ -6815,6 +7273,22 @@
       tile(numeroCurto(perdaTotal) + " kg", "Peso perdido pelos pacientes");
       caixa.appendChild(tiles);
 
+      // v9.1: consultas que já passaram e continuam "agendadas" (nem Realizada nem Faltou)
+      const porFechar = dados.consultas.filter(c => c.estado === "agendada" && c.data < hoje);
+      if (porFechar.length) {
+        const av = document.createElement("div");
+        av.className = "cartao";
+        av.innerHTML = "<p class='aviso'>⏰ <strong>" + (porFechar.length === 1 ? "1 consulta já passou" : porFechar.length + " consultas já passaram") +
+          " sem registo.</strong> Marque \"Realizada\" ou \"Faltou\". Se o paciente pedir, altere a data.</p>";
+        av.appendChild(criarBotao("Ver na agenda", "botao pequeno", () => {
+          mostrarSub("subAgenda");
+          document.getElementById("filtroData").value = "todas";
+          document.getElementById("filtroEstado").value = "agendada";
+          desenharAgenda();
+        }));
+        caixa.insertBefore(av, tiles);
+      }
+
       const cartao = (titulo, subtitulo, conteudo) => {
         const c = document.createElement("div");
         c.className = "cartao";
@@ -6917,7 +7391,11 @@
         delete copia.senhaHash; delete copia.temConta;
         return { id: o.id, telefone: o.telefone, dados: copia };
       }
-      if (tabela === "consultas") return { id: o.id, paciente_id: o.pacienteId, data: o.data, hora: o.hora, estado: o.estado, dados: o };
+      if (tabela === "consultas") {
+        const copia = Object.assign({}, o);
+        delete copia.codigoGestao;                       // v9.1: o código fica só na sua coluna
+        return { id: o.id, paciente_id: o.pacienteId, data: o.data, hora: o.hora, estado: o.estado, dados: copia };
+      }
       if (tabela === "checkins") return { id: o.id, paciente_id: o.pacienteId, data: o.data, dados: o };
       if (tabela === "fotos") return { id: o.id, paciente_id: o.pacienteId, partilhada: !!o.partilhada, dados: o };
       return { id: o.id, paciente_id: o.pacienteId, dados: o };                    // planos
@@ -6945,11 +7423,12 @@
       const novos = { pacientes: [], consultas: [], planos: [], checkins: [], fotos: [] };
       if (perfil === "visitante") { dados = novos; tirarFotografia(); await carregarOcupadas(); return true; }
       for (const t of LISTAS_DADOS) {
-        const { data, error } = await sb.from(t).select(t === "pacientes" ? "id,user_id,telefone,dados" : "dados");
+        let { data, error } = await sb.from(t).select(t === "pacientes" ? "id,user_id,telefone,dados" : t === "consultas" ? "dados,codigo_gestao" : "dados");
+        if (error && t === "consultas") ({ data, error } = await sb.from(t).select("dados"));   // passo 3 do SQL ainda não feito
         if (error) { estadoNuvem("⚠️ Não foi possível ler os dados. Verifique a internet.", "erro"); return false; }
         novos[t] = (data || []).map(r => t === "pacientes"
           ? Object.assign({}, r.dados, { id: r.id, telefone: r.telefone, temConta: !!r.user_id })
-          : r.dados);
+          : t === "consultas" && r.codigo_gestao ? Object.assign({}, r.dados, { codigoGestao: r.codigo_gestao }) : r.dados);
       }
       if (perfil === "equipa") {
         const { data } = await sb.from("consultorio_extra").select("chave,dados");
@@ -6967,6 +7446,7 @@
       const { data, error } = await sb.rpc("horas_ocupadas", { de: hojeTexto(), ate: somarDias(hojeTexto(), 120) });
       if (error) return;
       ocupadasServidor = new Set((data || []).map(r => String(r.data).slice(0, 10) + "|" + r.hora));
+      await carregarBloqueiosServidor();                                         // v9.3
     }
 
     // ---------- Gravar no servidor (só o que mudou) ----------
@@ -6980,7 +7460,7 @@
     async function sincronizar() {
       if (aSincronizar) { sincronizarOutraVez = true; return; }
       aSincronizar = true;
-      let falhou = false, horaOcupadaErro = false;
+      let falhou = false, horaOcupadaErro = false, diaIndisponivelErro = false;
       try {
         for (const t of tabelasDeEscrita()) {
           const antes = fotografiaServidor[t] || {};
@@ -6988,7 +7468,12 @@
           const mudadas = atuais.filter(l => antes[l.id] !== JSON.stringify(l));
           if (mudadas.length) {
             const { error } = await sb.from(t).upsert(mudadas);
-            if (error) { falhou = true; if (String(error.code) === "23505") horaOcupadaErro = true; continue; }
+            if (error) {
+              falhou = true;
+              if (String(error.code) === "23505") horaOcupadaErro = true;
+              if (String(error.message || "").includes("dia_indisponivel")) diaIndisponivelErro = true;      // v9.3
+              continue;
+            }
             mudadas.forEach(l => { antes[l.id] = JSON.stringify(l); });
           }
           // Apagados (a equipa pode apagar; o paciente só as suas fotografias)
@@ -7014,10 +7499,12 @@
         }
       } catch (e) { falhou = true; }
       aSincronizar = false;
-      if (horaOcupadaErro) {
-        alertaSimples("Essa hora acabou de ser ocupada por outra marcação. Escolha outra hora.");
+      if (horaOcupadaErro || diaIndisponivelErro) {
+        alertaSimples(horaOcupadaErro ? "Essa hora acabou de ser ocupada por outra marcação. Escolha outra hora."
+          : "A Dra. não dá consultas nesse dia ou hora. A alteração não foi guardada: escolha outra data.");
         await carregarDoServidor();
         redesenharAtual();
+        falhou = false;                 // os dados foram lidos de novo do servidor
       }
       if (falhou) {
         estadoNuvem("⚠️ Não guardado: sem ligação. A tentar de novo…", "erro");
@@ -7075,6 +7562,7 @@
     }
 
     async function iniciarServidor() {
+      atualizarMenuConsultorio();                                  // v9.1
       if (!usarServidor()) {
         if (!demoAtivo()) estadoNuvem("⚠️ Sem ligação ao servidor. Verifique a internet e recarregue a página.", "erro");
         return;
@@ -7084,6 +7572,7 @@
       await descobrirPerfil();
       const ok = await carregarDoServidor();
       if (ok) estadoNuvem("", "");
+      atualizarMenuConsultorio();
       atualizarConsultorioServidor();
       redesenharAtual();
       // Link de recuperação da password (enviado por email)
@@ -7106,8 +7595,17 @@
     // ---------- Interface no modo servidor ----------
     function aplicarInterfaceServidor() {
       // "As minhas consultas" (procura por número, sem password) deixa de existir: tudo passa pela área do paciente
+      // v9.1: "As minhas consultas" volta, para quem não tem conta: número + código da marcação
       const bMinhas = document.querySelector('#menu button[data-vista="vistaMinhas"]');
-      if (bMinhas) bMinhas.style.display = "none";
+      if (bMinhas) bMinhas.style.display = "";
+      document.getElementById("blocoCodigoMarcacao").style.display = "block";
+      if (!document.getElementById("notaMinhasConta")) {
+        const nota = document.createElement("p");
+        nota.id = "notaMinhasConta";
+        nota.className = "detalhe";
+        nota.innerHTML = "Tem conta? Entre em <strong>👤 A minha área</strong> com o número e a password.";
+        document.getElementById("botaoProcurar").after(nota);
+      }
       // Consultório: email + password em vez do PIN
       document.querySelector('#entradaConsultorio label[for="campoPin"]').textContent = "Password";
       const pin = document.getElementById("campoPin");
@@ -7194,6 +7692,7 @@
       erro.textContent = "";
       document.getElementById("campoPin").value = "";
       await carregarDoServidor();
+      atualizarMenuConsultorio();
       atualizarConsultorioServidor();
       mostrarSub("subPainel");
     }
@@ -7396,6 +7895,311 @@
     }
 
 
+
+    /* ---------- v9.1: menu "Consultório" só para a equipa ----------
+       Os pacientes não o veem. Aparece: no modo demonstração, com a sessão da equipa,
+       no aparelho onde a equipa já entrou, ou pelo endereço yorica.html?consultorio=1
+       (link discreto no fundo da página principal). */
+    const CHAVE_APARELHO_EQUIPA = "yorica_aparelho_equipa";
+    function atualizarMenuConsultorio() {
+      let mostrar = demoAtivo() || perfil === "equipa";
+      try {
+        if (perfil === "equipa") localStorage.setItem(CHAVE_APARELHO_EQUIPA, "1");
+        if (localStorage.getItem(CHAVE_APARELHO_EQUIPA) === "1") mostrar = true;
+        if (new URLSearchParams(window.location.search).has("consultorio")) mostrar = true;
+      } catch (e) { /* sem armazenamento */ }
+      const b = document.querySelector('#menu button[data-vista="vistaConsultorio"]');
+      if (b) b.style.display = mostrar ? "" : "none";
+    }
+
+    /* ---------- v9.1: "As minhas consultas" sem conta (número + código da marcação) ---------- */
+    let sessaoCodigo = null;     // { tel, cod, paciente }
+
+    async function desenharMinhasServidor() {
+      const caixa = document.getElementById("listaMinhas");
+      const erro = document.getElementById("erroProcurar");
+      erro.textContent = "";
+      const tel = normalizarTelefone(document.getElementById("campoProcurarTelefone").value);
+      const cod = document.getElementById("campoCodigoMarcacao").value.replace(/\D/g, "");
+      if (!tel) { erro.textContent = "Número inválido."; return; }
+      if (cod.length !== 6) { erro.textContent = "Escreva o código da marcação (6 dígitos)."; return; }
+      caixa.innerHTML = "<div class='cartao'>A procurar…</div>";
+      const { data: r, error } = await sb.rpc("consultas_por_codigo", { tel, cod });
+      if (error || !r) { caixa.innerHTML = ""; erro.textContent = "Sem ligação ao servidor. Verifique a internet e tente de novo."; return; }
+      if (r.erro) {
+        caixa.innerHTML = "";
+        sessaoCodigo = null;
+        erro.textContent = r.erro === "bloqueado"
+          ? "Demasiadas tentativas erradas. Espere 15 minutos ou fale com o consultório pelo WhatsApp."
+          : "Número ou código errados. Confirme o código na mensagem de WhatsApp da marcação.";
+        return;
+      }
+      sessaoCodigo = { tel, cod, paciente: r.paciente };
+      dados.consultas = dados.consultas.filter(c => c.pacienteId !== r.paciente.id).concat(r.consultas || []);
+      if (!dados.pacientes.some(p => p.id === r.paciente.id)) dados.pacientes.push(r.paciente);
+      desenharListaPorCodigo();
+    }
+
+    function desenharListaPorCodigo() {
+      const caixa = document.getElementById("listaMinhas");
+      caixa.innerHTML = "";
+      if (!sessaoCodigo) return;
+      const p = sessaoCodigo.paciente;
+      const lista = dados.consultas
+        .filter(c => c.pacienteId === p.id && c.estado === "agendada")
+        .sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
+      caixa.insertAdjacentHTML("beforeend", "<p>Olá, <strong>" + escapar(p.nome || "") + "</strong>.</p>");
+      if (!lista.length) {
+        const vazio = document.createElement("div");
+        vazio.className = "cartao";
+        vazio.innerHTML = "<p>Não tem consultas marcadas.</p>";
+        vazio.appendChild(criarBotao("Marcar consulta", "botao", () => { mostrarVista("vistaAgendar"); iniciarMarcacao(null, "paciente"); }));
+        caixa.appendChild(vazio);
+      }
+      lista.forEach(c => caixa.appendChild(cartaoConsultaPaciente(c, desenharListaPorCodigo, {
+        confirmar: () => gerirPorCodigo(c, "confirmar", {}, () => { c.confirmada = true; }),
+        alterar: () => { mostrarVista("vistaAgendar"); iniciarMarcacao(c, "paciente"); marcacao.porCodigo = true; },
+        cancelar: () => {
+          const pago = c.pagamento && c.pagamento.antecipado;
+          abrirModal("Cancelar a consulta?",
+            "<p>" + escapar(c.tipo) + " – " + dataBonita(c.data) + " às " + horaBonita(c.hora) + ".</p>" +
+            (pago ? "<p class='aviso'>Esta consulta online já está paga. Pode mudar a data em vez de cancelar. Se cancelar, o consultório contacta-o sobre o valor pago.</p>" : ""),
+            [{ texto: "Voltar", classe: "secundario" },
+             { texto: "Cancelar a consulta", classe: "vermelho", acao: () => gerirPorCodigo(c, "cancelar", {}, () => {
+               c.estado = "cancelada";
+               ocupadasServidor.delete(c.data + "|" + c.hora);
+             }) }]);
+        }
+      })));
+      if (!p.temConta) {
+        caixa.insertAdjacentHTML("beforeend", "<p class='detalhe'>💡 Com uma conta na área do paciente acompanha a sua evolução e o plano alimentar, e fala com a Dra. " +
+          "Peça o código para criar a conta ao consultório.</p>");
+      }
+    }
+
+    async function gerirPorCodigo(c, acao, nova, depois) {
+      const { data: r, error } = await sb.rpc("gerir_consulta_por_codigo",
+        { tel: sessaoCodigo.tel, cod: sessaoCodigo.cod, consulta_id: c.id, acao, nova });
+      if (error || !r) { alertaSimples("Sem ligação ao servidor. Verifique a internet e tente de novo."); return null; }
+      if (r.ok) { if (depois) depois(); desenharListaPorCodigo(); return r; }
+      if (r.erro !== "hora_ocupada" && r.erro !== "dia_indisponivel") {
+        alertaSimples(r.erro === "bloqueado" ? "Demasiadas tentativas. Espere 15 minutos."
+          : r.erro === "ja_passou" ? "Esta consulta já passou. Escolha uma nova data."
+          : "Não foi possível. A consulta pode ter sido alterada pelo consultório. Procure de novo.");
+      }
+      return r;
+    }
+
+    // Guardar a nova data escolhida no formulário (chamado pelo botão "Guardar alterações")
+    async function alterarPorCodigo(c) {
+      const botao = document.getElementById("botaoMarcar");
+      const nova = { data: marcacao.data, hora: marcacao.hora, tipo: marcacao.tipo,
+        mensagem: document.getElementById("campoMensagem").value.trim() };
+      botao.disabled = true;
+      const antes = c.data + "|" + c.hora;
+      const r = await gerirPorCodigo(c, "alterar", nova, () => {
+        ocupadasServidor.delete(antes);
+        ocupadasServidor.add(nova.data + "|" + nova.hora);
+        if (c.data !== nova.data || c.hora !== nova.hora) c.reagendamentos = (c.reagendamentos || 0) + 1;
+        Object.assign(c, nova, { confirmada: false });
+      });
+      botao.disabled = false;
+      if (!r) return;
+      if (r.ok) { mostrarConfirmacao(c, sessaoCodigo.paciente, "alterada"); return; }
+      if (r.erro === "hora_ocupada" || r.erro === "dia_indisponivel") {
+        mostrarErro("erroHora", r.erro === "hora_ocupada" ? "Esta hora acabou de ser ocupada. Escolha outra." : "A Dra. não dá consultas nesse dia ou hora. Escolha outra.");
+        await carregarOcupadas();
+        desenharDatas();
+      }
+    }
+
+    /* =====================================================================
+       20. v9.3 – DIAS INDISPONÍVEIS (férias, ausência, indisponibilidade)
+       A Dra. bloqueia um ou mais dias (inteiros ou só algumas horas).
+       Os pacientes deixam de ver essas horas (formulário e assistente) e o
+       servidor também recusa marcações lá (SQL passo 4). O motivo é privado:
+       os pacientes só sabem que a Dra. não dá consultas nesses dias.
+       ===================================================================== */
+
+    const MOTIVOS_BLOQUEIO = ["Férias", "Ausência", "Indisponibilidade", "Formação / congresso", "Tolerância de ponto", "Outro"];
+    let bloqueiosServidor = [];          // com servidor: lidos da base de dados
+
+    function listaBloqueios() {
+      return usarServidor() ? bloqueiosServidor : (dados.bloqueios || []);
+    }
+
+    function horaBloqueada(data, hora) {
+      return listaBloqueios().some(b => data >= b.inicio && data <= b.fim &&
+        (b.horaInicio == null || (hora >= b.horaInicio && hora <= b.horaFim)));
+    }
+
+    function textoPeriodoBloqueio(b) {
+      const dias = b.inicio === b.fim ? dataBonita(b.inicio) : dataBonita(b.inicio) + " a " + dataBonita(b.fim);
+      return dias + (b.horaInicio == null ? " · dia inteiro" : " · das " + horaBonita(b.horaInicio) + " às " + horaBonita(b.horaFim + 1));
+    }
+
+    // Para os pacientes: dias inteiros sem consultas nas próximas semanas (sem dizer o motivo)
+    function avisoIndisponivel() {
+      const hoje = hojeTexto(), limite = somarDias(hoje, 35);
+      const dias = listaBloqueios().filter(b => b.horaInicio == null && b.fim >= hoje && b.inicio <= limite)
+        .sort((a, b) => a.inicio.localeCompare(b.inicio))
+        .map(b => b.inicio === b.fim ? dataCurta(b.inicio) : dataCurta(b.inicio) + " a " + dataCurta(b.fim));
+      return dias.length ? "ℹ️ A Dra. não dá consultas em: " + dias.join(", ") + "." : "";
+    }
+
+    // Lê do servidor (chamado com as horas ocupadas)
+    async function carregarBloqueiosServidor() {
+      if (!usarServidor()) return;
+      const hoje = hojeTexto();
+      if (perfil === "equipa") {
+        const { data, error } = await sb.from("bloqueios").select("*");
+        if (error) return;                                   // passo 4 do SQL ainda não feito
+        bloqueiosServidor = (data || []).map(r => ({ id: r.id, inicio: String(r.inicio).slice(0, 10), fim: String(r.fim).slice(0, 10),
+          horaInicio: r.hora_inicio, horaFim: r.hora_fim, motivo: r.motivo, nota: r.nota }));
+        return;
+      }
+      const { data, error } = await sb.rpc("indisponibilidades", { de: hoje, ate: somarDias(hoje, 400) });
+      if (error) return;
+      bloqueiosServidor = (data || []).map(r => ({ inicio: String(r.inicio).slice(0, 10), fim: String(r.fim).slice(0, 10),
+        horaInicio: r.hora_inicio, horaFim: r.hora_fim }));
+    }
+
+    // ---------- Consultório: lista e botão "Bloquear datas" (no topo das Consultas agendadas) ----------
+    function desenharBloqueios() {
+      const caixa = document.getElementById("cartaoBloqueios");
+      if (!caixa) return;
+      const hoje = hojeTexto();
+      const lista = listaBloqueios().filter(b => b.fim >= hoje).sort((a, b) => a.inicio.localeCompare(b.inicio));
+      caixa.innerHTML = "<h3>🚫 Dias indisponíveis</h3><p class='detalhe'>Férias, ausências ou outros dias sem consultas. Os pacientes deixam de os poder escolher.</p>";
+      if (!lista.length) caixa.insertAdjacentHTML("beforeend", "<p>Nenhum dia bloqueado.</p>");
+      lista.forEach(b => {
+        const linha = document.createElement("div");
+        linha.className = "linha";
+        const afetadas = consultasNoBloqueio(b);
+        linha.innerHTML = "<strong>" + escapar(b.motivo || "Indisponível") + "</strong> · " + textoPeriodoBloqueio(b) +
+          (b.nota ? "<br><span class='detalhe'>" + escapar(b.nota) + "</span>" : "") +
+          (afetadas.length ? "<br><span class='aviso'>⚠️ " + afetadas.length + (afetadas.length === 1 ? " consulta marcada" : " consultas marcadas") + " neste período</span>" : "");
+        const botoes = [];
+        if (afetadas.length) botoes.push(criarBotao("Avisar pacientes", "botao pequeno", () => mostrarConsultasAfetadas(b, afetadas)));
+        linha.appendChild(linhaAcoes(botoes, [criarBotao("Remover", "botao pequeno secundario", () => removerBloqueio(b))]));
+        caixa.appendChild(linha);
+      });
+      caixa.appendChild(criarBotao("+ Bloquear datas", "botao", abrirNovoBloqueio));
+    }
+
+    function consultasNoBloqueio(b) {
+      return dados.consultas.filter(c => c.estado === "agendada" && c.data >= b.inicio && c.data <= b.fim &&
+        (b.horaInicio == null || (c.hora >= b.horaInicio && c.hora <= b.horaFim)))
+        .sort((x, y) => (x.data + x.hora).localeCompare(y.data + y.hora));
+    }
+
+    function abrirNovoBloqueio() {
+      const hoje = hojeTexto();
+      const opcoesHora = (sel) => { let t = ""; for (let h = HORA_INICIO; h <= HORA_ULTIMA; h++) t += "<option value='" + h + "'" + (h === sel ? " selected" : "") + ">" + horaBonita(h) + "</option>"; return t; };
+      const corpo = document.createElement("div");
+      corpo.innerHTML =
+        "<label for='bloqMotivo'>Motivo</label><select id='bloqMotivo'>" + MOTIVOS_BLOQUEIO.map(m => "<option>" + m + "</option>").join("") + "</select>" +
+        "<label for='bloqInicio'>Primeiro dia</label><input id='bloqInicio' type='date' min='" + hoje + "' value='" + hoje + "'>" +
+        "<label for='bloqFim'>Último dia</label><input id='bloqFim' type='date' min='" + hoje + "' value='" + hoje + "'>" +
+        "<label class='linha-check'><input id='bloqDiaInteiro' type='checkbox' checked> Dia inteiro</label>" +
+        "<div id='bloqHoras' style='display:none'><label for='bloqDas'>Das</label><select id='bloqDas'>" + opcoesHora(HORA_INICIO) + "</select>" +
+        "<label for='bloqAte'>Até (última consulta bloqueada)</label><select id='bloqAte'>" + opcoesHora(HORA_ULTIMA) + "</select></div>" +
+        "<label for='bloqNota'>Nota (opcional, só a equipa vê)</label><input id='bloqNota' type='text' maxlength='120'>" +
+        "<p class='detalhe'>Os pacientes não veem o motivo: só que a Dra. não dá consultas nesses dias.</p>" +
+        "<p class='erro' id='erroBloqueio'></p>";
+      corpo.querySelector("#bloqDiaInteiro").addEventListener("change", e => {
+        corpo.querySelector("#bloqHoras").style.display = e.target.checked ? "none" : "block";
+      });
+      corpo.querySelector("#bloqInicio").addEventListener("change", e => {
+        const fim = corpo.querySelector("#bloqFim");
+        fim.min = e.target.value;
+        if (fim.value < e.target.value) fim.value = e.target.value;
+      });
+      abrirModal("Bloquear datas", corpo, [
+        { texto: "Cancelar", classe: "secundario" },
+        { texto: "Bloquear", acao: () => {
+          const erro = corpo.querySelector("#erroBloqueio");
+          const inicio = corpo.querySelector("#bloqInicio").value, fim = corpo.querySelector("#bloqFim").value;
+          const inteiro = corpo.querySelector("#bloqDiaInteiro").checked;
+          const das = Number(corpo.querySelector("#bloqDas").value), ate = Number(corpo.querySelector("#bloqAte").value);
+          if (!inicio || !fim) { erro.textContent = "Escolha o primeiro e o último dia."; return false; }
+          if (inicio < hoje) { erro.textContent = "O primeiro dia não pode ser no passado."; return false; }
+          if (fim < inicio) { erro.textContent = "O último dia tem de ser depois do primeiro."; return false; }
+          if (!inteiro && ate < das) { erro.textContent = "A hora final tem de ser depois da inicial."; return false; }
+          const b = { id: "bloq-" + Date.now().toString(36), inicio, fim,
+            horaInicio: inteiro ? null : das, horaFim: inteiro ? null : ate,
+            motivo: corpo.querySelector("#bloqMotivo").value, nota: corpo.querySelector("#bloqNota").value.trim() || null };
+          setTimeout(() => guardarBloqueio(b), 0);       // depois de esta janela fechar
+        } }
+      ]);
+    }
+
+    async function guardarBloqueio(b) {
+      if (usarServidor()) {
+        const { error } = await sb.from("bloqueios").upsert([{ id: b.id, inicio: b.inicio, fim: b.fim, hora_inicio: b.horaInicio,
+          hora_fim: b.horaFim, motivo: b.motivo, nota: b.nota }]);
+        if (error) { alertaSimples("Não foi possível guardar o bloqueio. Verifique a internet (e se o passo 4 do SQL foi feito)."); return; }
+        bloqueiosServidor.push(b);
+      } else {
+        if (!dados.bloqueios) dados.bloqueios = [];
+        dados.bloqueios.push(b);
+        guardarDados();
+      }
+      desenharBloqueios();
+      if (document.getElementById("subAgenda").style.display !== "none") desenharAgenda();
+      const afetadas = consultasNoBloqueio(b);
+      if (afetadas.length) setTimeout(() => mostrarConsultasAfetadas(b, afetadas), 50);
+      else alertaSimples("✅ Bloqueado: " + textoPeriodoBloqueio(b) + ". Não havia consultas marcadas neste período.");
+    }
+
+    function removerBloqueio(b) {
+      abrirModal("Remover o bloqueio?", "<p>" + escapar(b.motivo || "") + " · " + textoPeriodoBloqueio(b) + "</p><p>Estes dias voltam a ficar disponíveis para marcações.</p>", [
+        { texto: "Voltar", classe: "secundario" },
+        { texto: "Remover", classe: "vermelho", acao: async () => {
+          if (usarServidor()) {
+            const { error } = await sb.from("bloqueios").delete().in("id", [b.id]);
+            if (error) { alertaSimples("Não foi possível remover. Verifique a internet."); return; }
+            bloqueiosServidor = bloqueiosServidor.filter(x => x.id !== b.id);
+          } else {
+            dados.bloqueios = (dados.bloqueios || []).filter(x => x.id !== b.id);
+            guardarDados();
+          }
+          desenharBloqueios();
+          if (document.getElementById("subAgenda").style.display !== "none") desenharAgenda();
+        } }
+      ]);
+    }
+
+    // Consultas já marcadas no período bloqueado: avisar cada paciente pelo WhatsApp
+    function mostrarConsultasAfetadas(b, afetadas) {
+      const corpo = document.createElement("div");
+      corpo.innerHTML = "<p>Há <strong>" + afetadas.length + (afetadas.length === 1 ? " consulta marcada" : " consultas marcadas") +
+        "</strong> neste período. Avise cada paciente para escolher outra data. As consultas continuam na agenda até mudarem a data ou cancelarem.</p>";
+      afetadas.forEach(c => {
+        const p = dados.pacientes.find(x => x.id === c.pacienteId);
+        if (!p) return;
+        const temConta = p.temConta || p.senhaHash;
+        const mensagem = "Olá " + p.nome + ", fala o consultório da Dra. Yórica. Por motivo de força maior, a Dra. não poderá dar a sua consulta de " +
+          dataBonita(c.data) + " às " + horaBonita(c.hora) + ". Pedimos desculpa.\n" +
+          (temConta
+            ? "Pode escolher uma nova data na sua área: " + LINK_AREA
+            : "Pode escolher uma nova data em https://sulemane6.github.io/yorica.html, em \"As minhas consultas\"" +
+              (c.codigoGestao ? ", com o código da marcação " + c.codigoGestao : "") + ".") +
+          "\nOu responda a esta mensagem e marcamos por si.";
+        const linha = document.createElement("div");
+        linha.className = "linha";
+        linha.innerHTML = "<strong>" + escapar(p.nome + " " + p.apelido) + "</strong><br><span class='detalhe'>" + dataBonita(c.data) + " às " + horaBonita(c.hora) + " · " + escapar(c.tipo) + "</span><br>";
+        const a = document.createElement("a");
+        a.className = "botao pequeno verde";
+        a.href = linkWhatsApp(p.telefone, mensagem);
+        a.target = "_blank"; a.rel = "noopener";
+        a.textContent = "💬 Avisar pelo WhatsApp";
+        linha.appendChild(a);
+        corpo.appendChild(linha);
+      });
+      abrirModal("Avisar pacientes", corpo, [{ texto: "Fechar" }]);
+    }
+
     /* =====================================================================
        10. ARRANQUE DO SITE
        ===================================================================== */
@@ -7413,6 +8217,8 @@
     // v8.3: botão "Entrar" das outras páginas (yorica.html?entrar=1) abre "A minha área"
     try {
       if (new URLSearchParams(window.location.search).get("entrar")) mostrarVista("vistaArea");
+      if (new URLSearchParams(window.location.search).has("consultorio")) mostrarVista("vistaConsultorio");   // v9.1
+      if (new URLSearchParams(window.location.search).has("assistente")) abrirAssistente();                // v9.2
     } catch (e) { /* endereço sem parâmetros */ }
 
     // v8.1: veio da página da campanha? (yorica.html?campanha=ano-novo-2027)
