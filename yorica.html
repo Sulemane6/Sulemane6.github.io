@@ -8,7 +8,8 @@
 
   <!--
     =====================================================================
-    VERSÃO 9.3 (FASE 2: SERVIDOR)
+    VERSÃO 9.4 (FASE 2: SERVIDOR)
+    v9.4: menu do consultório em grelha (botões iguais, com ícones); "Agendar para paciente" em destaque; modo demonstração discreto no fim.
     v9.3: dias indisponíveis (férias, ausência...): bloqueio no consultório, aviso aos pacientes afetados, servidor recusa (SQL passo 4).
     v9.2: assistente guiado ("💬 Ajuda"): marcar consulta passo a passo, as minhas consultas, preços, perguntas, morada.
     v9.1: "Consultório" escondido dos pacientes (link discreto na página principal); "As minhas consultas" sem conta com
@@ -132,9 +133,53 @@
     #menuConsultorio {
       position: static;
       background-color: transparent;
-      padding: 0 0 12px;
-      flex-wrap: wrap;          /* v7.5: os botões passam para a linha seguinte, ficam todos visíveis */
+      padding: 0 0 16px;
       overflow: visible;
+      /* v9.4: grelha de botões do mesmo tamanho (2 colunas no telemóvel, 3 no computador) */
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    @media (min-width: 600px) { #menuConsultorio { grid-template-columns: repeat(3, 1fr); } }
+    #menuConsultorio button {
+      width: 100%;
+      min-height: 48px;
+      border-radius: 12px;
+      padding: 10px 8px;
+      font-size: 0.95rem;
+      font-weight: bold;
+      line-height: 1.2;
+    }
+    #menuConsultorio #botaoAgendarConsultorio {
+      grid-column: 1 / -1;          /* a toda a largura, em destaque */
+      background-color: var(--terracota);
+      color: var(--branco);
+    }
+    /* Botão da secção aberta: fundo claro e borda grossa (diferente do "Agendar", que é cheio) */
+    #menuConsultorio button[data-sub].ativo {
+      background-color: #ffedd5;
+      color: var(--terracota);
+      border-width: 3px;
+      box-shadow: inset 0 -4px 0 var(--terracota);
+    }
+    @media (max-width: 420px) {
+      #menuConsultorio button { font-size: 0.88rem; padding: 10px 4px; }
+      .barra-equipa .quem { display: none; }          /* no telemóvel, só os botões */
+      .barra-equipa .botao { white-space: nowrap; }
+      .barra-equipa { justify-content: flex-end; }
+    }
+
+    /* v9.4: modo demonstração discreto, no fim do consultório */
+    #botaoModoDemo {
+      display: block;
+      width: auto;
+      margin: 28px auto 8px;
+      background: none;
+      border: none;
+      color: #78716c;
+      font-size: 0.85rem;
+      text-decoration: underline;
+      cursor: pointer;
     }
 
     nav button {
@@ -342,8 +387,9 @@
       border-radius: 999px; padding: 6px 12px; font-size: 0.8rem; box-shadow: 0 4px 12px rgba(0,0,0,0.08); display: none; }
     .estado-nuvem.ok { color: var(--verde); }
     .estado-nuvem.erro { color: #b91c1c; border-color: #fca5a5; }
-    .barra-equipa { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-    .barra-equipa .botao { margin-top: 0; }
+    .barra-equipa { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .barra-equipa .botao { margin-top: 0; padding: 7px 12px; font-size: 0.85rem; }
+    .barra-equipa .quem { font-size: 0.85rem; color: #78716c; margin-right: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .codigo-grande { font-size: 2.2rem; font-weight: 800; letter-spacing: 6px; text-align: center; margin: 8px 0; color: var(--terracota); }
     .bloco-conta { background: var(--creme); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
     .bloco-conta p { margin: 0 0 6px; }
@@ -1012,16 +1058,16 @@
       <!-- Conteúdo do consultório (só depois do PIN) -->
       <div id="areaConsultorio" style="display:none">
         <!-- v7.4: liga/desliga as simulações da Fase 2 -->
-        <button class="botao secundario largo" id="botaoModoDemo" style="margin-top:0">🎭 Modo demonstração</button>
+        <button type="button" id="botaoModoDemo">🎭 Modo demonstração</button>       <!-- v9.4: passa para o fim do consultório -->
         <nav id="menuConsultorio">
-          <button data-sub="subPainel" class="ativo">Painel 📊</button>
-          <button data-sub="subPacientes">Pacientes 👥</button>
-          <button data-sub="subAgenda">Consultas agendadas</button>
-          <button data-sub="subMensagens">Mensagens de hoje</button>
-          <button data-sub="subAcompanhamento">Acompanhamento</button>
-          <button data-sub="subDashboard">Relatório</button>
-          <button data-sub="subCaixaSaida" style="display:none">Caixa de saída 📤</button>
-          <button id="botaoAgendarConsultorio">+ Agendar para paciente</button>
+          <button data-sub="subPainel" class="ativo">📊 Painel</button>
+          <button data-sub="subPacientes">👥 Pacientes</button>
+          <button data-sub="subAgenda">📅 Agenda</button>
+          <button data-sub="subMensagens">💬 Mensagens de hoje</button>
+          <button data-sub="subAcompanhamento">🌱 Acompanhamento</button>
+          <button data-sub="subDashboard">📈 Relatório</button>
+          <button data-sub="subCaixaSaida" style="display:none">📤 Caixa de saída</button>
+          <button id="botaoAgendarConsultorio">➕ Agendar para paciente</button>
         </nav>
 
         <!-- Sub-vista: agenda -->
@@ -1106,7 +1152,7 @@
           <!-- v7: o plano é sempre registado a partir de uma consulta realizada -->
           <div class="cartao" id="semConsultasParaPlano" style="display:none">
             <p>Não há consultas realizadas à espera de plano.</p>
-            <p class="detalhe">Primeiro marque a consulta como <strong>Realizada</strong> em "Consultas agendadas".
+            <p class="detalhe">Primeiro marque a consulta como <strong>Realizada</strong> em "📅 Agenda".
               O plano pode ser registado nesse momento.</p>
           </div>
           <div class="cartao" id="formularioPlano">
@@ -5346,8 +5392,9 @@
       document.querySelector('#menu button[data-vista="vistaArea"]').style.display = "";      // v8.3: sempre visível
       document.querySelector('#menu button[data-vista="vistaMinhas"]').style.display = ativo ? "none" : "";
       document.querySelector('#menuConsultorio button[data-sub="subCaixaSaida"]').style.display = ativo ? "" : "none";
-      document.getElementById("botaoModoDemo").textContent =
-        "🎭 Modo demonstração: " + (ativo ? "LIGADO (tocar para desligar)" : "desligado (tocar para ligar)");
+      const botaoDemo = document.getElementById("botaoModoDemo");
+      botaoDemo.textContent = "🎭 Modo demonstração: " + (ativo ? "LIGADO (tocar para desligar)" : "desligado");
+      document.getElementById("areaConsultorio").appendChild(botaoDemo);          // v9.4: discreto, no fim
       document.getElementById("notaDemoMensagens").style.display = ativo ? "block" : "none";
     }
 
@@ -7649,7 +7696,11 @@
           const barra = document.createElement("div");
           barra.id = "barraEquipa";
           barra.className = "barra-equipa";
-          barra.appendChild(criarBotao("⬇️ Exportar dados (cópia de segurança)", "botao pequeno secundario", exportarDados));
+          const quem = document.createElement("span");
+          quem.className = "quem";
+          sb.auth.getSession().then(({ data }) => { quem.textContent = data && data.session ? "👤 " + data.session.user.email : ""; });
+          barra.appendChild(quem);
+          barra.appendChild(criarBotao("⬇️ Cópia de segurança", "botao pequeno secundario", exportarDados));
           barra.appendChild(criarBotao("Sair", "botao pequeno secundario", async () => {
             await sb.auth.signOut();
             perfil = "visitante";
