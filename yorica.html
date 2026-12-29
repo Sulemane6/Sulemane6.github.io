@@ -3,12 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dra. YÓRICA – Saúde e bem-estar</title>
+  <title>Dra. YÓRIKA – Saúde e bem-estar</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%20role%3D%22img%22%20aria-label%3D%22Dra.%20Y%C3%B3rica%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D%22fundo%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23f97316%22/%3E%20%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23c2410c%22/%3E%20%3C/linearGradient%3E%20%3C/defs%3E%20%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%2258%22%20fill%3D%22url%28%23fundo%29%22/%3E%20%3C%21--%20folha%20%28alimenta%C3%A7%C3%A3o%20saud%C3%A1vel%29%2C%20inclinada%20para%20cima%20--%3E%20%3Cpath%20d%3D%22M28%2092%20C26%2054%2050%2028%2094%2026%20C96%2068%2070%2094%2028%2092%20Z%22%20fill%3D%22%23ffffff%22/%3E%20%3C%21--%20nervura%20da%20folha%20%3D%20linha%20de%20evolu%C3%A7%C3%A3o%20a%20subir%20--%3E%20%3Cpolyline%20points%3D%2236%2C84%2052%2C70%2060%2C74%2082%2C40%22%20fill%3D%22none%22%20stroke%3D%22%23c2410c%22%20stroke-width%3D%225.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%20%3Ccircle%20cx%3D%2282%22%20cy%3D%2240%22%20r%3D%225.5%22%20fill%3D%22%23f59e0b%22/%3E%20%3C/svg%3E">
 
   <!--
     =====================================================================
-    VERSÃO 9.4 (FASE 2: SERVIDOR)
+    VERSÃO 9.5 (FASE 2: SERVIDOR)
+    v9.5: Dra. Yórika Lisboa; 5 áreas (motivo) + primeira consulta (3.500 MT) / seguimento (2.500 MT); preço gravado em cada consulta.
     v9.4: menu do consultório em grelha (botões iguais, com ícones); "Agendar para paciente" em destaque; modo demonstração discreto no fim.
     v9.3: dias indisponíveis (férias, ausência...): bloqueio no consultório, aviso aos pacientes afetados, servidor recusa (SQL passo 4).
     v9.2: assistente guiado ("💬 Ajuda"): marcar consulta passo a passo, as minhas consultas, preços, perguntas, morada.
@@ -276,6 +277,31 @@
       grid-template-columns: 1fr 1fr;
       gap: 10px;
     }
+
+    /* v9.5: 5 áreas (a última a toda a largura) e os dois tipos de consulta */
+    .grelha-areas .opcao:last-child { grid-column: 1 / -1; }
+    .grelha-areas .opcao { font-size: 0.92rem; line-height: 1.25; }
+    .opcao-categoria {
+      border: 2px solid #fdba74;
+      border-radius: var(--raio);
+      padding: 12px;
+      margin-bottom: 10px;
+      background: var(--branco);
+      cursor: pointer;
+    }
+    .opcao-categoria.selecionada { border-color: var(--terracota); background: #fffaf5; box-shadow: inset 5px 0 0 var(--terracota); }
+    .categoria-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .categoria-nome { display: block; font-size: 1.1rem; margin: 4px 0 2px; }
+    .categoria-preco { font-size: 1.25rem; font-weight: bold; color: var(--terracota); white-space: nowrap; text-align: right; }
+    .categoria-preco small { display: block; font-size: 0.7rem; color: var(--cinza); font-weight: normal; }
+    .etiqueta-cat { display: inline-block; font-size: 0.72rem; font-weight: bold; padding: 3px 8px; border-radius: 999px; background: var(--areia); color: var(--terracota); }
+    .etiqueta-cat.seguimento { background: #dcfce7; color: var(--verde); }
+    .opcao-categoria .radio { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--cinza); display: inline-block; vertical-align: -3px; margin-right: 6px; }
+    .opcao-categoria.selecionada .radio { border-color: var(--terracota); background: var(--terracota); box-shadow: inset 0 0 0 3px #fff; }
+    .lista-inclui { margin: 8px 0 0; padding: 0; list-style: none; font-size: 0.86rem; }
+    .lista-inclui li { padding: 3px 0 3px 22px; position: relative; }
+    .lista-inclui li::before { content: "✓"; position: absolute; left: 2px; color: var(--verde); font-weight: bold; }
+    .nota-categoria { font-size: 0.8rem; color: var(--cinza); background: var(--creme); border-radius: 8px; padding: 8px 10px; margin: 8px 0 0; }
 
     .opcao {
       background-color: var(--branco);
@@ -892,7 +918,7 @@
 
   <!-- ================= CABEÇALHO ================= -->
   <header>
-    <h1>Dra. YORICA</h1>
+    <h1>Dra. YÓRIKA</h1>
     <p>– a solução para a sua saúde e bem-estar –</p>
   </header>
 
@@ -921,30 +947,39 @@
             <label for="campoPesquisaPaciente">Pesquisar paciente já registado</label>
             <input id="campoPesquisaPaciente" type="search" placeholder="Nome, apelido, telemóvel ou nº de processo">
             <div id="resultadosPesquisaPaciente"></div>
-            <p class="detalhe">Se for um paciente novo, passe ao passo 1 e preencha os dados no passo 4.</p>
+            <p class="detalhe">Se for um paciente novo, passe ao passo 1 e preencha os dados no passo 5.</p>
           </div>
         </div>
 
-        <!-- v8.2: Passo 1: presencial ou online -->
-        <div class="cartao" id="cartaoModalidade">
-          <h3>1. Como prefere a consulta?</h3>
-          <div class="grelha" id="modalidades"></div>
-          <p class="detalhe" id="notaModalidade"></p>
-          <p class="erro" id="erroModalidade"></p>
-        </div>
-
-        <!-- Passo 2: tipo de consulta -->
+        <!-- v9.5: Passo 1: motivo (área da consulta) -->
         <div class="cartao" id="cartaoTipo">
-          <h3>2. Tipo de consulta</h3>
-          <div class="grelha" id="tiposConsulta">
+          <h3>1. Qual é o motivo da consulta?</h3>
+          <p class="detalhe">Se não tiver a certeza, escolha "Consulta médica geral".</p>
+          <div class="grelha grelha-areas" id="tiposConsulta">
             <!-- Preenchido pelo JavaScript -->
           </div>
           <p class="erro" id="erroTipo"></p>
         </div>
 
-        <!-- Passo 2: data e hora livres -->
+        <!-- v9.5: Passo 2: primeira consulta ou seguimento (com o preço) -->
+        <div class="cartao" id="cartaoCategoria">
+          <h3>2. Tipo de consulta</h3>
+          <p class="detalhe">É a primeira vez com a Dra. ou já é acompanhado(a)?</p>
+          <div id="categoriasConsulta"></div>
+          <p class="erro" id="erroCategoria"></p>
+        </div>
+
+        <!-- v8.2: Passo 3: presencial ou online -->
+        <div class="cartao" id="cartaoModalidade">
+          <h3>3. Presencial ou online?</h3>
+          <div class="grelha" id="modalidades"></div>
+          <p class="detalhe" id="notaModalidade"></p>
+          <p class="erro" id="erroModalidade"></p>
+        </div>
+
+        <!-- Passo 4: data e hora livres -->
         <div class="cartao" id="cartaoData">
-          <h3>3. Data e hora</h3>
+          <h3>4. Data e hora</h3>
           <p class="detalhe">Segunda a sexta, das 8h às 16h. Cada consulta dura 1 hora.</p>
           <label for="campoData">Data</label>
           <p class="aviso" id="avisoIndisponivel" style="display:none"></p>
@@ -955,7 +990,7 @@
 
         <!-- Passo 3: dados do paciente -->
         <div class="cartao" id="blocoDados">
-          <h3 id="tituloDados">4. Os seus dados</h3>
+          <h3 id="tituloDados">5. Os seus dados</h3>
           <p class="detalhe">Pode marcar em nome de outra pessoa: escreva os dados de quem vai à consulta.</p>
 
           <label for="campoNome">Nome <span class="obrigatorio">*</span></label>
@@ -977,7 +1012,7 @@
 
         <!-- Passo 4: mensagem opcional do paciente (v2) -->
         <div class="cartao">
-          <h3>5. Mensagem para a médica (opcional)</h3>
+          <h3>6. Mensagem para a médica (opcional)</h3>
           <label for="campoMensagem">Quer deixar alguma informação?</label>
           <textarea id="campoMensagem" rows="3" maxlength="500"
             placeholder="Ex.: tenho diabetes; prefiro ser contactado depois das 17h..."></textarea>
@@ -1333,9 +1368,9 @@
   </div>
 
   <!-- ================= v9.2: ASSISTENTE GUIADO ================= -->
-  <div id="janelaAssistente" role="dialog" aria-label="Assistente da Dra. Yórica">
+  <div id="janelaAssistente" role="dialog" aria-label="Assistente da Dra. Yórika">
     <div class="topo">
-      <div>🙋 Assistente da Dra. Yórica<small>Respostas automáticas · não dá conselhos médicos</small></div>
+      <div>🙋 Assistente da Dra. Yórika<small>Respostas automáticas · não dá conselhos médicos</small></div>
       <button id="fecharAssistente" type="button" aria-label="Fechar o assistente">✕</button>
     </div>
     <div id="conversa" aria-live="polite"></div>
@@ -1365,15 +1400,47 @@
     const PIN_CONSULTORIO = "1234";
 
     // v3: dados para pagamentos (aparecem nas instruções enviadas ao paciente)
-    const MPESA_CONSULTORIO = "84 308 6105";              // número M-Pesa da Dra. Yorica
-    const NOME_TITULAR = "Dra. Yorica";                   // nome que o paciente vê ao pagar
+    const MPESA_CONSULTORIO = "84 308 6105";              // número M-Pesa da Dra. Yórika
+    const NOME_TITULAR = "Yórika Lisboa";                   // nome que o paciente vê ao pagar
     const NIB_CONSULTORIO = "009900000000123456789";      // NIB INVENTADO (protótipo)
 
     // v3: formas de pagamento aceites
     const METODOS_PAGAMENTO = ["M-Pesa", "Transferência bancária", "Numerário"];
 
     // v7: preço da consulta (igual para todos os tipos, paga sempre no dia)
-    const PRECO_CONSULTA = 2500;
+    // v9.5: dois tipos de consulta, com preços diferentes (a partir de 30/12/2026)
+    const CATEGORIAS_CONSULTA = [
+      { id: "primeira", nome: "Primeira consulta", desc: "Avaliação médica completa", etiqueta: "👤 Novos pacientes", preco: 3500,
+        inclui: ["Avaliação clínica e historial médico", "Análise dos exames disponíveis", "Diagnóstico e definição da estratégia terapêutica",
+                 "Plano alimentar individualizado de 14 dias", "Orientações sobre atividade física e estilo de vida",
+                 "Acompanhamento no telemóvel: evolução e plano 📱"] },
+      { id: "seguimento", nome: "Consulta de seguimento", desc: "Reavaliação e ajustes", etiqueta: "🔄 Já é paciente", preco: 2500,
+        inclui: ["Avaliação da evolução clínica", "Análise da resposta ao tratamento", "Revisão dos exames, quando aplicável",
+                 "Ajustes na estratégia terapêutica e alimentar", "Definição dos próximos objetivos"],
+        nota: "Só para quem já fez a primeira consulta com a Dra." }
+    ];
+    const PRECO_CONSULTA_ANTIGA = 2500;          // consultas marcadas antes desta mudança (sem tipo)
+    const PRECO_CONSULTA = CATEGORIAS_CONSULTA[0].preco;
+
+    // Preço de uma consulta: o que ficou gravado na marcação; senão, o do seu tipo; senão, o preço antigo
+    function precoConsulta(c) {
+      if (c && c.valorConsulta) return c.valorConsulta;
+      const cat = c && CATEGORIAS_CONSULTA.find(x => x.id === c.categoria);
+      return cat ? cat.preco : PRECO_CONSULTA_ANTIGA;
+    }
+    function nomeCategoria(c) {
+      const cat = c && CATEGORIAS_CONSULTA.find(x => x.id === c.categoria);
+      return cat ? cat.nome : "";
+    }
+    // Ex.: "Emagrecimento e obesidade · Primeira consulta"
+    function descricaoConsulta(c) {
+      return c.tipo + (nomeCategoria(c) ? " · " + nomeCategoria(c) : "");
+    }
+
+    // O paciente já fez alguma consulta com a Dra.? (para sugerir o seguimento)
+    function jaTeveConsulta(p) {
+      return !!p && dados.consultas.some(c => c.pacienteId === p.id && c.estado === "realizada");
+    }
 
     // v7: página de apresentação (botões "Página inicial")
     const PAGINA_INICIAL = "dra-yorica.html";
@@ -1383,11 +1450,13 @@
     const DIGITOS_PROCESSO = 4;
 
     // Tipos de consulta (nome + ícone)
+    // v9.5: áreas da consulta (o "motivo"). As consultas antigas mantêm o tipo que tinham.
     const TIPOS_CONSULTA = [
-      { nome: "Perda de Peso", icone: "⚖️" },
-      { nome: "Rotina", icone: "🩺" },
-      { nome: "Melhorar a alimentação", icone: "🥗" },
-      { nome: "Consulta Geral", icone: "👩‍⚕️" }
+      { nome: "Emagrecimento e obesidade", icone: "⚖️" },
+      { nome: "SOP (ovários poliquísticos)", icone: "🌸" },
+      { nome: "Resistência à insulina", icone: "💧" },
+      { nome: "Diabetes e pré-diabetes", icone: "🩸" },
+      { nome: "Consulta médica geral", icone: "🩺" }
     ];
 
     // Horário: primeira e última HORA DE INÍCIO (a das 15h termina às 16h)
@@ -1753,7 +1822,9 @@
         div.addEventListener("click", () => {
           marcacao.tipo = tipo.nome;
           desenharTipos();
-          rolarPara("cartaoData");       // v7: avança sozinho para a data
+          // v9.5: avança sozinho para o passo seguinte que falta
+          rolarPara(document.getElementById("cartaoCategoria").style.display !== "none" && !marcacao.categoria ? "cartaoCategoria"
+            : !marcacao.modalidade && document.getElementById("cartaoModalidade").style.display !== "none" ? "cartaoModalidade" : "cartaoData");
         });
         caixa.appendChild(div);
       });
@@ -1848,6 +1919,7 @@
       escolhido.appendChild(criarBotao("Trocar", "botao pequeno secundario", limparPacienteEscolhido));
       escolhido.style.display = "block";
       document.getElementById("zonaPesquisaPaciente").style.display = "none";
+      if (!marcacao.categoria) { marcacao.categoria = jaTeveConsulta(p) ? "seguimento" : "primeira"; desenharCategorias(); }   // v9.5
       rolarPara("cartaoTipo");
     }
 
@@ -1869,8 +1941,12 @@
         hora: consulta ? consulta.hora : null,
         idEmEdicao: consulta ? consulta.id : null,
         origem: origem,
-        modalidade: consulta ? (consulta.modalidade || "presencial") : null      // v8.2
+        modalidade: consulta ? (consulta.modalidade || "presencial") : null,     // v8.2
+        categoria: consulta ? (consulta.categoria || null) : null               // v9.5
       };
+      // v9.5: sugestão inicial: quem já é paciente (com sessão) → seguimento; os outros → primeira consulta.
+      //        No consultório, escolhe-se sempre (ou ao escolher o paciente).
+      if (!consulta && origem !== "consultorio") marcacao.categoria = jaTeveConsulta(pacienteDaSessao()) ? "seguimento" : "primeira";
 
       const emEdicao = Boolean(consulta);
       document.getElementById("tituloMarcacao").textContent =
@@ -1879,6 +1955,8 @@
       document.getElementById("blocoDados").style.display = emEdicao ? "none" : "block";
       // v8.2: presencial/online escolhe-se só na marcação nova (para mudar: cancelar e marcar de novo)
       document.getElementById("cartaoModalidade").style.display = emEdicao ? "none" : "block";
+      // v9.5: o tipo (primeira/seguimento) e o preço também não mudam ao editar
+      document.getElementById("cartaoCategoria").style.display = emEdicao ? "none" : "block";
       document.getElementById("notaModalidade").innerHTML = "";
       document.getElementById("botaoCancelarEdicao").style.display = emEdicao ? "block" : "none";
       document.getElementById("botaoMarcar").textContent = emEdicao ? "Guardar alterações" : "Confirmar marcação";
@@ -1896,7 +1974,7 @@
       // v7: pesquisa de paciente só quando o consultório marca uma consulta nova
       const peloConsultorio = origem === "consultorio" && !emEdicao;
       document.getElementById("blocoPesquisaPaciente").style.display = peloConsultorio ? "block" : "none";
-      document.getElementById("tituloDados").textContent = peloConsultorio ? "4. Dados do paciente" : "4. Os seus dados";
+      document.getElementById("tituloDados").textContent = peloConsultorio ? "5. Dados do paciente" : "5. Os seus dados";
       limparPacienteEscolhido();
       limparErros();
       smsConfirmadoPara = null;          // v7.4
@@ -1904,7 +1982,49 @@
       expirarReservasOnline(); // v8.2: liberta horas de reservas online não pagas
       desenharModalidades();   // v8.2
       desenharTipos();
+      desenharCategorias();    // v9.5
       desenharDatas();
+    }
+
+    // v9.5: primeira consulta ou seguimento, com o preço e o que inclui
+    function desenharCategorias() {
+      const caixa = document.getElementById("categoriasConsulta");
+      if (!caixa) return;
+      caixa.innerHTML = "";
+      CATEGORIAS_CONSULTA.forEach(cat => {
+        const div = document.createElement("div");
+        div.className = "opcao-categoria" + (marcacao.categoria === cat.id ? " selecionada" : "");
+        div.setAttribute("role", "button");
+        div.innerHTML =
+          "<div class='categoria-topo'><div><span class='etiqueta-cat " + cat.id + "'>" + cat.etiqueta + "</span>" +
+          "<strong class='categoria-nome'><span class='radio'></span>" + cat.nome + "</strong>" +
+          "<span class='detalhe'>" + cat.desc + "</span></div>" +
+          "<div class='categoria-preco'>" + formatarMT(cat.preco) + "<small>presencial ou online</small></div></div>" +
+          "<ul class='lista-inclui'>" + cat.inclui.map(i => "<li>" + i + "</li>").join("") + "</ul>" +
+          (cat.nota ? "<p class='nota-categoria'>ℹ️ " + cat.nota + "</p>" : "");
+        div.addEventListener("click", () => {
+          marcacao.categoria = cat.id;
+          document.getElementById("erroCategoria").textContent = "";
+          desenharCategorias();
+          rolarPara(marcacao.modalidade ? "cartaoData" : "cartaoModalidade");
+        });
+        caixa.appendChild(div);
+      });
+    }
+
+    // v9.5: escolheu "seguimento" mas não há nenhuma consulta anterior com este número
+    function perguntarSemPrimeiraConsulta() {
+      abrirModal("Primeira consulta?",
+        "<p>Não encontrámos nenhuma consulta anterior com a Dra. com este número de telemóvel.</p>" +
+        "<p>A <strong>consulta de seguimento</strong> é só para quem já fez a primeira consulta. Se é a primeira vez, marque " +
+        "<strong>Primeira consulta (" + formatarMT(CATEGORIAS_CONSULTA[0].preco) + ")</strong>.</p>" +
+        "<p class='detalhe'>Já foi consultado(a) com outro número? Fale connosco pelo WhatsApp: " + telefoneBonito(NUMERO_CONSULTORIO) + ".</p>",
+        [{ texto: "Voltar", classe: "secundario" },
+         { texto: "Mudar para primeira consulta", acao: () => {
+           marcacao.categoria = "primeira";
+           desenharCategorias();
+           setTimeout(() => document.getElementById("botaoMarcar").click(), 50);
+         } }]);
     }
 
     function limparErros() {
@@ -1921,13 +2041,16 @@
       let valido = true;
 
       const emFalta = [];   // v7: lista do que falta, mostrada numa janela
-      if (!marcacao.idEmEdicao && !marcacao.modalidade) {                       // v8.2
-        mostrarErro("erroModalidade", "Escolha presencial ou online."); valido = false; emFalta.push("Presencial ou online (passo 1)");
+      if (!marcacao.tipo) { mostrarErro("erroTipo", "Escolha o motivo da consulta."); valido = false; emFalta.push("Motivo da consulta (passo 1)"); }
+      if (!marcacao.idEmEdicao && !marcacao.categoria) {                         // v9.5
+        mostrarErro("erroCategoria", "Escolha primeira consulta ou seguimento."); valido = false; emFalta.push("Primeira consulta ou seguimento (passo 2)");
       }
-      if (!marcacao.tipo) { mostrarErro("erroTipo", "Escolha o tipo de consulta."); valido = false; emFalta.push("Tipo de consulta (passo 2)"); }
+      if (!marcacao.idEmEdicao && !marcacao.modalidade) {                       // v8.2
+        mostrarErro("erroModalidade", "Escolha presencial ou online."); valido = false; emFalta.push("Presencial ou online (passo 3)");
+      }
       if (!marcacao.data || marcacao.hora === null) {
         mostrarErro("erroHora", "Escolha a data e a hora."); valido = false;
-        emFalta.push(marcacao.data ? "Hora da consulta (passo 3)" : "Data e hora (passo 3)");
+        emFalta.push(marcacao.data ? "Hora da consulta (passo 4)" : "Data e hora (passo 4)");
       }
 
       // ---- Edição: só muda tipo, data e hora ----
@@ -2041,8 +2164,16 @@
         semCusto: Boolean(marcacao.resultadosDe && marcacao.semCusto),     // v7.3
         campanha: marcacao.origem === "paciente" ? campanhaDaVisita : null, // v8.1
         modalidade: marcacao.modalidade || "presencial",                   // v8.2
+        categoria: marcacao.categoria || "primeira",                       // v9.5: primeira | seguimento
         criadaEm: hojeTexto()
       };
+      consulta.valorConsulta = consulta.semCusto ? 0 : CATEGORIAS_CONSULTA.find(x => x.id === consulta.categoria).preco;   // v9.5: preço fica gravado
+      // v9.5: o seguimento é só para quem já fez a primeira consulta (com servidor, o servidor confirma)
+      if (consulta.categoria === "seguimento" && (!usarServidor() || perfil === "paciente") && marcacao.origem === "paciente" && !jaTeveConsulta(paciente)) {
+        if (!dados.consultas.some(c => c.pacienteId === paciente.id)) dados.pacientes = dados.pacientes.filter(x => x !== paciente);
+        perguntarSemPrimeiraConsulta();
+        return;
+      }
       if (consulta.modalidade === "online" && !consulta.semCusto) {
         consulta.referencia = gerarReferencia();
         consulta.pagarAte = prazoPagamentoOnline(consulta.data, consulta.hora).toISOString();
@@ -2077,6 +2208,8 @@
             mostrarErro("erroHora", texto);
             mostrarEmFalta([r.erro === "hora_ocupada" ? "Outra hora: esta acabou de ser ocupada" : "Outro dia ou hora: a Dra. não dá consultas nesse período"]);
             carregarOcupadas().then(desenharDatas);
+          } else if (r.erro === "sem_primeira_consulta") {                                   // v9.5
+            perguntarSemPrimeiraConsulta();
           } else if (r.erro === "numero_registado") {
             abrirModal("Este número já está registado",
               "<p>O número <strong>" + telefoneBonito(telefone) + "</strong> já está registado noutro nome (" + escapar(r.iniciais || "") + ").</p>" +
@@ -2123,8 +2256,9 @@
         (tipoAviso === "nova" ? "✅ Consulta agendada em nome de " : "✅ Consulta alterada – ") +
         paciente.nome + " " + paciente.apelido;
       document.getElementById("textoConfirmacao").textContent =
-        consulta.tipo + " – " + dataBonita(consulta.data) + " às " + horaBonita(consulta.hora) +
-        (eOnline(consulta) ? " · Online (videochamada)." : " · Presencial.");
+        descricaoConsulta(consulta) + " – " + dataBonita(consulta.data) + " às " + horaBonita(consulta.hora) +
+        (eOnline(consulta) ? " · Online (videochamada)" : " · Presencial") +
+        (consulta.valorConsulta ? " · " + formatarMT(consulta.valorConsulta) + "." : ".");        // v9.5
       // v8.2: consulta online por pagar: reserva + dados de pagamento
       const porPagar = aguardaPagamentoOnline(consulta);
       if (porPagar && tipoAviso === "nova") {
@@ -2158,8 +2292,8 @@
         "Paciente: " + paciente.nome + " " + paciente.apelido + "\n" +
         "Telemóvel: " + telefoneBonito(paciente.telefone) + "\n" +
         "Data de nascimento: " + paciente.nascimento.split("-").reverse().join("/") + "\n" +
-        "Consulta: " + consulta.tipo + "\n" +
-        "Modalidade: " + (eOnline(consulta) ? "Online (videochamada)" + (aguardaPagamentoOnline(consulta) ? " – vou pagar " + formatarMT(PRECO_CONSULTA) + " com a referência " + consulta.referencia : "") : "Presencial") + "\n" +
+        "Consulta: " + descricaoConsulta(consulta) + (consulta.valorConsulta ? " (" + formatarMT(consulta.valorConsulta) + ")" : "") + "\n" +
+        "Modalidade: " + (eOnline(consulta) ? "Online (videochamada)" + (aguardaPagamentoOnline(consulta) ? " – vou pagar " + formatarMT(precoConsulta(consulta)) + " com a referência " + consulta.referencia : "") : "Presencial") + "\n" +
         (consulta.campanha ? "Campanha: " + consulta.campanha + "\n" : "") +
         "Data: " + dataBonita(consulta.data) + " às " + horaBonita(consulta.hora) +
         (consulta.mensagem ? "\nMensagem do paciente: " + consulta.mensagem : "") +
@@ -2305,14 +2439,14 @@
         cancelar: () => cancelarPeloPaciente(c, depois)
       };
       if (passou) {
-        div.innerHTML = "<div class='agenda-topo'><div><strong>" + c.tipo + "</strong><br>" + dataBonita(c.data) + " às " + horaBonita(c.hora) + "</div>" +
+        div.innerHTML = "<div class='agenda-topo'><div><strong>" + escapar(descricaoConsulta(c)) + "</strong><br>" + dataBonita(c.data) + " às " + horaBonita(c.hora) + "</div>" +
           '<span class="etiqueta pendente">Já passou</span></div>' +
           "<p class='aviso'>Esta consulta já passou e não ficou registada. Se não conseguiu vir, escolha uma nova data.</p>";
         div.appendChild(linhaAcoes([criarBotao("📅 Escolher nova data", "botao pequeno verde", acoes.alterar)],
           [criarBotao("Cancelar", "botao pequeno vermelho", acoes.cancelar)]));
         return div;
       }
-      div.innerHTML = "<div class='agenda-topo'><div><strong>" + c.tipo + "</strong><br>" + dataBonita(c.data) + " às " + horaBonita(c.hora) + "</div>" +
+      div.innerHTML = "<div class='agenda-topo'><div><strong>" + escapar(descricaoConsulta(c)) + "</strong><br>" + dataBonita(c.data) + " às " + horaBonita(c.hora) + "</div>" +
         (c.confirmada ? '<span class="etiqueta confirmada">Presença confirmada</span>' : '<span class="etiqueta agendada">Por confirmar</span>') + "</div>" +
         (eOnline(c) || c.campanha ? "<div>" + etiquetasModalidade(c) + "</div>" : "") +
         (aguardaPagamentoOnline(c) ? blocoInstrucoesHTML(c) : "");
@@ -2476,7 +2610,7 @@
             (c.campanha ? ' <span class="etiqueta campanha">🎉 Campanha</span>' : "") +
             etiquetasModalidade(c) +                                                    // v8.2
           "</div>" +
-          '<div class="detalhe">Tipo de consulta: <strong>' + c.tipo + "</strong> · " + telefoneBonito(p.telefone) +
+          '<div class="detalhe">Consulta: <strong>' + escapar(descricaoConsulta(c)) + "</strong>" + (c.valorConsulta ? " (" + formatarMT(c.valorConsulta) + ")" : "") + " · " + telefoneBonito(p.telefone) +
           " · Nasc. " + p.nascimento.split("-").reverse().join("/") + "</div>";
 
         // v2: mensagem deixada pelo paciente (textContent = texto seguro)
@@ -2785,7 +2919,8 @@
           "<p class='detalhe'>" + c.pagamento.metodo + (c.pagamento.codigoTransacao ? " · " + escapar(c.pagamento.codigoTransacao) : "") +
           " · " + dataBonita(c.pagamento.dataPagamento) + "</p>";
       } else {
-        blocoConsulta.innerHTML = "<strong>1. Pagamento da consulta: " + formatarMT(PRECO_CONSULTA) + "</strong>";
+        blocoConsulta.innerHTML = "<strong>1. Pagamento da consulta: " + formatarMT(precoConsulta(c)) + "</strong>" +
+          (nomeCategoria(c) ? "<p class='detalhe'>" + nomeCategoria(c) + "</p>" : "");
         codigoConsulta.placeholder = "Código da transação (do SMS)";
         const caixaCodigoConsulta = campo("Código da transação", codigoConsulta);
         blocoConsulta.appendChild(campo("Forma de pagamento", metodoConsulta));
@@ -2861,7 +2996,7 @@
           p.processo = numeroProcesso;                    // v7.2
           c.estado = "realizada";
           c.pagamento = c.semCusto ? null : (c.pagamento && c.pagamento.antecipado) ? c.pagamento : {
-            valor: PRECO_CONSULTA,
+            valor: precoConsulta(c),
             metodo: metodoConsulta.value,
             codigoTransacao: metodoConsulta.value === "Numerário" ? "" : codigoConsulta.value.trim(),
             dataPagamento: hojeTexto()
@@ -2905,7 +3040,7 @@
       corpo.innerHTML = "<p><strong>A consulta de resultados tem custo?</strong></p>";
       const escolha = document.createElement("div");
       escolha.className = "escolha";
-      const comCusto = criarBotao("Com custo (" + formatarMT(PRECO_CONSULTA) + ")", "", () => marcar(false));
+      const comCusto = criarBotao("Com custo (" + formatarMT(CATEGORIAS_CONSULTA[1].preco) + ")", "", () => marcar(false));
       const gratis = criarBotao("Sem custo", "", () => marcar(true));
       function marcar(valor) {
         semCusto = valor;
@@ -2935,10 +3070,12 @@
           marcacao.resultadosDe = c.id;
           marcacao.semCusto = semCusto;
           marcacao.tipo = c.tipo;
+          marcacao.categoria = "seguimento";                 // v9.5: resultados = seguimento
           desenharTipos();
+          desenharCategorias();
           escolherPaciente(p);
           document.getElementById("tituloMarcacao").textContent =
-            "Consulta de resultados " + (semCusto ? "(sem custo)" : "(" + formatarMT(PRECO_CONSULTA) + ")");
+            "Consulta de resultados " + (semCusto ? "(sem custo)" : "(" + formatarMT(CATEGORIAS_CONSULTA[1].preco) + ")");
           rolarPara("cartaoData");
         } }
       ]);
@@ -3040,7 +3177,7 @@
           lista.push({
             consulta: c, chave: "vespera", paciente: p, hora: "Hoje",
             titulo: "Confirmação (dia útil anterior)",
-            texto: "Olá " + p.nome + ", lembramos a sua consulta " + (eOnline(c) ? "online " : "") + "de " + c.tipo + " com a Dra. Yorica " +
+            texto: "Olá " + p.nome + ", lembramos a sua consulta " + (eOnline(c) ? "online " : "") + "de " + c.tipo + " com a Dra. Yórika " +
                    (c.data === somarDias(hoje, 1) ? "amanhã, " : "em ") + quando + ". " + (eOnline(c) ? COMO_E_A_CONSULTA_ONLINE + " " : "") +
                    "Por favor responda SIM para confirmar a sua presença. Obrigado!"
           });
@@ -3052,7 +3189,7 @@
             lista.push({
               consulta: c, chave: "manha", paciente: p, hora: "08:00",
               titulo: "Lembrete da manhã",
-              texto: "Bom dia " + p.nome + "! Hoje tem consulta de " + c.tipo + " com a Dra. Yorica às " +
+              texto: "Bom dia " + p.nome + "! Hoje tem consulta de " + c.tipo + " com a Dra. Yórika às " +
                      horaBonita(c.hora) + ". Por favor confirme a sua presença respondendo SIM."
             });
           }
@@ -3060,7 +3197,7 @@
             lista.push({
               consulta: c, chave: "umaHora", paciente: p, hora: horaBonita(c.hora - 1),
               titulo: "Lembrete 1 hora antes",
-              texto: "Olá " + p.nome + ", a sua consulta com a Dra. Yorica é daqui a 1 hora (" +
+              texto: "Olá " + p.nome + ", a sua consulta com a Dra. Yórika é daqui a 1 hora (" +
                      horaBonita(c.hora) + "). Por favor confirme respondendo SIM."
             });
           }
@@ -3075,7 +3212,7 @@
             planoEnvio: pl, paciente: p, hora: pl.envioPrevisto < hoje ? "atrasado desde " + dataBonita(pl.envioPrevisto) : "Hoje",
             titulo: "Enviar plano alimentar " + pl.periodo.toLowerCase(),
             texto: "Olá " + p.nome + ", segue o seu plano alimentar " + pl.periodo.toLowerCase() +
-                   " preparado pela Dra. Yórica. Qualquer dúvida, estamos ao dispor."
+                   " preparado pela Dra. Yórika. Qualquer dúvida, estamos ao dispor."
           });
         }
       });
@@ -3088,7 +3225,7 @@
             plano: pl, paciente: p, hora: "Hoje",
             titulo: "Fim do plano " + pl.periodo + " (" + dataBonita(pl.fim) + ")",
             texto: "Olá " + p.nome + ", o seu plano alimentar " + pl.periodo.toLowerCase() +
-                   " com a Dra. Yorica terminou. Vamos marcar a sua próxima consulta de acompanhamento?"
+                   " com a Dra. Yórika terminou. Vamos marcar a sua próxima consulta de acompanhamento?"
           });
         }
       });
@@ -3262,7 +3399,7 @@
         como = "M-Pesa para o número " + MPESA_CONSULTORIO + " (" + NOME_TITULAR + ").";
       }
       return "Olá " + p.nome + ", seguem os dados para pagar o seu plano alimentar " + pl.periodo.toLowerCase() +
-        " com a Dra. Yorica:\n" +
+        " com a Dra. Yórika:\n" +
         "Valor: " + formatarMT(pl.valor) + "\n" +
         "Forma: " + como + "\n" +
         "Referência: " + pl.referencia + " (escreva-a na descrição do pagamento)\n" +
@@ -3642,7 +3779,7 @@
       const totalConsultas = soma(r => r.origem === "Consulta");
       const totalPlanos = soma(r => r.origem === "Plano");
       html = '<tr><th>Origem</th><th class="valor">Total</th></tr>' +
-        linhaClicavel("origem", "Consulta") + '<td>Consultas (' + formatarMT(PRECO_CONSULTA) + ' cada) ›</td><td class="valor">' +
+        linhaClicavel("origem", "Consulta") + '<td>Consultas ›</td><td class="valor">' +
           formatarMT(totalConsultas) + "</td></tr>" +
         linhaClicavel("origem", "Plano") + '<td>Planos alimentares ›</td><td class="valor">' + formatarMT(totalPlanos) + "</td></tr>" +
         '<tr class="total-extrato"><td>Total recebido</td><td class="valor">' + formatarMT(totalConsultas + totalPlanos) + "</td></tr>";
@@ -4091,7 +4228,7 @@
       };
       // v7: datas passadas sempre em dias úteis
       const diaUtilAtras = n => { let d = somarDias(hoje, -n); while (!eDiaUtil(d)) d = somarDias(d, -1); return d; };
-      const paga = (metodo, codigo, data) => ({ valor: PRECO_CONSULTA, metodo, codigoTransacao: codigo || "", dataPagamento: data });
+      const paga = (metodo, codigo, data) => ({ valor: PRECO_CONSULTA_ANTIGA, metodo, codigoTransacao: codigo || "", dataPagamento: data });
       const dias = proximosDiasUteis(3);
       const dAna = diaUtilAtras(10), dCarlos = diaUtilAtras(40), dFatima = diaUtilAtras(7), dJoao = diaUtilAtras(2);
 
@@ -4319,7 +4456,7 @@
       limparCampoAssistente();
       const p = pacienteDaSessao();
       if (primeiraVez) {
-        bot((p ? "Olá, " + p.nome + "! " : "Olá! ") + "Sou o assistente da Dra. Yórica. Em que posso ajudar?\n" +
+        bot((p ? "Olá, " + p.nome + "! " : "Olá! ") + "Sou o assistente da Dra. Yórika. Em que posso ajudar?\n" +
           "Toque numa opção ou escreva a sua pergunta.");
       } else {
         bot("Em que mais posso ajudar?");
@@ -4335,26 +4472,42 @@
     }
 
     // ---------- Marcar consulta ----------
+    // v9.5: motivo → primeira consulta ou seguimento → presencial ou online → dia → hora (como o formulário)
     function iniciarMarcacaoAssistente() {
       assist.r = {};
-      bot("Vamos marcar. A consulta é presencial ou online?");
+      bot("Vamos marcar. Qual é o motivo da consulta?\n(Se não tiver a certeza, escolha \"Consulta médica geral\".)");
+      opcoesAssistente(TIPOS_CONSULTA.map(t => ({
+        texto: t.icone + " " + t.nome,
+        acao: () => { assist.r.tipo = t.nome; escolherCategoriaAssistente(); }
+      })).concat([voltarMenu]));
+    }
+
+    function escolherCategoriaAssistente() {
+      const p = pacienteDaSessao();
+      const [primeira, seguimento] = CATEGORIAS_CONSULTA;
+      bot("É a primeira consulta com a Dra.?\n" +
+        "• " + primeira.nome + ": " + formatarMT(primeira.preco) + " (avaliação completa e plano alimentar de 14 dias)\n" +
+        "• " + seguimento.nome + ": " + formatarMT(seguimento.preco) + " (só para quem já é paciente)");
+      const opcoes = [
+        { texto: "👤 Sim, primeira consulta", acao: () => { assist.r.categoria = "primeira"; escolherModalidadeAssistente(); } },
+        { texto: "🔄 Já sou paciente: seguimento", acao: () => { assist.r.categoria = "seguimento"; escolherModalidadeAssistente(); } }
+      ];
+      if (jaTeveConsulta(p)) opcoes.reverse();             // quem já é paciente vê primeiro o seguimento
+      opcoesAssistente(opcoes.concat([voltarMenu]));
+    }
+
+    function escolherModalidadeAssistente() {
+      bot("A consulta é presencial ou online? (O preço é o mesmo.)");
       opcoesAssistente(MODALIDADES.map(m => ({
         texto: m.icone + " " + m.nome,
         acao: () => {
           assist.r.modalidade = m.id;
           bot(m.id === "online"
-            ? "Online: " + COMO_E_A_CONSULTA_ONLINE + " Paga " + formatarMT(PRECO_CONSULTA) + " antes, por M-Pesa ou transferência; a hora fica reservada " + PRAZO_PAGAMENTO_ONLINE_HORAS + " horas."
-            : "Presencial, no consultório (" + MORADA_CONSULTORIO + "). Paga " + formatarMT(PRECO_CONSULTA) + " no dia.");
-          escolherTipoAssistente();
+            ? "Online: " + COMO_E_A_CONSULTA_ONLINE + " Paga antes, por M-Pesa ou transferência; a hora fica reservada " + PRAZO_PAGAMENTO_ONLINE_HORAS + " horas."
+            : "Presencial, no consultório (" + MORADA_CONSULTORIO + "). Paga no dia.");
+          assist.paginaDias = 0;
+          escolherDiaAssistente();
         }
-      })).concat([voltarMenu]));
-    }
-
-    function escolherTipoAssistente() {
-      bot("Qual é o motivo da consulta?");
-      opcoesAssistente(TIPOS_CONSULTA.map(t => ({
-        texto: t.icone + " " + t.nome,
-        acao: () => { assist.r.tipo = t.nome; assist.paginaDias = 0; escolherDiaAssistente(); }
       })).concat([voltarMenu]));
     }
 
@@ -4450,11 +4603,12 @@
       const r = assist.r;
       const m = MODALIDADES.find(x => x.id === r.modalidade);
       bot("Confirme, por favor:\n" +
-        "• " + r.tipo + " · " + m.nome + "\n" +
+        "• " + r.tipo + "\n" +
+        "• " + nomeCategoria(r) + " · " + m.nome + " · " + formatarMT(precoConsulta(r)) + "\n" +
         "• " + dataBonita(r.data) + " às " + horaBonita(r.hora) + "\n" +
         "• " + r.nome + " " + r.apelido + " · " + telefoneBonito(r.telefone) + "\n" +
         (r.mensagem ? "• Mensagem: " + r.mensagem + "\n" : "") +
-        (r.modalidade === "online" ? "Pagamento de " + formatarMT(PRECO_CONSULTA) + " antes da consulta." : "Paga " + formatarMT(PRECO_CONSULTA) + " no dia da consulta."));
+        (r.modalidade === "online" ? "Pagamento antes da consulta (M-Pesa ou transferência)." : "Paga no dia da consulta."));
       opcoesAssistente([
         { texto: "✅ Confirmar marcação", classe: "principal", acao: executarMarcacaoAssistente },
         { texto: "📅 Mudar dia ou hora", acao: () => { assist.paginaDias = 0; escolherDiaAssistente(); } },
@@ -4476,9 +4630,11 @@
       document.getElementById("janelaAssistente").classList.add("aberta");     // mostrarVista não fecha o assistente
       marcacao.modalidade = r.modalidade;
       marcacao.tipo = r.tipo;
+      marcacao.categoria = r.categoria;                       // v9.5
       marcacao.data = r.data;
       desenharModalidades();
       desenharTipos();
+      desenharCategorias();
       desenharDatas();
       marcacao.hora = r.hora;
       desenharHoras();
@@ -4542,7 +4698,7 @@
     function precosAssistente() {
       const hoje = hojeTexto();
       const campanha = CAMPANHAS.filter(c => hoje <= c.fim).sort((a, b) => a.inicio.localeCompare(b.inicio))[0];
-      bot("Consulta (presencial ou online): " + formatarMT(PRECO_CONSULTA) + ".\n" +
+      bot(CATEGORIAS_CONSULTA.map(c => c.nome + ": " + formatarMT(c.preco)).join("\n") + "\n(O mesmo preço presencial ou online.)\n\n" +
         "Planos de acompanhamento, com plano alimentar e acompanhamento no aplicativo:\n" +
         PLANOS.map(pl => "• " + pl.nome + ": " + formatarMT(pl.valor)).join("\n") +
         (campanha ? "\n\n🎉 " + campanha.nome + " (" + campanha.datas + "): plano mensal por " + formatarMT(campanha.precos.Mensal) + "." : "") +
@@ -4557,13 +4713,13 @@
     }
 
     const PERGUNTAS_ASSISTENTE = [
-      { p: "💻 Como é a consulta online?", r: () => COMO_E_A_CONSULTA_ONLINE + " Tem o mesmo preço (" + formatarMT(PRECO_CONSULTA) + ") e paga-se antes, por M-Pesa ou transferência. A hora fica reservada " + PRAZO_PAGAMENTO_ONLINE_HORAS + " horas à espera do pagamento." },
+      { p: "💻 Como é a consulta online?", r: () => COMO_E_A_CONSULTA_ONLINE + " Tem o mesmo preço que a presencial e paga-se antes, por M-Pesa ou transferência. A hora fica reservada " + PRAZO_PAGAMENTO_ONLINE_HORAS + " horas à espera do pagamento." },
       { p: "💳 Como pago?", r: () => "Presencial: paga no dia da consulta. Online: paga antes, por M-Pesa ou transferência, com a referência que recebe ao marcar." },
       { p: "📅 Posso mudar ou cancelar?", r: () => "Sim. Em \"As minhas consultas\", com o seu número e o código da marcação, ou na sua área se tiver conta. Pedimos que avise com antecedência." },
       { p: "👤 O que é a área do paciente?", r: () => "É o seu acompanhamento no telemóvel: a evolução do peso, o plano alimentar, o check-in do dia e os comentários para a Dra., que responde em até 24 horas. Para criar a conta, peça o código ao consultório." },
       { p: "👨‍👩‍👧 Posso marcar para um familiar?", r: () => "Sim, mas use o número de telemóvel dele. Cada número corresponde a um só paciente." },
       { p: "🔒 Os meus dados estão seguros?", r: () => "Só o consultório e o próprio paciente veem os dados de saúde. As fotografias que marcar como privadas ficam só para si." },
-      { p: "🩺 Tenho uma dúvida de saúde", r: () => "Não posso dar conselhos médicos. A Dra. Yórica responde-lhe na consulta ou pelo WhatsApp. Em caso de urgência, vá ao hospital mais próximo." }
+      { p: "🩺 Tenho uma dúvida de saúde", r: () => "Não posso dar conselhos médicos. A Dra. Yórika responde-lhe na consulta ou pelo WhatsApp. Em caso de urgência, vá ao hospital mais próximo." }
     ];
     function perguntasAssistente() {
       bot("Escolha a pergunta:");
@@ -4633,7 +4789,7 @@
 
     const MARCA_PLANO = "DESAFIO FAZ ACONTECER";
     const SERVICOS_PLANO = "• Tratamento Nutricional Personalizado • Consultoria e Assessoria • Dieta Individual";
-    const RODAPE_PLANO = "Dra. Yórica Machavane – Médica de Clínica Geral, Pós-graduanda em NMI";
+    const RODAPE_PLANO = "Dra. Yórika Lisboa – Médica de Clínica Geral, Pós-graduanda em NMI";
     const REFEICOES = ["Pequeno almoço", "Lanche da manhã", "Almoço", "Lanche da tarde", "Jantar", "Ceia"];
 
     // Logótipo das cerejas, tirado do modelo enviado pelo consultório
@@ -5277,7 +5433,7 @@
     function mensagemEnvioPlano(pl) {
       const p = dados.pacientes.find(x => x.id === pl.pacienteId);
       return "Olá " + p.nome + ", segue o seu plano alimentar " + pl.periodo.toLowerCase() +
-        " preparado pela Dra. Yórica. Qualquer dúvida, estamos ao dispor.";
+        " preparado pela Dra. Yórika. Qualquer dúvida, estamos ao dispor.";
     }
 
     function descarregarFicheiro(blob, nome) {
@@ -5417,7 +5573,7 @@
       telemovel.className = "telemovel-simulado";
       const mostrar = () => {
         telemovel.innerHTML = "<div class='telemovel-topo'>📱 Telemóvel simulado · SMS</div>" +
-          "<div class='telemovel-sms'><strong>Dra. Yórica</strong><br>O seu código de confirmação é <strong>" + codigo +
+          "<div class='telemovel-sms'><strong>Dra. Yórika</strong><br>O seu código de confirmação é <strong>" + codigo +
           "</strong>. Não partilhe este código.</div>";
       };
       mostrar();
@@ -5684,7 +5840,7 @@
       cartaoDiario.className = "cartao";
       cartaoDiario.id = "secaoDiario";
       cartaoDiario.innerHTML = "<h3>📷 O meu diário</h3><p class='detalhe'>Fotografias dos seus pratos e do antes e depois. " +
-        "Escolha se partilha com a Dra. Yórica ou se fica só para si.</p>";
+        "Escolha se partilha com a Dra. Yórika ou se fica só para si.</p>";
       cartaoDiario.appendChild(criarBotao("+ Juntar fotografia", "botao", () => abrirNovaFoto(p, desenharArea)));
       const minhasFotos = fotosDe(p.id, false);
       if (minhasFotos.length) cartaoDiario.appendChild(grelhaFotos(minhasFotos, true, desenharArea));
@@ -6235,7 +6391,7 @@
           mensagemObjetivo(p);                               // v8.0
         caixa.appendChild(obj);
       } else if (!p.objetivo && paraPaciente) {
-        caixa.insertAdjacentHTML("beforeend", "<p class='detalhe'>🎯 A Dra. Yórica vai definir consigo o seu objetivo de peso.</p>");
+        caixa.insertAdjacentHTML("beforeend", "<p class='detalhe'>🎯 A Dra. Yórika vai definir consigo o seu objetivo de peso.</p>");
       }
 
       // Escolher a medida a ver no gráfico (uma de cada vez: nunca dois eixos)
@@ -6408,7 +6564,7 @@
       partilhar.type = "checkbox";
       partilhar.checked = true;
       const rotuloPartilhar = document.createElement("label");
-      rotuloPartilhar.append(partilhar, document.createTextNode(" Partilhar com a Dra. Yórica"));
+      rotuloPartilhar.append(partilhar, document.createTextNode(" Partilhar com a Dra. Yórika"));
       const previa = document.createElement("img");
       previa.className = "foto-grande";
       previa.style.display = "none";
@@ -6494,7 +6650,7 @@
       { id: "online", icone: "💻", nome: "Online", texto: "Por videochamada. Pagamento antecipado para garantir a marcação." }
     ];
     const PRAZO_PAGAMENTO_ONLINE_HORAS = 24;   // horas para pagar a consulta online
-    const COMO_E_A_CONSULTA_ONLINE = "A Dra. Yórica liga-lhe por videochamada do WhatsApp, para este número, à hora marcada.";
+    const COMO_E_A_CONSULTA_ONLINE = "A Dra. Yórika liga-lhe por videochamada do WhatsApp, para este número, à hora marcada.";
     const METODOS_ONLINE = METODOS_PAGAMENTO.filter(m => m !== "Numerário");
 
     function eOnline(c) { return c && c.modalidade === "online"; }
@@ -6539,8 +6695,8 @@
     // Texto com os dados para pagar a consulta online
     function instrucoesPagamentoConsulta(c) {
       const p = dados.pacientes.find(x => x.id === c.pacienteId);
-      return "Olá " + p.nome + ", para garantir a sua consulta online com a Dra. Yórica (" + dataBonita(c.data) + " às " + horaBonita(c.hora) + "):\n" +
-        "Valor: " + formatarMT(PRECO_CONSULTA) + "\n" +
+      return "Olá " + p.nome + ", para garantir a sua consulta online com a Dra. Yórika (" + dataBonita(c.data) + " às " + horaBonita(c.hora) + "):\n" +
+        "Valor: " + formatarMT(precoConsulta(c)) + "\n" +
         "M-Pesa: " + MPESA_CONSULTORIO + " (" + NOME_TITULAR + ")\n" +
         "ou transferência bancária: NIB " + NIB_CONSULTORIO + " (titular: " + NOME_TITULAR + ")\n" +
         "Referência: " + c.referencia + " (escreva-a na descrição do pagamento)\n" +
@@ -6550,7 +6706,7 @@
     // Bloco HTML com as instruções de pagamento (ecrã de confirmação e área do paciente)
     function blocoInstrucoesHTML(c) {
       return "<div class='bloco-pagamento'>" +
-        "<p><strong>Para garantir a marcação, pague " + formatarMT(PRECO_CONSULTA) + " até " + textoPrazo(c.pagarAte) + ".</strong></p>" +
+        "<p><strong>Para garantir a marcação, pague " + formatarMT(precoConsulta(c)) + " até " + textoPrazo(c.pagarAte) + ".</strong></p>" +
         "<p>📱 <strong>M-Pesa:</strong> " + MPESA_CONSULTORIO + " (" + escapar(NOME_TITULAR) + ")<br>" +
         "🏦 <strong>Transferência:</strong> NIB " + NIB_CONSULTORIO + "<br>" +
         "🔖 <strong>Referência:</strong> " + c.referencia + " (escreva-a na descrição)</p>" +
@@ -6563,7 +6719,7 @@
       const p = dados.pacientes.find(x => x.id === c.pacienteId);
       const corpo = document.createElement("div");
       corpo.innerHTML = "<p><strong>Consulta online · " + escapar(p.nome + " " + p.apelido) + "</strong><br>" +
-        dataBonita(c.data) + " às " + horaBonita(c.hora) + " · " + formatarMT(PRECO_CONSULTA) + "<br>" +
+        dataBonita(c.data) + " às " + horaBonita(c.hora) + " · " + formatarMT(precoConsulta(c)) + "<br>" +
         "<span class='detalhe'>Referência " + c.referencia + "</span></p>" +
         (simulacao ? "<p class='aviso'>Simulação: nenhum dinheiro é movimentado e não é pedido nenhum PIN.</p>" : "");
       const metodo = opcoesSelect(document.createElement("select"), METODOS_ONLINE);
@@ -6579,7 +6735,7 @@
         { texto: "Confirmar pagamento", classe: "verde", acao: () => {
           if (c.estado !== "agendada") { erro.textContent = "Esta reserva já não está ativa (foi cancelada)."; return false; }
           c.pagamento = {
-            valor: PRECO_CONSULTA,
+            valor: precoConsulta(c),
             metodo: metodo.value,
             codigoTransacao: simulacao ? "SIM-" + Math.random().toString(36).slice(2, 8).toUpperCase() : codigo.value.trim(),
             dataPagamento: hojeTexto(),
@@ -6588,7 +6744,7 @@
           guardarDados();
           if (typeof registarSaida === "function") {
             registarSaida(p.telefone, "Pagamento recebido",
-              "Olá " + p.nome + ", recebemos o pagamento da sua consulta online (" + formatarMT(PRECO_CONSULTA) + ", ref. " + c.referencia +
+              "Olá " + p.nome + ", recebemos o pagamento da sua consulta online (" + formatarMT(precoConsulta(c)) + ", ref. " + c.referencia +
               "). A consulta está garantida: " + dataBonita(c.data) + " às " + horaBonita(c.hora) + ". " + COMO_E_A_CONSULTA_ONLINE);
           }
           alertaSimples("Pagamento registado. A consulta online está garantida.");
@@ -6618,10 +6774,10 @@
           document.getElementById("erroModalidade").textContent = "";
           desenharModalidades();
           document.getElementById("notaModalidade").innerHTML = m.id === "online"
-            ? "💻 Mesmo preço (" + formatarMT(PRECO_CONSULTA) + "). Depois de marcar recebe os dados para pagar por M-Pesa ou transferência; a hora fica reservada durante " +
+            ? "💻 Mesmo preço que a presencial. Depois de marcar recebe os dados para pagar por M-Pesa ou transferência; a hora fica reservada durante " +
               PRAZO_PAGAMENTO_ONLINE_HORAS + " horas. " + COMO_E_A_CONSULTA_ONLINE
-            : "🏥 Av. Ahmed Sekou Touré, n.º 999, Maputo. Paga " + formatarMT(PRECO_CONSULTA) + " no dia da consulta.";
-          rolarPara(marcacao.tipo ? "cartaoData" : "cartaoTipo");
+            : "🏥 " + MORADA_CONSULTORIO + ". Paga no dia da consulta.";
+          rolarPara(!marcacao.tipo ? "cartaoTipo" : !marcacao.categoria ? "cartaoCategoria" : "cartaoData");
         });
         caixa.appendChild(div);
       });
@@ -6733,7 +6889,7 @@
       const alcancado = perder ? prog.atual <= prog.alvo : prog.atual >= prog.alvo;
       const linhas = [];
       if (alcancado) {
-        linhas.push("🎉 <strong>Alcançou o objetivo de " + kg(prog.alvo) + "!</strong> Fale com a Dra. Yórica sobre a fase de manutenção.");
+        linhas.push("🎉 <strong>Alcançou o objetivo de " + kg(prog.alvo) + "!</strong> Fale com a Dra. Yórika sobre a fase de manutenção.");
       } else {
         const falta = Math.abs(prog.atual - prog.alvo);
         linhas.push("Faltam <strong>" + kg(falta) + "</strong> para " + (perder ? "chegar aos " : "subir até aos ") + kg(prog.alvo) + ".");
@@ -6828,7 +6984,7 @@
     function textoComentarios(ck) {
       return (ck.comentarios || []).map(c =>
         "<div class='comentario " + (c.autor === "dra" ? "comentario-dra" : "") + "'>" +
-        "<strong>" + (c.autor === "dra" ? "💬 Dra. Yórica" : "📝 Paciente") + "</strong> · " + dataCurta(c.em) + "<br>" + escapar(c.texto) + "</div>").join("");
+        "<strong>" + (c.autor === "dra" ? "💬 Dra. Yórika" : "📝 Paciente") + "</strong> · " + dataCurta(c.em) + "<br>" + escapar(c.texto) + "</div>").join("");
     }
 
     // ---------- Check-in de um dia (paciente) ----------
@@ -6914,7 +7070,7 @@
       comentario.maxLength = 500;
       comentario.placeholder = "Ex.: não cumpri o jantar por causa de um aniversário.";
       corpo.appendChild(campo(existente && existente.comentarios && existente.comentarios.length ? "Acrescentar comentário" : "Comentário (opcional)", comentario));
-      corpo.insertAdjacentHTML("beforeend", "<p class='detalhe'>Os comentários ficam no seu perfil. A Dra. Yórica lê-os e responde em até 24 horas.</p>");
+      corpo.insertAdjacentHTML("beforeend", "<p class='detalhe'>Os comentários ficam no seu perfil. A Dra. Yórika lê-os e responde em até 24 horas.</p>");
       const erro = document.createElement("p");
       erro.className = "erro";
       corpo.appendChild(erro);
@@ -7114,7 +7270,7 @@
         return caixa;
       }
       caixa.innerHTML = "<ul>" + r.obs.map(o => "<li>" + o + "</li>").join("") + "</ul>" +
-        "<p class='detalhe'>São observações dos registos" + (paraPaciente ? " para conversar com a Dra. Yórica" : " do paciente") +
+        "<p class='detalhe'>São observações dos registos" + (paraPaciente ? " para conversar com a Dra. Yórika" : " do paciente") +
         ", não um diagnóstico.</p>";
       return caixa;
     }
@@ -7150,7 +7306,7 @@
         .filter(r => r.x.em >= somarDias(hoje, -14)).sort((a, b) => a.x.em.localeCompare(b.x.em));
       if (respostas.length) {
         const r = respostas[respostas.length - 1];
-        cartao.insertAdjacentHTML("beforeend", "<div class='comentario comentario-dra'><strong>💬 A Dra. Yórica comentou o seu dia " +
+        cartao.insertAdjacentHTML("beforeend", "<div class='comentario comentario-dra'><strong>💬 A Dra. Yórika comentou o seu dia " +
           dataCurta(r.c.data).slice(0, 5) + "</strong><br>" + escapar(r.x.texto) + "</div>");
       }
       return cartao;
@@ -7781,7 +7937,7 @@
       if (!tel) { erroLogin.textContent = "Escreva primeiro o número com que marcou a consulta."; return; }
       const corpo = document.createElement("div");
       corpo.innerHTML = "<p>Conta para <strong>" + telefoneBonito(tel) + "</strong>.</p>" +
-        "<p class='detalhe'>O código de 6 dígitos é enviado pelo consultório, pelo WhatsApp. Ainda não tem? Peça-o à Dra. Yórica.</p>";
+        "<p class='detalhe'>O código de 6 dígitos é enviado pelo consultório, pelo WhatsApp. Ainda não tem? Peça-o à Dra. Yórika.</p>";
       const cod = document.createElement("input"); cod.inputMode = "numeric"; cod.maxLength = 6; cod.placeholder = "123456";
       const s1 = document.createElement("input"); s1.type = "password"; s1.autocomplete = "new-password";
       const s2 = document.createElement("input"); s2.type = "password"; s2.autocomplete = "new-password";
@@ -7910,7 +8066,7 @@
     async function gerarCodigoAcesso(p) {
       const { data: codigo, error } = await sb.rpc("criar_codigo_acesso", { p_paciente_id: p.id });
       if (error || !codigo) { alertaSimples("Não foi possível criar o código. Verifique a internet."); return; }
-      const mensagem = "Olá " + p.nome + "! O seu código de acesso à área do paciente da Dra. Yórica é " + codigo +
+      const mensagem = "Olá " + p.nome + "! O seu código de acesso à área do paciente da Dra. Yórika é " + codigo +
         " (válido 48 horas). Entre em " + LINK_AREA + " , toque em \"" + (p.temConta ? "Esqueci a password" : "Primeira vez? Criar a minha conta") +
         "\" e use o seu número " + telefoneBonito(p.telefone) + ".";
       const link = document.createElement("a");
@@ -8230,7 +8386,7 @@
         const p = dados.pacientes.find(x => x.id === c.pacienteId);
         if (!p) return;
         const temConta = p.temConta || p.senhaHash;
-        const mensagem = "Olá " + p.nome + ", fala o consultório da Dra. Yórica. Por motivo de força maior, a Dra. não poderá dar a sua consulta de " +
+        const mensagem = "Olá " + p.nome + ", fala o consultório da Dra. Yórika. Por motivo de força maior, a Dra. não poderá dar a sua consulta de " +
           dataBonita(c.data) + " às " + horaBonita(c.hora) + ". Pedimos desculpa.\n" +
           (temConta
             ? "Pode escolher uma nova data na sua área: " + LINK_AREA
